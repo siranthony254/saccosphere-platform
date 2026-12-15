@@ -55,7 +55,7 @@ export function Compliance() {
 
       <p className="text-[11px] text-ink-faint mb-3">
         Compliance flags are raised automatically by the platform's detectors. This view is
-        read-only — flags are worked and closed in platform administration; there is no
+        read-only; flags are worked and closed in platform administration; there is no
         resolve action here. There is no separate transaction-level AML monitoring feed.
       </p>
 

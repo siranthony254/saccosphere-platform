@@ -29,9 +29,9 @@ export const PRICING_TIERS = [
   {
     name: 'Micro',
     range: 'Up to 500 members',
-    price: 'KES 15,000',
+    price: 'KES 18,000',
     period: '/month',
-    description: 'For small and community SACCOs getting off desktop software.',
+    description: 'For small and community SACCOs getting off legacy desktop software.',
     featured: false,
     features: [
       'Member app, admin portal, both included',
@@ -44,7 +44,7 @@ export const PRICING_TIERS = [
   {
     name: 'Growth',
     range: '501–5,000 members',
-    price: 'KES 45,000',
+    price: 'KES 55,000',
     period: '/month',
     description: 'For an established SACCO growing its loan book.',
     featured: true,
@@ -59,7 +59,7 @@ export const PRICING_TIERS = [
   {
     name: 'Enterprise',
     range: '5,001+ members',
-    price: 'KES 120,000',
+    price: 'KES 145,000',
     period: '/month',
     description: 'For large SACCOs and multi-branch operations.',
     featured: false,

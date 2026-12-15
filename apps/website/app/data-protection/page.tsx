@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+ import type { Metadata } from 'next'
 import { LegalLayout, LegalSection } from '@/components/LegalLayout'
 
 export const metadata: Metadata = {

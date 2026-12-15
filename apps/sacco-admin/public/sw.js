@@ -101,9 +101,9 @@ self.addEventListener('fetch', (event) => {
           cache.put(req, cloned).catch(() => undefined);
         }
         return res;
-      } catch {
-        // If it was an asset request and we can't fetch, just fail.
-        return cached;
+      } catch (err) {
+        if (cached) return cached;
+        return new Response('Network error occurred', { status: 503, statusText: 'Service Unavailable' });
       }
     })
   );

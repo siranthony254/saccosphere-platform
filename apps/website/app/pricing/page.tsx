@@ -46,9 +46,9 @@ const USAGE_COSTS = [
 ]
 
 const WORKED_EXAMPLES = [
-  { sacco: 'Micro, 400 members', usage: '2,000 SMS, 10 credit checks', bill: 'KES 18,500', perMember: 'About KES 46' },
-  { sacco: 'Growth, 2,500 members', usage: '15,000 SMS, 150 credit checks', bill: 'KES 82,500', perMember: 'KES 33' },
-  { sacco: 'Enterprise, 12,000 members', usage: '80,000 SMS, 800 credit checks', bill: 'KES 320,000', perMember: 'About KES 27' },
+  { sacco: 'Micro, 400 members', usage: '2,000 SMS, 10 credit checks', bill: 'KES 21,500', perMember: 'About KES 53' },
+  { sacco: 'Growth, 2,500 members', usage: '15,000 SMS, 150 credit checks', bill: 'KES 92,500', perMember: 'KES 37' },
+  { sacco: 'Enterprise, 12,000 members', usage: '80,000 SMS, 800 credit checks', bill: 'KES 345,000', perMember: 'About KES 28' },
 ]
 
 const CONTRACT_TERMS = [
