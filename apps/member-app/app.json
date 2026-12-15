@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "SaccoSphere",
-    "slug": "saccosphere-member",
+    "slug": "saccosphere",
     "sdkVersion": "54.0.0",
     "version": "1.0.0",
     "platforms": [
@@ -32,7 +32,8 @@
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.INTERNET",
-        "android.permission.ACCESS_NETWORK_STATE"
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {
@@ -84,9 +85,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "857d27d0-1f49-464d-978b-0c3f3a7ecdd0"
+        "projectId": "74571600-3355-4441-a3c4-a357c0ec104b"
       }
     },
-    "owner": "professora"
+    "owner": "siranthony254"
   }
 }
