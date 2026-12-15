@@ -72,8 +72,12 @@ const requiredString = (value: string) => z.string().min(1).parse(value)
 // so returning anything other than a real array here crashes the
 // whole page via the nearest error boundary instead of just showing
 // an empty list.
-const unwrapResults = <T>(value: T[] | PaginatedResponse<T> | null | undefined): T[] =>
-  Array.isArray(value) ? value : Array.isArray((value as PaginatedResponse<T> | null | undefined)?.results) ? (value as PaginatedResponse<T>).results : []
+const unwrapResults = <T = any>(value: any): T[] => {
+  if (Array.isArray(value)) return value as T[]
+  if (Array.isArray(value?.results)) return value.results as T[]
+  if (Array.isArray(value?.data)) return value.data as T[]
+  return []
+}
 
 // Shared invoice shape for both consoles. No invoice endpoint returns a SACCO
 // name, so callers can only attribute rows by filtering on ?sacco_id=.
@@ -4213,23 +4217,13 @@ export const api = {
     // one cached fetch rather than refetching per keystroke.
     getSaccos: async () => {
       const response = await apiCall<any>('GET', '/management/superadmin/saccos/')
-      const items = Array.isArray(response) ? response : response.results ?? []
+      const items = unwrapResults(response)
 
       return {
         count: items.length,
         next: null,
         previous: null,
-        results: items.map((item: any) => ({
-          id: item.id,
-          name: item.name,
-          slug: item.slug ?? item.name.toLowerCase().replace(/ /g, '-'),
-          member_count: item.member_count ?? 0,
-          is_active: item.is_active ?? true,
-          status: item.is_active ? 'active' : 'suspended',
-          health_status: item.health_status ?? 'GOOD',
-          last_transaction_at: item.last_transaction_at,
-          created_at: item.created_at,
-        })),
+        results: items.map((item: any) => normalizeSuperAdminSacco(item)),
       }
     },
 
@@ -4283,7 +4277,7 @@ export const api = {
       const response = await apiCall<any>('GET', '/management/roles/', undefined, {
         params: { user_id: userId },
       })
-      const items = Array.isArray(response) ? response : response.results ?? response.data ?? []
+      const items = unwrapResults(response)
       return items.map((r: any) => ({
         id: String(r.id),
         role_label: r.role_name ?? r.name ?? '—',
@@ -4303,7 +4297,7 @@ export const api = {
           page: params?.page,
         }
       })
-      const items = response.results ?? []
+      const items = unwrapResults(response)
 
       return {
         count: Number(response.count ?? items.length),
@@ -4323,7 +4317,7 @@ export const api = {
 
     getTransactions: async () => {
       const response = await apiCall<any>('GET', '/management/superadmin/transactions/live/')
-      const results = Array.isArray(response) ? response : response.results || []
+      const results = unwrapResults(response)
 
       // M-Pesa result codes: 0 = success, 1032 = cancelled, 1037 = duplicate, etc.
       const isSuccess = (stkStatus: string | undefined) => {
@@ -4351,7 +4345,7 @@ export const api = {
 
     getRevenueChart: async () => {
       const response = await apiCall<any>('GET', '/management/superadmin/revenue-chart/')
-      const items = Array.isArray(response) ? response : response.results || []
+      const items = unwrapResults(response)
       return items.map((item: any) =>
         RevenueChartSchema.parse({
           month: item.month,
@@ -4375,13 +4369,13 @@ export const api = {
         outstanding_invoices_total: Number(r.outstanding_invoices_total ?? 0),
         overdue_invoices_count: Number(r.overdue_invoices_count ?? 0),
         suspended_saccos_count: Number(r.suspended_saccos_count ?? 0),
-        by_sacco: (Array.isArray(r.by_sacco) ? r.by_sacco : []).map((s: any) => ({
+        by_sacco: unwrapResults(r?.by_sacco).map((s: any) => ({
           sacco_name: s.sacco_name ?? '—',
           total_invoiced: Number(s.total_invoiced ?? 0),
           total_paid: Number(s.total_paid ?? 0),
           outstanding: Number(s.outstanding ?? 0),
         })),
-        by_month: (Array.isArray(r.by_month) ? r.by_month : []).map((m: any) => ({
+        by_month: unwrapResults(r?.by_month).map((m: any) => ({
           month: m.month ?? '',
           total_invoiced: Number(m.total_invoiced ?? 0),
           total_paid: Number(m.total_paid ?? 0),
@@ -4411,7 +4405,7 @@ export const api = {
 
     getTopSaccos: async () => {
       const response = await apiCall<any>('GET', '/management/superadmin/top-saccos/')
-      const items = Array.isArray(response) ? response : response.results || []
+      const items = unwrapResults(response)
       // Backend TopSaccosSerializer emits health_status as GOOD / REVIEW /
       // API_ISSUE (uppercase). Keep it uppercase to match TopSaccosSchema.
       const HEALTH = new Set(['GOOD', 'REVIEW', 'API_ISSUE'])
@@ -4430,7 +4424,7 @@ export const api = {
 
     getPlatformAlerts: async () => {
       const response = await apiCall<any>('GET', '/management/superadmin/alerts/')
-      const items = Array.isArray(response) ? response : response.results || []
+      const items = unwrapResults(response)
       // PlatformAlertSerializer returns { sacco_name, flag_type, description,
       // severity, created_at } and NO id — synthesize a stable key from the
       // content so React keys don't churn between refetches.

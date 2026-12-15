@@ -160,8 +160,15 @@ axiosInstance.interceptors.response.use(
 
     // Handle 401 — attempt silent token refresh, then retry original request
     if (error.response?.status === 401 && !original._retry) {
-      // If no refresh token, just reject the error (public endpoints don't need auth)
+      // If no refresh token, clear tokens & trigger forced logout so host app redirects to login
       if (!_refreshToken) {
+        clearTokens()
+        _forcedLogoutListener?.('no_refresh_token')
+        if (canDispatchWindowEvent()) {
+          window.dispatchEvent(new CustomEvent('saccosphere:logout', {
+            detail: { reason: 'no_refresh_token' }
+          }))
+        }
         return Promise.reject(error)
       }
 
