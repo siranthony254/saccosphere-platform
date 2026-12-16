@@ -87,7 +87,8 @@ export function Welfare() {
   const [contribMembershipId, setContribMembershipId] = useState('')
   const [contribAmount, setContribAmount] = useState('')
   const [contribReference, setContribReference] = useState('')
-  const { data: contributions = [] } = useQuery({ queryKey: ['welfare-contributions'], queryFn: () => api.welfare.getContributions(), enabled: activeTab === 'contributions' })
+  const { data: rawContributions } = useQuery({ queryKey: ['welfare-contributions'], queryFn: () => api.welfare.getContributions(), enabled: activeTab === 'contributions' })
+  const contributions = Array.isArray(rawContributions) ? rawContributions : (rawContributions as any)?.results ?? []
 
   const recordContributionMutation = useMutation({
     mutationFn: () => api.welfare.recordContribution({ membership: contribMembershipId || undefined, amount: Number(contribAmount), reference: contribReference || undefined }),
@@ -103,7 +104,8 @@ export function Welfare() {
   const [benCategory, setBenCategory] = useState<typeof RELATIONSHIPS[number]>('SELF')
   const [benAmount, setBenAmount] = useState('')
   const [benNotes, setBenNotes] = useState('')
-  const { data: benefitSchedule = [] } = useQuery({ queryKey: ['welfare-benefit-schedule'], queryFn: () => api.welfare.getBenefitSchedule(), enabled: activeTab === 'schedule' })
+  const { data: rawBenefitSchedule } = useQuery({ queryKey: ['welfare-benefit-schedule'], queryFn: () => api.welfare.getBenefitSchedule(), enabled: activeTab === 'schedule' })
+  const benefitSchedule = Array.isArray(rawBenefitSchedule) ? rawBenefitSchedule : (rawBenefitSchedule as any)?.results ?? []
 
   const createBenefitMutation = useMutation({
     mutationFn: () => api.welfare.createBenefitScheduleItem({ beneficiary_category: benCategory, indicative_amount: Number(benAmount), notes: benNotes || undefined }),
@@ -124,7 +126,8 @@ export function Welfare() {
   const [insurerStatusText, setInsurerStatusText] = useState('')
   const [insurerReference, setInsurerReference] = useState('')
 
-  const { data: claims = [] } = useQuery({ queryKey: ['welfare-claims'], queryFn: () => api.welfare.getClaims() })
+  const { data: rawClaims } = useQuery({ queryKey: ['welfare-claims'], queryFn: () => api.welfare.getClaims() })
+  const claims = Array.isArray(rawClaims) ? rawClaims : (rawClaims as any)?.results ?? []
   const { data: claimDetail } = useQuery({ queryKey: ['welfare-claim-detail', selectedClaimId], queryFn: () => api.welfare.getClaim(selectedClaimId!), enabled: !!selectedClaimId })
 
   const createClaimMutation = useMutation({

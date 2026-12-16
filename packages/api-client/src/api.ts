@@ -4556,10 +4556,10 @@ export const api = {
 
   returns: {
     getTemplates: (params?: { regulator?: 'SASRA' | 'COMMISSIONER' | 'UFAA' | string }) =>
-      apiCall<any[]>('GET', '/management/returns/templates/', undefined, { params }),
+      apiCall<any[]>('GET', '/management/returns/templates/', undefined, { params }).then(unwrapResults),
 
     getInstances: (params?: { template_code?: string; status?: string }) =>
-      apiCall<any[]>('GET', '/management/returns/instances/', undefined, { params }),
+      apiCall<any[]>('GET', '/management/returns/instances/', undefined, { params }).then(unwrapResults),
 
     createInstance: (data: { template_code: string; period_start?: string; period_end?: string; as_of_date?: string }) =>
       apiCall<any>('POST', '/management/returns/instances/', data),
@@ -4598,7 +4598,7 @@ export const api = {
 
   complaints: {
     list: (params?: { category?: string; status?: string }) =>
-      apiCall<any[]>('GET', '/management/complaints/', undefined, { params }),
+      apiCall<any[]>('GET', '/management/complaints/', undefined, { params }).then(unwrapResults),
 
     create: (data: { category: string; description: string; complainant_name?: string; complainant_phone?: string }) =>
       apiCall<any>('POST', '/management/complaints/', data),
@@ -4623,12 +4623,8 @@ export const api = {
 
   agency: {
     getAgents: () =>
-      apiCall<any[]>('GET', '/management/agency/agents/'),
+      apiCall<any[]>('GET', '/management/agency/agents/').then(unwrapResults),
 
-    // SaccoAgentSerializer writable fields: bank_name (required),
-    // projected_annual_income, services_offered (free-form string list),
-    // board_resolution_reference, proposed_start_date, notes. status
-    // defaults to DRAFT server-side and is moved on via updateAgent below.
     createAgent: (data: {
       bank_name: string
       projected_annual_income?: number
@@ -4638,8 +4634,6 @@ export const api = {
       notes?: string
     }) => apiCall<any>('POST', '/management/agency/agents/', data),
 
-    // status: DRAFT -> SUBMITTED_TO_SASRA -> APPROVED/REJECTED. SASRA makes
-    // the actual decision; this only records it.
     updateAgent: (id: string, data: Partial<{ status: string; notes: string }>) =>
       apiCall<any>('PATCH', `/management/agency/agents/${uuid(id)}/`, data),
 
@@ -4651,11 +4645,8 @@ export const api = {
     },
 
     getTransactions: () =>
-      apiCall<any[]>('GET', '/management/agency/transactions/'),
+      apiCall<any[]>('GET', '/management/agency/transactions/').then(unwrapResults),
 
-    // AgencyTransactionLogSerializer: one row per (period, transaction_type)
-    // — no agent FK, this is a SACCO-wide quarterly manual entry for the
-    // Agency Banking Return, not per-agent.
     createTransaction: (data: { period_start: string; period_end: string; transaction_type: string; volume_amount: number; count: number }) =>
       apiCall<any>('POST', '/management/agency/transactions/', data),
   },
@@ -4664,13 +4655,13 @@ export const api = {
 
   aml: {
     getAlerts: (params?: { severity?: string; status?: string }) =>
-      apiCall<any[]>('GET', '/aml/alerts/', undefined, { params }),
+      apiCall<any[]>('GET', '/aml/alerts/', undefined, { params }).then(unwrapResults),
 
     dismissAlert: (id: string) =>
       apiCall<any>('POST', `/aml/alerts/${uuid(id)}/dismiss/`),
 
     getCases: (params?: { status?: string; case_type?: string }) =>
-      apiCall<any[]>('GET', '/aml/cases/', undefined, { params }),
+      apiCall<any[]>('GET', '/aml/cases/', undefined, { params }).then(unwrapResults),
 
     getCase: (id: string) =>
       apiCall<any>('GET', `/aml/cases/${uuid(id)}/`),
@@ -4697,15 +4688,11 @@ export const api = {
       apiCall<any>('POST', `/aml/cases/${uuid(caseId)}/str-filing/file/`, { filing_reference: filingReference }),
 
     getCtrReports: () =>
-      apiCall<any[]>('GET', '/aml/ctr-reports/'),
+      apiCall<any[]>('GET', '/aml/ctr-reports/').then(unwrapResults),
 
     fileCtr: (id: string, filingReference: string) =>
       apiCall<any>('POST', `/aml/ctr-reports/${uuid(id)}/file/`, { filing_reference: filingReference }),
 
-    // name is required — DomesticSanctionsListUploadView 400s immediately
-    // without it. source defaults to DOMESTIC server-side; PEP is the only
-    // other allowed value (screened identically, routed to a
-    // PEP_ENHANCED_DUE_DILIGENCE case on a match instead).
     uploadDomesticSanctions: (file: File, name: string, data?: { source?: 'DOMESTIC' | 'PEP'; version_label?: string }) => {
       const form = new FormData()
       form.append('file', file)
@@ -4715,8 +4702,6 @@ export const api = {
       return apiCall<any>('POST', '/aml/sanctions-lists/domestic-upload/', form)
     },
 
-    // Platform-wide (IsSuperAdmin), not SACCO-scoped at all — unlike every
-    // other aml.* call here, this one belongs in the super-admin app.
     uploadUnSanctions: (file: File, versionLabel?: string) => {
       const form = new FormData()
       form.append('file', file)
@@ -4725,7 +4710,7 @@ export const api = {
     },
 
     getSanctionsResults: () =>
-      apiCall<any[]>('GET', '/aml/sanctions-results/'),
+      apiCall<any[]>('GET', '/aml/sanctions-results/').then(unwrapResults),
 
     clearSanctionsResult: (id: string) =>
       apiCall<any>('POST', `/aml/sanctions-results/${uuid(id)}/clear/`),
@@ -4741,7 +4726,7 @@ export const api = {
 
   governance: {
     getMeetings: () =>
-      apiCall<any[]>('GET', '/governance/meetings/'),
+      apiCall<any[]>('GET', '/governance/meetings/').then(unwrapResults),
 
     createMeeting: (data: { meeting_type: 'AGM' | 'SGM' | 'ADM'; title: string; scheduled_at: string; venue?: string }) =>
       apiCall<any>('POST', '/governance/meetings/', data),
@@ -4765,13 +4750,13 @@ export const api = {
       apiCall<any>('GET', `/governance/meetings/${uuid(meetingId)}/quorum/`),
 
     getAgendaItems: (meetingId: string) =>
-      apiCall<any[]>('GET', `/governance/meetings/${uuid(meetingId)}/agenda-items/`),
+      apiCall<any[]>('GET', `/governance/meetings/${uuid(meetingId)}/agenda-items/`).then(unwrapResults),
 
     addAgendaItem: (meetingId: string, data: { title: string; order?: number; description?: string }) =>
       apiCall<any>('POST', `/governance/meetings/${uuid(meetingId)}/agenda-items/`, data),
 
     getMotions: (meetingId: string) =>
-      apiCall<any[]>('GET', `/governance/meetings/${uuid(meetingId)}/motions/`),
+      apiCall<any[]>('GET', `/governance/meetings/${uuid(meetingId)}/motions/`).then(unwrapResults),
 
     createMotion: (meetingId: string, data: { motion_type: string; title: string; description?: string }) =>
       apiCall<any>('POST', `/governance/meetings/${uuid(meetingId)}/motions/`, data),
@@ -4792,7 +4777,7 @@ export const api = {
       apiCall<any>('POST', `/governance/meetings/${uuid(meetingId)}/minutes/finalize/`),
 
     getZones: () =>
-      apiCall<any[]>('GET', '/governance/zones/'),
+      apiCall<any[]>('GET', '/governance/zones/').then(unwrapResults),
 
     createZone: (data: { name: string; description?: string }) =>
       apiCall<any>('POST', '/governance/zones/', data),
@@ -4801,13 +4786,13 @@ export const api = {
       apiCall<any>('POST', `/governance/zones/${uuid(zoneId)}/assign/`, data),
 
     getZoneDelegates: (zoneId: string) =>
-      apiCall<any[]>('GET', `/governance/zones/${uuid(zoneId)}/delegates/`),
+      apiCall<any[]>('GET', `/governance/zones/${uuid(zoneId)}/delegates/`).then(unwrapResults),
 
     getDelegateRecord: (delegateId: string) =>
       apiCall<any>('GET', `/governance/delegates/${uuid(delegateId)}/record/`),
 
     getRecallMotions: (delegateId: string) =>
-      apiCall<any[]>('GET', `/governance/delegates/${uuid(delegateId)}/recall-motions/`),
+      apiCall<any[]>('GET', `/governance/delegates/${uuid(delegateId)}/recall-motions/`).then(unwrapResults),
 
     createRecallMotion: (delegateId: string, data: { reason: string }) =>
       apiCall<any>('POST', `/governance/delegates/${uuid(delegateId)}/recall-motions/`, data),
@@ -4816,7 +4801,7 @@ export const api = {
       apiCall<any>('POST', `/governance/recall-motions/${uuid(recallId)}/sign/`),
 
     getElections: () =>
-      apiCall<any[]>('GET', '/governance/elections/'),
+      apiCall<any[]>('GET', '/governance/elections/').then(unwrapResults),
 
     createElection: (data: { election_type: 'BOARD' | 'SUPERVISORY_COMMITTEE' | 'DELEGATE' | 'RECALL_VOTE'; title: string; zone?: string }) =>
       apiCall<any>('POST', '/governance/elections/', data),
@@ -4828,7 +4813,7 @@ export const api = {
       apiCall<any>('POST', `/governance/elections/${uuid(electionId)}/nominate/`, data),
 
     getVettingChecklistItems: () =>
-      apiCall<any[]>('GET', '/governance/vetting-checklist-items/'),
+      apiCall<any[]>('GET', '/governance/vetting-checklist-items/').then(unwrapResults),
 
     createVettingChecklistItem: (data: { label: string; required: boolean }) =>
       apiCall<any>('POST', '/governance/vetting-checklist-items/', data),
@@ -4851,18 +4836,12 @@ export const api = {
     closeVoting: (electionId: string) =>
       apiCall<any>('POST', `/governance/elections/${uuid(electionId)}/close-voting/`),
 
-    // term_end is only meaningful (and only required server-side) for a
-    // DELEGATE election — there's no settings-level default for delegate
-    // term length, so the certifying admin supplies it explicitly, every
-    // time, only for that election type.
     certifyElection: (electionId: string, data?: { term_end?: string }) =>
       apiCall<any>('POST', `/governance/elections/${uuid(electionId)}/certify/`, data),
 
     getElectionResults: (electionId: string) =>
       apiCall<any>('GET', `/governance/elections/${uuid(electionId)}/results/`),
   },
-
-  // ─── P23 DORMANCY, UFAA & PROTECTED DEPOSITS ────────────────────────────────
 
   dormancy: {
     getDormancyStatus: (savingId: string) =>
@@ -4874,7 +4853,7 @@ export const api = {
 
   ufaa: {
     getSurrenderCandidates: () =>
-      apiCall<any[]>('GET', '/management/ufaa/surrender-candidates/'),
+      apiCall<any[]>('GET', '/management/ufaa/surrender-candidates/').then(unwrapResults),
 
     surrender: (data: { return_instance_id: string }) =>
       apiCall<any>('POST', '/management/ufaa/surrender/', data),
@@ -4891,23 +4870,21 @@ export const api = {
       apiCall<any>('GET', '/management/protected-deposit/summary/'),
   },
 
-  // ─── P25 SHARED LENDING PRIMITIVES ─────────────────────────────────────────
-
   lending: {
     getAssets: (params?: { asset_class?: string }) =>
-      apiCall<any[]>('GET', '/lending/assets/', undefined, { params }),
+      apiCall<any[]>('GET', '/lending/assets/', undefined, { params }).then(unwrapResults),
 
     createAsset: (data: { asset_class: 'VEHICLE' | 'DEVICE' | 'EQUIPMENT' | 'PROPERTY' | 'OTHER'; identifier: string; acquisition_value: number }) =>
       apiCall<any>('POST', '/lending/assets/', data),
 
     getValuations: (assetId: string) =>
-      apiCall<any[]>('GET', `/lending/assets/${uuid(assetId)}/valuations/`),
+      apiCall<any[]>('GET', `/lending/assets/${uuid(assetId)}/valuations/`).then(unwrapResults),
 
     addValuation: (assetId: string, data: { valuation_amount: number; valuer_name: string; valuation_date: string }) =>
       apiCall<any>('POST', `/lending/assets/${uuid(assetId)}/valuations/`, data),
 
     getDocuments: (assetId: string) =>
-      apiCall<any[]>('GET', `/lending/assets/${uuid(assetId)}/documents/`),
+      apiCall<any[]>('GET', `/lending/assets/${uuid(assetId)}/documents/`).then(unwrapResults),
 
     addDocument: (assetId: string, documentType: string, file: File, expiresOn?: string) => {
       const form = new FormData()
@@ -4918,7 +4895,7 @@ export const api = {
     },
 
     getCollateral: (loanId: string) =>
-      apiCall<any[]>('GET', `/lending/loans/${uuid(loanId)}/collateral/`),
+      apiCall<any[]>('GET', `/lending/loans/${uuid(loanId)}/collateral/`).then(unwrapResults),
 
     pledgeCollateral: (loanId: string, data: { asset_id: string; pledged_value: number }) =>
       apiCall<any>('POST', `/lending/loans/${uuid(loanId)}/collateral/`, data),
@@ -4930,11 +4907,8 @@ export const api = {
       apiCall<any>('POST', `/lending/collateral/${uuid(collateralId)}/release/`, data),
 
     getTranches: (loanId: string) =>
-      apiCall<any[]>('GET', `/lending/loans/${uuid(loanId)}/tranches/`),
+      apiCall<any[]>('GET', `/lending/loans/${uuid(loanId)}/tranches/`).then(unwrapResults),
 
-    // LoanTranchePlanView is GET/PUT, not POST — and TranchePlanItemSerializer's
-    // fields are amount/planned_date/milestone/payout_method; `sequence` is
-    // assigned by the engine from array order, never client-supplied.
     setTranchePlan: (
       loanId: string,
       tranches: Array<{ amount: number; planned_date: string; milestone: string; payout_method: 'B2C' | 'BANK' }>
@@ -4953,7 +4927,7 @@ export const api = {
       apiCall<any>('POST', `/lending/tranches/${uuid(trancheId)}/retry-payout/`),
 
     getIncomeVerifications: () =>
-      apiCall<any[]>('GET', '/lending/income-verifications/'),
+      apiCall<any[]>('GET', '/lending/income-verifications/').then(unwrapResults),
 
     submitIncomeVerification: (data: { months_data: Array<{ month: string; net_income: number }> }) =>
       apiCall<any>('POST', '/lending/me/income-verifications/', data),
@@ -4974,7 +4948,7 @@ export const api = {
       apiCall<any>('GET', `/lending/members/${uuid(membershipId)}/affordability/`),
 
     getDataTapes: () =>
-      apiCall<any[]>('GET', '/lending/data-tapes/'),
+      apiCall<any[]>('GET', '/lending/data-tapes/').then(unwrapResults),
 
     getDataTapeCompleteness: (code: string) =>
       apiCall<any>('GET', `/lending/data-tapes/${code}/completeness/`),
@@ -4988,17 +4962,14 @@ export const api = {
     },
   },
 
-  // ─── P26 AGRICULTURE SECTOR PACK ───────────────────────────────────────────
-
   agriculture: {
-    getBuyers: () => apiCall<any[]>('GET', '/agriculture/buyers/'),
+    getBuyers: () => apiCall<any[]>('GET', '/agriculture/buyers/').then(unwrapResults),
     createBuyer: (data: { name: string; buyer_type: 'COOPERATIVE' | 'PROCESSOR'; contact_name?: string; contact_phone?: string }) =>
       apiCall<any>('POST', '/agriculture/buyers/', data),
-    getProduceTypes: () => apiCall<any[]>('GET', '/agriculture/produce-types/'),
+    getProduceTypes: () => apiCall<any[]>('GET', '/agriculture/produce-types/').then(unwrapResults),
     createProduceType: (data: { name: string; unit: string; is_active?: boolean }) =>
       apiCall<any>('POST', '/agriculture/produce-types/', data),
 
-    // ProduceDeliveryImportView reads request.data['buyer'], not 'buyer_id'.
     importDeliveriesCsv: (file: File, buyerId: string) => {
       const form = new FormData()
       form.append('file', file)
@@ -5006,10 +4977,6 @@ export const api = {
       return apiCall<any>('POST', '/agriculture/deliveries/import/', form)
     },
 
-    // ProduceDeliveryListCreateView.post reads {buyer, rows}, where each
-    // row names the member/produce type by human-readable string
-    // (member_number / produce type name), not a UUID — same canonical
-    // row shape import_csv's own column-mapping translates into.
     importDeliveriesJson: (
       buyerId: string,
       rows: Array<{
@@ -5024,18 +4991,18 @@ export const api = {
     ) => apiCall<any>('POST', '/agriculture/deliveries/', { buyer: buyerId, rows }),
 
     getDeliveries: (params?: { membership?: string; buyer?: string; period?: string }) =>
-      apiCall<any[]>('GET', '/agriculture/deliveries/', undefined, { params }),
+      apiCall<any[]>('GET', '/agriculture/deliveries/', undefined, { params }).then(unwrapResults),
 
     getAdvanceLimit: (membershipId: string) =>
       apiCall<any>('GET', `/agriculture/members/${uuid(membershipId)}/advance-limit/`),
 
-    getAdvances: () => apiCall<any[]>('GET', '/agriculture/advances/'),
+    getAdvances: () => apiCall<any[]>('GET', '/agriculture/advances/').then(unwrapResults),
     getAdvance: (id: string) => apiCall<any>('GET', `/agriculture/advances/${uuid(id)}/`),
 
     requestAdvance: (data: { membership: string; amount: number; rail: 'FOSA' | 'BOSA' | 'MPESA' }) =>
       apiCall<any>('POST', '/agriculture/advances/', data),
 
-    getPayoutRuns: () => apiCall<any[]>('GET', '/agriculture/payout-runs/'),
+    getPayoutRuns: () => apiCall<any[]>('GET', '/agriculture/payout-runs/').then(unwrapResults),
     createPayoutRun: (data: { buyer: string; period_start: string; period_end: string; destination: 'FOSA' | 'BOSA' | 'MPESA' }) =>
       apiCall<any>('POST', '/agriculture/payout-runs/', data),
 
@@ -5044,16 +5011,16 @@ export const api = {
     getPayoutRunStatement: (runId: string, membershipId: string) =>
       apiCall<any>('GET', `/agriculture/payout-runs/${uuid(runId)}/lines/${uuid(membershipId)}/statement/`),
 
-    getBuyerArrears: () => apiCall<any[]>('GET', '/agriculture/buyer-arrears/'),
+    getBuyerArrears: () => apiCall<any[]>('GET', '/agriculture/buyer-arrears/').then(unwrapResults),
     settleBuyerArrears: (buyerId: string) => apiCall<any>('POST', `/agriculture/buyer-arrears/${uuid(buyerId)}/settle/`),
 
     getSeasonalTerms: (loanId: string) => apiCall<any>('GET', `/agriculture/loans/${uuid(loanId)}/seasonal-terms/`),
     setSeasonalTerms: (loanId: string, data: { harvest_date: string; grace_period_days: number; interest_handling: 'PAID_AT_BALLOON' | 'CAPITALIZED' }) =>
       apiCall<any>('POST', `/agriculture/loans/${uuid(loanId)}/seasonal-terms/`, data),
 
-    getSeasonalWatchlist: () => apiCall<any[]>('GET', '/agriculture/seasonal-loans/watchlist/'),
+    getSeasonalWatchlist: () => apiCall<any[]>('GET', '/agriculture/seasonal-loans/watchlist/').then(unwrapResults),
 
-    getAgroDealers: () => apiCall<any[]>('GET', '/agriculture/agro-dealers/'),
+    getAgroDealers: () => apiCall<any[]>('GET', '/agriculture/agro-dealers/').then(unwrapResults),
     createAgroDealer: (data: {
       name: string
       default_rail: 'BANK' | 'B2C'
@@ -5065,10 +5032,8 @@ export const api = {
       apiCall<any>('POST', `/agriculture/loans/${uuid(loanId)}/disburse-to-agro-dealer/`, data),
   },
 
-  // ─── P27 TRANSPORT SECTOR PACK ──────────────────────────────────────────────
-
   transport: {
-    getVehicles: () => apiCall<any[]>('GET', '/transport/vehicles/'),
+    getVehicles: () => apiCall<any[]>('GET', '/transport/vehicles/').then(unwrapResults),
     registerVehicle: (data: { membership: string; plate: string; vehicle_type?: 'PSV' | 'BODA' | 'OTHER'; make?: string; model?: string; acquisition_value: number }) =>
       apiCall<any>('POST', '/transport/vehicles/', data),
 
@@ -5086,10 +5051,10 @@ export const api = {
     reinstateVehicle: (id: string) => apiCall<any>('POST', `/transport/vehicles/${uuid(id)}/reinstate/`),
 
     getComplianceCalendar: () => apiCall<any>('GET', '/transport/compliance-calendar/'),
-    getOperatorLicences: () => apiCall<any[]>('GET', '/transport/operator-licence/'),
+    getOperatorLicences: () => apiCall<any[]>('GET', '/transport/operator-licence/').then(unwrapResults),
     createOperatorLicence: (data: any) => apiCall<any>('POST', '/transport/operator-licence/', data),
 
-    getCrew: () => apiCall<any[]>('GET', '/transport/crew/'),
+    getCrew: () => apiCall<any[]>('GET', '/transport/crew/').then(unwrapResults),
     registerCrew: (data: {
       full_name: string
       id_number: string
@@ -5107,18 +5072,16 @@ export const api = {
       return apiCall<any>('POST', `/transport/crew/${uuid(crewId)}/documents/`, form)
     },
 
-    getVehicleAssignments: (vehicleId: string) => apiCall<any[]>('GET', `/transport/vehicles/${uuid(vehicleId)}/assignments/`),
+    getVehicleAssignments: (vehicleId: string) => apiCall<any[]>('GET', `/transport/vehicles/${uuid(vehicleId)}/assignments/`).then(unwrapResults),
     assignCrew: (vehicleId: string, data: { crew_member: string; role: 'DRIVER' | 'CONDUCTOR'; assigned_from?: string }) =>
       apiCall<any>('POST', `/transport/vehicles/${uuid(vehicleId)}/assignments/`, data),
 
-    getRoutes: () => apiCall<any[]>('GET', '/transport/routes/'),
+    getRoutes: () => apiCall<any[]>('GET', '/transport/routes/').then(unwrapResults),
     createRoute: (data: any) => apiCall<any>('POST', '/transport/routes/', data),
-    getTermini: () => apiCall<any[]>('GET', '/transport/termini/'),
+    getTermini: () => apiCall<any[]>('GET', '/transport/termini/').then(unwrapResults),
     createTerminus: (data: any) => apiCall<any>('POST', '/transport/termini/', data),
 
     setLevyProduct: (data: { savings_type: string }) => apiCall<any>('POST', '/transport/levy-products/', data),
-    // No body — provision_vehicle_levy() takes only the vehicle and actor;
-    // the levy product itself is set once per SACCO via setLevyProduct above.
     openLevyAccount: (vehicleId: string) =>
       apiCall<{ saving_id: string }>('POST', `/transport/vehicles/${uuid(vehicleId)}/levy-account/`),
 
@@ -5128,18 +5091,12 @@ export const api = {
     getShortCycleSchedulePreview: (loanId: string) =>
       apiCall<any>('GET', `/transport/loans/${uuid(loanId)}/schedule-preview/`),
 
-    getBodaRiders: () => apiCall<any[]>('GET', '/transport/boda-riders/'),
+    getBodaRiders: () => apiCall<any[]>('GET', '/transport/boda-riders/').then(unwrapResults),
     registerBodaRider: (data: any) => apiCall<any>('POST', '/transport/boda-riders/', data),
   },
 
-  // ─── P28 EDUCATION SECTOR PACK ──────────────────────────────────────────────
-
   education: {
-    getInstitutions: () => apiCall<any[]>('GET', '/education/institutions/'),
-    // InstitutionListCreateView.post reads name/code straight off request.data
-    // (not through the serializer, which marks them read-only — they're
-    // used to create the underlying checkoff.Employer, which the serializer
-    // only ever reads back from) and creates both in one call.
+    getInstitutions: () => apiCall<any[]>('GET', '/education/institutions/').then(unwrapResults),
     registerInstitution: (data: {
       name: string
       code: string
@@ -5150,7 +5107,7 @@ export const api = {
     }) => apiCall<any>('POST', '/education/institutions/', data),
 
     getAcademicTerms: (institutionId?: string) =>
-      apiCall<any[]>('GET', '/education/academic-terms/', undefined, { params: institutionId ? { institution: institutionId } : undefined }),
+      apiCall<any[]>('GET', '/education/academic-terms/', undefined, { params: institutionId ? { institution: institutionId } : undefined }).then(unwrapResults),
     createAcademicTerm: (data: { institution?: string; year: number; term_number: number; opens: string; closes: string }) =>
       apiCall<any>('POST', '/education/academic-terms/', data),
 
@@ -5168,7 +5125,7 @@ export const api = {
       apiCall<any>('POST', '/education/bursary-fund/contribute/', data),
 
     getBursaryApplications: (membershipId?: string) =>
-      apiCall<any[]>('GET', '/education/bursary-applications/', undefined, { params: membershipId ? { membership: membershipId } : undefined }),
+      apiCall<any[]>('GET', '/education/bursary-applications/', undefined, { params: membershipId ? { membership: membershipId } : undefined }).then(unwrapResults),
     submitBursaryApplication: (data: {
       membership: string
       dependant_name: string
@@ -5178,22 +5135,15 @@ export const api = {
       dependents_in_school: number
       requested_amount: number
     }) => apiCall<any>('POST', '/education/bursary-applications/', data),
-    // BursaryReviewRequestSerializer's field is award_amount, not
-    // proposed_amount — both fields are optional (review can be notes-only).
     reviewBursaryApplication: (id: string, data: { notes?: string; award_amount?: number }) =>
       apiCall<any>('POST', `/education/bursary-applications/${uuid(id)}/review/`, data),
     awardBursaryApplication: (id: string, data?: { award_amount?: number; override_reason?: string }) =>
       apiCall<any>('POST', `/education/bursary-applications/${uuid(id)}/award/`, data),
 
-    getDeviceAssets: () => apiCall<any[]>('GET', '/education/device-assets/'),
-    getParentsAssociationGroups: () => apiCall<any[]>('GET', '/education/parents-association/groups/'),
-    // ParentsAssociationGroupListCreateView reads name/owner_membership/
-    // savings_type straight off request.data (the serializer only exposes
-    // `name` as writable — owner_membership/savings_type aren't model fields).
+    getDeviceAssets: () => apiCall<any[]>('GET', '/education/device-assets/').then(unwrapResults),
+    getParentsAssociationGroups: () => apiCall<any[]>('GET', '/education/parents-association/groups/').then(unwrapResults),
     createParentsAssociationGroup: (data: { name: string; owner_membership: string; savings_type: string }) =>
       apiCall<any>('POST', '/education/parents-association/groups/', data),
-    // ParentsAssociationMemberView reads request.data['membership'], matching
-    // ParentsAssociationMembershipSerializer's real field name.
     addParentsAssociationMember: (groupId: string, data: { membership: string }) =>
       apiCall<any>('POST', `/education/parents-association/groups/${uuid(groupId)}/members/`, data),
   },

@@ -33,20 +33,23 @@ export function GovernanceManagement() {
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
 
   // Queries
-  const { data: meetings = [], isLoading: isMeetingsLoading } = useQuery({
+  const { data: rawMeetings, isLoading: isMeetingsLoading } = useQuery({
     queryKey: ['governance-meetings'],
     queryFn: () => api.governance.getMeetings(),
   })
+  const meetings = Array.isArray(rawMeetings) ? rawMeetings : (rawMeetings as any)?.results ?? []
 
-  const { data: zones = [], isLoading: isZonesLoading } = useQuery({
+  const { data: rawZones, isLoading: isZonesLoading } = useQuery({
     queryKey: ['governance-zones'],
     queryFn: () => api.governance.getZones(),
   })
+  const zones = Array.isArray(rawZones) ? rawZones : (rawZones as any)?.results ?? []
 
-  const { data: elections = [], isLoading: isElectionsLoading } = useQuery({
+  const { data: rawElections, isLoading: isElectionsLoading } = useQuery({
     queryKey: ['governance-elections'],
     queryFn: () => api.governance.getElections(),
   })
+  const elections = Array.isArray(rawElections) ? rawElections : (rawElections as any)?.results ?? []
 
   // Meeting Motions & Quorum
   const { data: quorumData } = useQuery({
@@ -56,11 +59,12 @@ export function GovernanceManagement() {
     refetchInterval: 10_000,
   })
 
-  const { data: motions = [] } = useQuery({
+  const { data: rawMotions } = useQuery({
     queryKey: ['meeting-motions', selectedMeeting?.id],
     queryFn: () => (selectedMeeting?.id ? api.governance.getMotions(selectedMeeting.id) : []),
     enabled: Boolean(selectedMeeting?.id),
   })
+  const motions = Array.isArray(rawMotions) ? rawMotions : (rawMotions as any)?.results ?? []
 
   const { data: electionResults } = useQuery({
     queryKey: ['election-results', selectedElection?.id],

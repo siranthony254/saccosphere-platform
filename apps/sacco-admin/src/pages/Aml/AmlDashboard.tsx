@@ -52,15 +52,17 @@ export function AmlDashboard() {
   }
 
   // Queries
-  const { data: alerts = [], isLoading: isAlertsLoading } = useQuery({
+  const { data: rawAlerts, isLoading: isAlertsLoading } = useQuery({
     queryKey: ['aml-alerts'],
     queryFn: () => api.aml.getAlerts(),
   })
+  const alerts = Array.isArray(rawAlerts) ? rawAlerts : (rawAlerts as any)?.results ?? []
 
-  const { data: cases = [], isLoading: isCasesLoading } = useQuery({
+  const { data: rawCases, isLoading: isCasesLoading } = useQuery({
     queryKey: ['aml-cases'],
     queryFn: () => api.aml.getCases(),
   })
+  const cases = Array.isArray(rawCases) ? rawCases : (rawCases as any)?.results ?? []
 
   // The case list (AMLCaseListSerializer) carries no notes/evidence/alerts/
   // str_filing — those only exist on the detail endpoint. Fetching this
@@ -73,15 +75,17 @@ export function AmlDashboard() {
     enabled: !!selectedCaseId,
   })
 
-  const { data: ctrReports = [], isLoading: isCtrLoading } = useQuery({
+  const { data: rawCtrReports, isLoading: isCtrLoading } = useQuery({
     queryKey: ['aml-ctr-reports'],
     queryFn: () => api.aml.getCtrReports(),
   })
+  const ctrReports = Array.isArray(rawCtrReports) ? rawCtrReports : (rawCtrReports as any)?.results ?? []
 
-  const { data: sanctionsResults = [], isLoading: isSanctionsLoading } = useQuery({
+  const { data: rawSanctionsResults, isLoading: isSanctionsLoading } = useQuery({
     queryKey: ['aml-sanctions-results'],
     queryFn: () => api.aml.getSanctionsResults(),
   })
+  const sanctionsResults = Array.isArray(rawSanctionsResults) ? rawSanctionsResults : (rawSanctionsResults as any)?.results ?? []
 
   const { data: amlMetrics } = useQuery({
     queryKey: ['aml-metrics'],
