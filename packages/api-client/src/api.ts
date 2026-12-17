@@ -5691,7 +5691,7 @@ export const api = {
 
   suspense: {
     getItems: (params?: { status?: 'UNMATCHED' | 'CLEARED' | 'REFUNDED'; min_age_days?: number }) =>
-      apiCall<any[]>('GET', '/services/suspense/', undefined, { params }),
+      apiCall<any>('GET', '/services/suspense/', undefined, { params }).then(unwrapResults),
 
     // Maker-checker gated (SUSPENSE_CLEARING). payment_alias_id is optional —
     // omitted, it runs the member's normal allocation waterfall instead of
@@ -5711,7 +5711,8 @@ export const api = {
     // List/create only — there is no detail/update endpoint, so a
     // declaration can be made but not revoked from here once filed
     // (is_active is a model field with no API path to flip it).
-    getDeclarations: () => apiCall<any[]>('GET', '/services/insider-declarations/'),
+    getDeclarations: () =>
+      apiCall<any>('GET', '/services/insider-declarations/').then(unwrapResults),
 
     createDeclaration: (data: { membership: string; category: 'BOARD' | 'STAFF' | 'RELATIVE'; related_membership?: string; notes?: string }) =>
       apiCall<any>('POST', '/services/insider-declarations/', data),
