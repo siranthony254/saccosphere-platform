@@ -146,8 +146,8 @@ function DeceasedClaimsTab() {
   const [settleReference, setSettleReference] = useState('')
   const [settleError, setSettleError] = useState<string | null>(null)
 
-  const deathCertVerified = activeClaim?.documents.some((d: { document_type: string; is_verified: boolean }) => d.document_type === 'DEATH_CERTIFICATE' && d.is_verified)
-  const successionCertVerified = activeClaim?.documents.some((d: { document_type: string; is_verified: boolean }) => d.document_type === 'SUCCESSION_CERTIFICATE' && d.is_verified)
+  const deathCertVerified = Array.isArray(activeClaim?.documents) && activeClaim.documents.some((d: { document_type: string; is_verified: boolean }) => d.document_type === 'DEATH_CERTIFICATE' && d.is_verified)
+  const successionCertVerified = Array.isArray(activeClaim?.documents) && activeClaim.documents.some((d: { document_type: string; is_verified: boolean }) => d.document_type === 'SUCCESSION_CERTIFICATE' && d.is_verified)
   const canSettle = deathCertVerified && successionCertVerified
 
   const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {

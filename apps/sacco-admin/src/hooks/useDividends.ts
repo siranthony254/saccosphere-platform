@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
-import type { DividendDeclaration } from '@saccosphere/schemas'
 
 const IN_PROGRESS_STATUSES = ['CALCULATING', 'DISBURSING']
 
@@ -13,8 +12,9 @@ export function useDividendDeclarations() {
     // poll while anything is mid-flight so the table reflects CALCULATED/
     // DISBURSED/FAILED without the admin needing to manually refresh.
     refetchInterval: (query) => {
-      const declarations = query.state.data as DividendDeclaration[] | undefined
-      const hasInProgress = declarations?.some((d) => IN_PROGRESS_STATUSES.includes(d.status))
+      const declarations = query.state.data
+      if (!Array.isArray(declarations)) return false
+      const hasInProgress = declarations.some((d) => IN_PROGRESS_STATUSES.includes(d.status))
       return hasInProgress ? 3000 : false
     },
   })
@@ -96,7 +96,7 @@ export function useDividendBatchStatus(declarationId: string | null, enabled: bo
     enabled: !!declarationId && enabled,
     refetchInterval: (query) => {
       const data = query.state.data as { status?: string } | undefined
-      return data && !['COMPLETED', 'FAILED', 'NOT_STARTED'].includes(data.status ?? '') ? 2000 : false
+      return data && typeof data === 'object' && !['COMPLETED', 'FAILED', 'NOT_STARTED'].includes(data.status ?? '') ? 2000 : false
     },
   })
 }

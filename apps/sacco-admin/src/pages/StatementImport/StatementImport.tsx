@@ -24,8 +24,9 @@ export function StatementImport() {
     queryKey: ['statement-import-jobs'],
     queryFn: () => api.statementImport.getJobs(),
     refetchInterval: (query) => {
-      const list = query.state.data as any[] | undefined
-      return list?.some((j) => IN_PROGRESS.includes(j.status)) ? 3000 : false
+      const list = query.state.data
+      if (!Array.isArray(list)) return false
+      return list.some((j) => IN_PROGRESS.includes(j.status)) ? 3000 : false
     },
   })
 
@@ -33,7 +34,10 @@ export function StatementImport() {
     queryKey: ['statement-import-job', selectedJobId],
     queryFn: () => api.statementImport.getJob(selectedJobId as string),
     enabled: !!selectedJobId,
-    refetchInterval: (query) => (IN_PROGRESS.includes((query.state.data as any)?.status) ? 2000 : false),
+    refetchInterval: (query) => {
+      const d = query.state.data as any
+      return d && typeof d === 'object' && IN_PROGRESS.includes(d.status) ? 2000 : false
+    },
   })
 
   const uploadMutation = useMutation({
