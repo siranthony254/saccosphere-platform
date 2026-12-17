@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { User } from '@saccosphere/schemas'
-import { setSaccoId, clearTokens } from '@saccosphere/api-client'
+import { setAccessToken, setSaccoId, clearTokens } from '@saccosphere/api-client'
 
 interface AuthState {
   accessToken: string | null
@@ -16,6 +16,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   accessToken: null, user: null, saccoId: null, authReady: false,
   setAuth: ({ token, user }) => {
     const saccoId = user.sacco_id ?? null
+    setAccessToken(token)
     setSaccoId(saccoId)
     set({ accessToken: token, user, saccoId, authReady: true })
   },

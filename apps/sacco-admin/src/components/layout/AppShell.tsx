@@ -22,7 +22,7 @@ export function AppShell() {
   const handleLogout = () => {
     clearAuth()
     clearTokens()
-    window.localStorage.removeItem('sacco-admin-refresh-token')
+    window.sessionStorage.removeItem('sacco-admin-refresh-token')
     navigate('/login')
   }
 

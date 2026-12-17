@@ -53,7 +53,7 @@ export function KycReview() {
 
       {isLoading ? (
         [1, 2, 3].map(i => <div key={i} className="h-20 bg-ink-faint rounded-[10px] mb-2.5" />)
-      ) : !kycQueue || kycQueue.length === 0 ? (
+      ) : !Array.isArray(kycQueue) || kycQueue.length === 0 ? (
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm text-amber-800">
           No KYC documents found.
         </div>

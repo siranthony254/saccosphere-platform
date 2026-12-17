@@ -2991,7 +2991,7 @@ export const api = {
     // Loan approval queue (admin view)
     getLoanApprovals: async () => {
       const response = await apiCall<any>('GET', '/management/loans/approvals/')
-      const items = Array.isArray(response.results) ? response.results : []
+      const items = unwrapResults(response)
       return {
         count: Number(response.count ?? items.length),
         results: items.map((item: any) => ({
@@ -3508,7 +3508,7 @@ export const api = {
 
     getKycQueue: async (params?: { status?: string }) => {
       const response = await apiCall<any>('GET', '/management/kyc/queue/', undefined, { params })
-      return Array.isArray(response) ? response : response.results ?? []
+      return unwrapResults(response)
     },
 
     reviewKyc: (id: string, data: { status: 'APPROVED' | 'REJECTED'; rejection_reason?: string }) =>
