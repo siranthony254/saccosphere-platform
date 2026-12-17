@@ -7,6 +7,7 @@ interface AuthState {
   user: User | null
   saccoId: string | null
   authReady: boolean
+  selectContext: (id: string, explicit: boolean) => void
   setAuth: (p: { token: string; user: User }) => void
   clearAuth: () => void
   setAuthReady: (r: boolean) => void
@@ -17,8 +18,15 @@ export const useAuthStore = create<AuthState>((set) => ({
   setAuth: ({ token, user }) => {
     const saccoId = user.sacco_id ?? null
     setAccessToken(token)
-    setSaccoId(saccoId)
+    setSaccoId(null)
     set({ accessToken: token, user, saccoId, authReady: true })
+  },
+  selectContext: (id, explicit) => {
+    setSaccoId(explicit ? id : null)
+    set(state => ({
+      saccoId: id,
+      user: state.user ? { ...state.user, sacco_id: id, sacco_slug: state.user.sacco_id === id ? state.user.sacco_slug : null } : null,
+    }))
   },
   clearAuth: () => {
     clearTokens()

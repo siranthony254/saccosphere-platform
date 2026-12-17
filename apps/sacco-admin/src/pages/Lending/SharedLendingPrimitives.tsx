@@ -1,3 +1,7 @@
+import { IncomeReview } from './IncomeReview'
+import { AssetDocuments } from './AssetDocuments'
+import { DataTape } from './DataTape'
+import { MembershipPicker } from '../../components/ui/MembershipPicker'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
@@ -17,10 +21,11 @@ function LoanPicker({ selected, setSelected }: { selected: PickedLoan | null; se
   // Collateral/tranche management applies to loans already approved (staged
   // tranches are an alternative to a single lump-sum disbursement), so this
   // picker only searches that pool rather than every loan ever filed.
-  const { data: loans } = useQuery({
+  const { data: loans, isError } = useQuery({
     queryKey: ['lending-loan-picker'],
-    queryFn: () => api.saccoAdmin.getLoans({ status: 'approved' }),
+    queryFn: () => api.saccoAdmin.getApprovedLoans(),
   })
+  if (isError || loans === null) return <p role="status" className="text-xs text-amber-800">Approved loan records are unavailable for this SACCO.</p>
   const matches = search
     ? (loans?.results ?? []).filter((l: any) =>
         `${l.ref} ${l.loan_product_label} ${l.member_name}`.toLowerCase().includes(search.toLowerCase())
@@ -43,7 +48,7 @@ function LoanPicker({ selected, setSelected }: { selected: PickedLoan | null; se
         </div>
       ) : search && matches.length > 0 ? (
         <div className="mt-1 space-y-1 max-h-32 overflow-y-auto">
-          {matches.slice(0, 20).map((l: any) => (
+          {matches.map((l: any) => (
             <button
               type="button"
               key={l.id}
@@ -65,10 +70,13 @@ export function SharedLendingPrimitives() {
   const [activeTab, setActiveTab] = useState<'assets' | 'collateral' | 'tranches' | 'income' | 'datatapes'>('assets')
 
   // Asset Form State
-  const [assetClass, setAssetClass] = useState<'VEHICLE' | 'DEVICE' | 'EQUIPMENT' | 'PROPERTY' | 'OTHER'>('VEHICLE')
+  const [assetOwner, setAssetOwner] = useState('')
+  const [assetClass, setAssetClass] = useState<'VEHICLE' | 'DEVICE' | 'EQUIPMENT' | 'PROPERTY' | 'OTHER' | ''>('')
   const [assetIdentifier, setAssetIdentifier] = useState('')
   const [assetValue, setAssetValue] = useState('')
   const [selectedAsset, setSelectedAsset] = useState<any | null>(null)
+  const [valuedOn, setValuedOn] = useState('')
+  const [valuationMethod, setValuationMethod] = useState<Parameters<typeof api.lending.addValuation>[1]['method'] | ''>('')
   const [valuationAmount, setValuationAmount] = useState('')
   const [valuerName, setValuerName] = useState('')
 
@@ -90,22 +98,17 @@ export function SharedLendingPrimitives() {
   const [stepUpError, setStepUpError] = useState<string | null>(null)
 
   // Income verification review state
-  const [selectedVerification, setSelectedVerification] = useState<any | null>(null)
 
   const [lendingMsg, setLendingMsg] = useState<string | null>(null)
 
   // Queries
-  const { data: assets = [], isLoading: isAssetsLoading } = useQuery({
+  const { data: assets = [], isError: assetsError, isLoading: isAssetsLoading } = useQuery({
     queryKey: ['lending-assets'],
     queryFn: () => api.lending.getAssets(),
   })
 
-  const { data: incomeVerifications = [], isLoading: isIncomeLoading } = useQuery({
-    queryKey: ['income-verifications'],
-    queryFn: () => api.lending.getIncomeVerifications(),
-  })
 
-  const { data: dataTapes = [] } = useQuery({
+  const { data: dataTapes = [], isError: tapesError } = useQuery({
     queryKey: ['data-tapes'],
     queryFn: () => api.lending.getDataTapes(),
   })
@@ -222,11 +225,11 @@ export function SharedLendingPrimitives() {
     onError: (err: any) => setLendingMsg(err?.message || 'Failed to retry this payout.'),
   })
   const createAssetMutation = useMutation({
-    mutationFn: (data: { asset_class: 'VEHICLE' | 'DEVICE' | 'EQUIPMENT' | 'PROPERTY' | 'OTHER'; identifier: string; acquisition_value: number }) =>
-      api.lending.createAsset(data),
+    mutationFn: api.lending.createAsset,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lending-assets'] })
       setAssetIdentifier('')
+      setAssetOwner('')
       setAssetValue('')
       setLendingMsg('Asset registered successfully.')
       setTimeout(() => setLendingMsg(null), 4000)
@@ -235,37 +238,15 @@ export function SharedLendingPrimitives() {
   })
 
   const addValuationMutation = useMutation({
-    mutationFn: (data: { assetId: string; amount: number; valuer: string }) =>
-      api.lending.addValuation(data.assetId, {
-        valuation_amount: data.amount,
-        valuer_name: data.valuer,
-        valuation_date: new Date().toISOString().split('T')[0],
-      }),
+    mutationFn: ({ assetId, ...data }: { assetId: string } & Parameters<typeof api.lending.addValuation>[1]) =>
+      api.lending.addValuation(assetId, data),
+    onError: (err: Error) => setLendingMsg(err.message || 'Failed to record valuation.'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lending-assets'] })
       setValuationAmount('')
       setValuerName('')
+      setSelectedAsset(null)
       setLendingMsg('Asset valuation history updated.')
-      setTimeout(() => setLendingMsg(null), 4000)
-    },
-  })
-
-  const approveIncomeMutation = useMutation({
-    mutationFn: (id: string) => api.lending.approveIncomeVerification(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['income-verifications'] })
-      setSelectedVerification(null)
-      setLendingMsg('Variable income verification approved and affordability ceiling frozen.')
-      setTimeout(() => setLendingMsg(null), 4000)
-    },
-  })
-
-  const rejectIncomeMutation = useMutation({
-    mutationFn: (data: { id: string; reason: string }) => api.lending.rejectIncomeVerification(data.id, data.reason),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['income-verifications'] })
-      setSelectedVerification(null)
-      setLendingMsg('Variable income verification rejected.')
       setTimeout(() => setLendingMsg(null), 4000)
     },
   })
@@ -353,22 +334,25 @@ export function SharedLendingPrimitives() {
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                if (!assetIdentifier || !assetValue) return
+                if (!assetOwner || !assetClass || !assetIdentifier.trim() || !assetValue || createAssetMutation.isPending) return
                 createAssetMutation.mutate({
                   asset_class: assetClass,
+                  membership_id: assetOwner,
                   identifier: assetIdentifier,
-                  acquisition_value: Number(assetValue),
+                  acquisition_value: assetValue,
                 })
               }}
               className="space-y-3"
             >
+              <MembershipPicker value={assetOwner} onChange={setAssetOwner} required />
               <div>
                 <label className="text-xs text-ink-muted mb-1 block">Asset Class</label>
                 <select
-                  value={assetClass}
+                  required value={assetClass}
                   onChange={(e) => setAssetClass(e.target.value as any)}
                   className="w-full p-2 border border-ink-faint rounded text-xs bg-white"
                 >
+                  <option value="">Select asset class</option>
                   {isModuleEnabled('lending.assets.vehicle') && <option value="VEHICLE">VEHICLE (PSV / Boda / Commercial)</option>}
                   {isModuleEnabled('lending.assets.device') && <option value="DEVICE">DEVICE (Laptop / Phone / Tablet)</option>}
                   {isModuleEnabled('lending.assets.equipment') && <option value="EQUIPMENT">EQUIPMENT (Agro / Medical / Industrial)</option>}
@@ -382,7 +366,7 @@ export function SharedLendingPrimitives() {
                 <input
                   type="text"
                   placeholder="e.g. KDA 123A or SN-9812401"
-                  value={assetIdentifier}
+                  maxLength={100} value={assetIdentifier}
                   onChange={(e) => setAssetIdentifier(e.target.value)}
                   className="w-full p-2 border border-ink-faint rounded text-xs bg-white"
                   required
@@ -394,7 +378,7 @@ export function SharedLendingPrimitives() {
                 <input
                   type="number"
                   placeholder="e.g. 1500000"
-                  value={assetValue}
+                  min="0.01" step="0.01" value={assetValue}
                   onChange={(e) => setAssetValue(e.target.value)}
                   className="w-full p-2 border border-ink-faint rounded text-xs bg-white"
                   required
@@ -403,7 +387,7 @@ export function SharedLendingPrimitives() {
 
               <button
                 type="submit"
-                disabled={createAssetMutation.isPending}
+                disabled={createAssetMutation.isPending || !assetOwner || !assetClass || !isModuleEnabled('lending.assets.' + assetClass.toLowerCase())}
                 className="w-full py-2 bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs rounded cursor-pointer"
               >
                 Register Asset
@@ -413,19 +397,20 @@ export function SharedLendingPrimitives() {
 
           <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-4 shadow-sm md:col-span-2">
             <div className="font-bold text-base text-ink">Asset Register &amp; Valuations</div>
+            {assets.length >= 500 && <p className="text-xs text-amber-700">The server limits this register to 500 assets.</p>}
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-[#e5ede9] text-ink-muted font-semibold bg-surface-2">
                     <th className="py-2 px-3">Class</th>
                     <th className="py-2 px-3">Identifier</th>
-                    <th className="py-2 px-3">Value (KES)</th>
+                    <th className="py-2 px-3">Current value (KES)</th>
                     <th className="py-2 px-3">Status</th>
                     <th className="py-2 px-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e5ede9]">
-                  {isAssetsLoading ? (
+                  {assetsError ? <tr><td colSpan={5}>Asset register unavailable</td></tr> : isAssetsLoading ? (
                     <tr>
                       <td colSpan={5} className="py-6 text-center text-ink-muted">Loading assets...</td>
                     </tr>
@@ -438,14 +423,21 @@ export function SharedLendingPrimitives() {
                       <tr key={a.id} className="hover:bg-surface-1">
                         <td className="py-2.5 px-3 font-semibold text-ink-soft text-[10px]">{a.asset_class?.charAt(0)}{a.asset_class?.slice(1).toLowerCase()}</td>
                         <td className="py-2.5 px-3 font-mono font-bold text-ink">{a.identifier}</td>
-                        <td className="py-2.5 px-3 font-bold text-ink">KES {Number(a.acquisition_value ?? 0).toLocaleString()}</td>
-                        <td className="py-2.5 px-3 font-semibold text-violet-700">{a.status || 'ACTIVE'}</td>
+                        <td className="py-2.5 px-3 font-bold text-ink">{a.current_value == null ? '—' : Number(a.current_value).toLocaleString('en-KE')}</td>
+                        <td className="py-2.5 px-3 font-semibold text-violet-700">{a.status || '—'}</td>
                         <td className="py-2.5 px-3 text-right">
                           <button
-                            onClick={() => setSelectedAsset(a)}
+                            disabled={addValuationMutation.isPending}
+                            onClick={() => {
+                              setValuedOn('')
+                              setValuationMethod('')
+                              setValuationAmount('')
+                              setValuerName('')
+                              setSelectedAsset(a)
+                            }}
                             className="px-2 py-1 bg-violet-600 text-white font-bold text-[10px] rounded"
                           >
-                            Add Valuation
+                            Documents and valuation
                           </button>
                         </td>
                       </tr>
@@ -457,27 +449,41 @@ export function SharedLendingPrimitives() {
 
             {selectedAsset && (
               <div className="border-t border-[#e5ede9] pt-3 space-y-3 bg-surface-2 p-3 rounded-lg text-xs">
+                <AssetDocuments key={selectedAsset.id} asset={selectedAsset}/>
                 <div className="font-bold text-ink">Add Valuation for {selectedAsset.identifier}</div>
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="number"
-                    placeholder="Valuation Amount (KES)"
+                    min="0.01" step="0.01" placeholder="Valuation Amount (KES)"
                     value={valuationAmount}
                     onChange={(e) => setValuationAmount(e.target.value)}
                     className="p-2 border rounded bg-white text-xs"
                   />
                   <input
                     type="text"
-                    placeholder="Valuer Name / Agency"
+                    maxLength={150} placeholder="Valuer name (optional)"
                     value={valuerName}
                     onChange={(e) => setValuerName(e.target.value)}
                     className="p-2 border rounded bg-white text-xs"
                   />
+                  <label>Valuation date
+                    <input type="date" className="block w-full rounded border p-2" value={valuedOn} onChange={e => setValuedOn(e.target.value)} />
+                  </label>
+                  <label>Method
+                    <select className="block w-full rounded border p-2" value={valuationMethod} onChange={e => setValuationMethod(e.target.value as typeof valuationMethod)}>
+                      <option value="">Select method</option>
+                      <option value="PROFESSIONAL">Professional valuation</option>
+                      <option value="DESKTOP">Desktop / officer estimate</option>
+                      <option value="ACQUISITION">Acquisition price</option>
+                    </select>
+                  </label>
                 </div>
                 <button
+                  disabled={!valuedOn || !valuationMethod || !(Number(valuationAmount) > 0) || addValuationMutation.isPending}
                   onClick={() => {
-                    if (!valuationAmount || !valuerName) return
-                    addValuationMutation.mutate({ assetId: selectedAsset.id, amount: Number(valuationAmount), valuer: valuerName })
+                    if (!valuationMethod || !valuedOn || !valuationAmount) return
+                    addValuationMutation.mutate({ assetId: selectedAsset.id, value: valuationAmount,
+                      method: valuationMethod, valued_on: valuedOn, valuer_name: valuerName.trim() })
                   }}
                   className="px-3 py-1.5 bg-mint-600 hover:bg-mint-700 text-white font-bold text-xs rounded"
                 >
@@ -782,68 +788,7 @@ export function SharedLendingPrimitives() {
           from the one gating this whole page (lending.assets). */}
       {activeTab === 'income' && (
         <ModuleGate module={VARIABLE_INCOME_MODULE} moduleName="Variable income verification">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-3 shadow-sm md:col-span-1">
-            <div className="font-bold text-base text-ink">Irregular-Income Review Queue</div>
-            <div className="overflow-y-auto max-h-[450px] space-y-2">
-              {isIncomeLoading ? (
-                <div className="text-xs text-ink-muted">Loading verifications...</div>
-              ) : incomeVerifications.length === 0 ? (
-                <div className="text-xs text-ink-muted">No pending variable-income verifications.</div>
-              ) : (
-                incomeVerifications.map((v: any) => (
-                  <div
-                    key={v.id}
-                    onClick={() => setSelectedVerification(v)}
-                    className={`p-3 rounded-lg border text-xs cursor-pointer transition-colors ${
-                      selectedVerification?.id === v.id
-                        ? 'bg-violet-50 border-violet-400 font-semibold'
-                        : 'bg-surface-2 border-ink-faint hover:bg-surface-1'
-                    }`}
-                  >
-                    <div className="font-bold text-ink">{v.member_name || 'Member'}</div>
-                    <div className="text-[10px] text-ink-muted">{v.months_count ?? 0} months of income on file</div>
-                    <div className="text-[10px] font-bold text-violet-700 mt-1">{v.status}</div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-4 shadow-sm md:col-span-2">
-            <div className="font-bold text-base text-ink">Approve How Much They Can Afford</div>
-            {selectedVerification ? (
-              <div className="space-y-4 text-xs">
-                <div className="bg-surface-2 p-3 rounded-lg border text-xs space-y-1">
-                  <div><span className="text-ink-muted">Member:</span> <span className="font-bold">{selectedVerification.member_name || 'Member'}</span></div>
-                  <div><span className="text-ink-muted">Status:</span> {selectedVerification.status}</div>
-                </div>
-
-                <div className="flex gap-3 pt-2">
-                  <button
-                    onClick={() => approveIncomeMutation.mutate(selectedVerification.id)}
-                    disabled={approveIncomeMutation.isPending}
-                    className="flex-1 py-2 bg-mint-600 hover:bg-mint-700 text-white font-bold rounded text-xs cursor-pointer"
-                  >
-                    Approve This Repayment Limit
-                  </button>
-                  <button
-                    onClick={() => {
-                      const reason = prompt('Enter rejection reason:')
-                      if (reason) rejectIncomeMutation.mutate({ id: selectedVerification.id, reason })
-                    }}
-                    disabled={rejectIncomeMutation.isPending}
-                    className="flex-1 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded text-xs cursor-pointer"
-                  >
-                    Reject
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="text-xs text-ink-muted">Select a variable-income verification from the queue.</div>
-            )}
-          </div>
-        </div>
+          <IncomeReview/>
         </ModuleGate>
       )}
 
@@ -859,28 +804,8 @@ export function SharedLendingPrimitives() {
           </div>
 
           <div className="space-y-2">
-            {dataTapes.map((dt: any) => (
-              <div key={dt.code} className="p-3 bg-surface-2 rounded border flex justify-between items-center text-xs">
-                <div>
-                  <div className="font-bold text-ink">{dt.name || dt.code}</div>
-                  <div className="text-[10px] text-ink-muted">{dt.description || 'Data Tape Template'}</div>
-                </div>
-                <button
-                  onClick={async () => {
-                    const blob = await api.lending.exportDataTape(dt.code, 'csv')
-                    const url = URL.createObjectURL(blob)
-                    const a = document.createElement('a')
-                    a.href = url
-                    a.download = `data_tape_${dt.code}.csv`
-                    a.click()
-                    URL.revokeObjectURL(url)
-                  }}
-                  className="px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white rounded font-bold text-xs cursor-pointer"
-                >
-                  Export CSV
-                </button>
-              </div>
-            ))}
+            {tapesError && <p role="alert">Data tapes unavailable.</p>}
+            {dataTapes.map((dt: any) => <DataTape key={dt.code} template={dt}/>)}
           </div>
         </div>
         </ModuleGate>

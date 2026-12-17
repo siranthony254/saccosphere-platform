@@ -2,47 +2,9 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { InfoTip } from '@saccosphere/ui'
-import { useMembers } from '../../hooks/useMembers'
+import { MembershipPicker } from '../../components/ui/MembershipPicker'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card } from '../../components/ui/Card'
-
-type PickedMember = { id: string; label: string }
-
-function MemberPicker({ selected, setSelected, placeholder = 'Search by name or member number' }: { selected: PickedMember | null; setSelected: (v: PickedMember | null) => void; placeholder?: string }) {
-  const [search, setSearch] = useState('')
-  const { data: results } = useMembers({ search: search || undefined })
-  return (
-    <div>
-      <input
-        type="text"
-        placeholder={placeholder}
-        value={selected ? '' : search}
-        onChange={(e) => { setSearch(e.target.value); setSelected(null) }}
-        className="w-full p-2 border border-ink-faint rounded text-xs bg-white"
-        disabled={!!selected}
-      />
-      {selected ? (
-        <div className="mt-1 flex items-center justify-between bg-surface-2 rounded px-2 py-1 text-xs">
-          <span className="text-ink font-medium">{selected.label}</span>
-          <button type="button" onClick={() => setSelected(null)} className="text-violet-700 font-semibold">Change</button>
-        </div>
-      ) : search && (results?.results ?? []).length > 0 ? (
-        <div className="mt-1 space-y-1 max-h-28 overflow-y-auto">
-          {(results?.results ?? []).map((m: any) => (
-            <button
-              type="button"
-              key={m.id}
-              onClick={() => setSelected({ id: m.id, label: `${m.first_name} ${m.last_name} · ${m.member_number}` })}
-              className="w-full text-left px-2 py-1 bg-surface-2 hover:bg-surface-1 rounded text-xs"
-            >
-              {m.first_name} {m.last_name} · {m.member_number}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  )
-}
 
 const CATEGORY_LABELS: Record<string, string> = {
   BOARD: 'Board member',
@@ -82,13 +44,13 @@ export function InsiderLending() {
 
 function DeclarationsTab() {
   const queryClient = useQueryClient()
-  const [member, setMember] = useState<PickedMember | null>(null)
+  const [member, setMember] = useState('')
   const [category, setCategory] = useState<'BOARD' | 'STAFF' | 'RELATIVE'>('BOARD')
-  const [relatedMember, setRelatedMember] = useState<PickedMember | null>(null)
+  const [relatedMember, setRelatedMember] = useState('')
   const [notes, setNotes] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
 
-  const { data: declarations = [], isLoading } = useQuery({
+  const { data: declarations = [], isLoading, isError } = useQuery({
     queryKey: ['insider-declarations'],
     queryFn: () => api.insiderLending.getDeclarations(),
   })
@@ -96,15 +58,16 @@ function DeclarationsTab() {
   const createMutation = useMutation({
     mutationFn: () =>
       api.insiderLending.createDeclaration({
-        membership: member!.id,
+        membership: member,
         category,
-        related_membership: category === 'RELATIVE' ? relatedMember?.id : undefined,
+        related_membership: category === 'RELATIVE' ? relatedMember : undefined,
         notes: notes || undefined,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['insider-declarations'] })
-      setMember(null)
-      setRelatedMember(null)
+      queryClient.invalidateQueries({ queryKey: ['insider-loan-report'] })
+      setMember('')
+      setRelatedMember('')
       setNotes('')
       setMsg('Insider declaration filed.')
       setTimeout(() => setMsg(null), 4000)
@@ -120,7 +83,7 @@ function DeclarationsTab() {
         <div className="space-y-3">
           <div>
             <label className="text-ink-muted mb-1 block">Member</label>
-            <MemberPicker selected={member} setSelected={setMember} />
+            <MembershipPicker value={member} onChange={setMember} required />
           </div>
           <div>
             <label className="text-ink-muted mb-1 block">Category</label>
@@ -136,7 +99,7 @@ function DeclarationsTab() {
                 Related To
                 <InfoTip text="The board member or staff this person is related to." label="Why this is needed" />
               </label>
-              <MemberPicker selected={relatedMember} setSelected={setRelatedMember} placeholder="Search for the board/staff member" />
+              <MembershipPicker value={relatedMember} onChange={setRelatedMember} required />
             </div>
           )}
           <div>
@@ -145,7 +108,7 @@ function DeclarationsTab() {
           </div>
           <button
             onClick={() => member && createMutation.mutate()}
-            disabled={!member || createMutation.isPending}
+            disabled={!member || (category === 'RELATIVE' && !relatedMember) || createMutation.isPending}
             className="w-full py-2 bg-violet-600 hover:bg-violet-700 text-white font-bold rounded cursor-pointer disabled:opacity-50"
           >
             File Declaration
@@ -167,12 +130,14 @@ function DeclarationsTab() {
             <tbody className="divide-y">
               {isLoading ? (
                 <tr><td colSpan={4} className="py-4 text-center text-ink-muted">Loading declarations...</td></tr>
+              ) : isError ? (
+                <tr><td colSpan={6} role="alert">Could not load declarations. Refresh to retry.</td></tr>
               ) : declarations.length === 0 ? (
                 <tr><td colSpan={4} className="py-4 text-center text-ink-muted">No insiders declared yet.</td></tr>
               ) : (
                 declarations.map((d: any) => (
                   <tr key={d.id}>
-                    <td className="py-2 px-3 font-semibold text-ink">{CATEGORY_LABELS[d.category] ?? d.category}</td>
+                    <td className="py-2 px-3 font-semibold text-ink">{CATEGORY_LABELS[d.category] ?? d.category}<div className="text-ink-muted font-normal">{d.membership}</div></td>
                     <td className="py-2 px-3 text-ink-muted">{d.notes || '—'}</td>
                     <td className="py-2 px-3">
                       <span className={`px-2 py-0.5 rounded text-[10px] border ${d.is_active ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-surface-2 text-ink-muted border-ink-faint'}`}>
@@ -205,11 +170,11 @@ const PAYSLIP_FIELDS: Array<{ key: string; label: string; required?: boolean }> 
 
 function PayslipsTab() {
   const queryClient = useQueryClient()
-  const [member, setMember] = useState<PickedMember | null>(null)
+  const [member, setMember] = useState('')
   const [values, setValues] = useState<Record<string, string>>({})
   const [msg, setMsg] = useState<string | null>(null)
 
-  const { data: payslips = [], isLoading } = useQuery({
+  const { data: payslips = [], isLoading, isError } = useQuery({
     queryKey: ['payslip-inputs'],
     queryFn: () => api.insiderLending.getPayslipInputs(),
   })
@@ -217,20 +182,20 @@ function PayslipsTab() {
   const createMutation = useMutation({
     mutationFn: () =>
       api.insiderLending.createPayslipInput({
-        membership: member!.id,
-        basic_salary: Number(values.basic_salary || 0),
-        gross_pay: Number(values.gross_pay || 0),
-        paye: values.paye ? Number(values.paye) : undefined,
-        nssf: values.nssf ? Number(values.nssf) : undefined,
-        shif: values.shif ? Number(values.shif) : undefined,
-        housing_levy: values.housing_levy ? Number(values.housing_levy) : undefined,
-        existing_loan_deductions: values.existing_loan_deductions ? Number(values.existing_loan_deductions) : undefined,
-        fosa_sweeps: values.fosa_sweeps ? Number(values.fosa_sweeps) : undefined,
-        other_deductions: values.other_deductions ? Number(values.other_deductions) : undefined,
+        membership: member,
+        basic_salary: values.basic_salary,
+        gross_pay: values.gross_pay,
+        paye: values.paye || undefined,
+        nssf: values.nssf || undefined,
+        shif: values.shif || undefined,
+        housing_levy: values.housing_levy || undefined,
+        existing_loan_deductions: values.existing_loan_deductions || undefined,
+        fosa_sweeps: values.fosa_sweeps || undefined,
+        other_deductions: values.other_deductions || undefined,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payslip-inputs'] })
-      setMember(null)
+      setMember('')
       setValues({})
       setMsg('Payslip input recorded — this becomes the member\'s current one-third-rule basis.')
       setTimeout(() => setMsg(null), 5000)
@@ -250,13 +215,13 @@ function PayslipsTab() {
           </div>
           <div>
             <label className="text-ink-muted mb-1 block">Member</label>
-            <MemberPicker selected={member} setSelected={setMember} />
+            <MembershipPicker value={member} onChange={setMember} required />
           </div>
           {PAYSLIP_FIELDS.map((f) => (
             <div key={f.key}>
               <label className="text-ink-muted mb-1 block">{f.label}{f.required ? ' *' : ''}</label>
               <input
-                type="number"
+                type="number" min="0" step="0.01"
                 value={values[f.key] ?? ''}
                 onChange={(e) => setValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
                 className="w-full p-2 border border-ink-faint rounded bg-white"
@@ -287,6 +252,8 @@ function PayslipsTab() {
             <tbody className="divide-y">
               {isLoading ? (
                 <tr><td colSpan={4} className="py-4 text-center text-ink-muted">Loading payslip inputs...</td></tr>
+              ) : isError ? (
+                <tr><td colSpan={6} role="alert">Could not load payslips. Refresh to retry.</td></tr>
               ) : payslips.length === 0 ? (
                 <tr><td colSpan={4} className="py-4 text-center text-ink-muted">No payslip inputs recorded yet.</td></tr>
               ) : (
@@ -295,7 +262,7 @@ function PayslipsTab() {
                     .reduce((sum, k) => sum + Number(p[k] ?? 0), 0)
                   return (
                     <tr key={p.id}>
-                      <td className="py-2 px-3 font-bold">KES {Number(p.gross_pay ?? 0).toLocaleString()}</td>
+                      <td className="py-2 px-3 font-bold">KES {p.gross_pay.toLocaleString()}<div className="text-ink-muted font-normal">{p.membership}</div></td>
                       <td className="py-2 px-3">KES {totalDeductions.toLocaleString()}</td>
                       <td className="py-2 px-3 text-ink-muted">{p.source === 'MEMBER_SUBMITTED' ? 'Member submitted' : 'Officer entered'}</td>
                       <td className="py-2 px-3 text-ink-muted">{new Date(p.created_at).toLocaleDateString()}</td>
@@ -312,7 +279,7 @@ function PayslipsTab() {
 }
 
 function ReportTab() {
-  const { data: loans = [], isLoading } = useQuery({
+  const { data: loans = [], isLoading, isError } = useQuery({
     queryKey: ['insider-loan-report'],
     queryFn: () => api.insiderLending.getLoanReport(),
   })
@@ -334,7 +301,9 @@ function ReportTab() {
           <tbody className="divide-y divide-[#e5ede9]">
             {isLoading ? (
               <tr><td colSpan={6} className="py-6 text-center text-ink-muted">Loading report...</td></tr>
-            ) : loans.length === 0 ? (
+            ) : isError ? (
+                <tr><td colSpan={6} role="alert">Could not load loans. Refresh to retry.</td></tr>
+              ) : loans.length === 0 ? (
               <tr><td colSpan={6} className="py-6 text-center text-ink-muted">No loans with an active insider declaration.</td></tr>
             ) : (
               loans.map((loan) => (

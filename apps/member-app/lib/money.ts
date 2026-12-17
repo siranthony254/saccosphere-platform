@@ -30,7 +30,7 @@ export function useBalanceHidden(): boolean {
 /** A KES formatter that respects the hide-balance preference. */
 export function useMoney(): (value?: number | null) => string {
   const hidden = useBalanceHidden()
-  return (value) => (hidden ? maskedMoney() : formatMoney(value))
+  return (value) => (hidden ? maskedMoney() : value == null ? '—' : formatMoney(value))
 }
 
 /** Percentage of a loan repaid so far, clamped to [0, 100]. Guards against

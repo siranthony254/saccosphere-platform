@@ -93,7 +93,7 @@ export function FinancePack() {
     mutationFn: (id: string) => api.finance.withdrawInvestmentSubscription(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['finance-investment-subscriptions', subMembershipId] })
-      notify('Payout started — come back and confirm it once the money has gone through.')
+      notify('Withdrawal pending. Verify payment completion before confirming.')
     },
     onError: (err: any) => notify(err?.message || 'Failed to withdraw this subscription.'),
   })
@@ -133,7 +133,7 @@ export function FinancePack() {
   })
 
   const depositGroupMutation = useMutation({
-    mutationFn: () => api.finance.depositGroupSubaccount(selectedGroupId!, Number(depositAmount)),
+    mutationFn: () => api.finance.depositGroupSubaccount(selectedGroupId!, depositAmount),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['finance-group-subaccount-detail', selectedGroupId] })
       setDepositAmount('')
@@ -143,11 +143,11 @@ export function FinancePack() {
   })
 
   const withdrawGroupMutation = useMutation({
-    mutationFn: () => api.finance.withdrawGroupSubaccount(selectedGroupId!, Number(withdrawAmount)),
-    onSuccess: () => {
+    mutationFn: () => api.finance.withdrawGroupSubaccount(selectedGroupId!, withdrawAmount),
+    onSuccess: result => {
       queryClient.invalidateQueries({ queryKey: ['finance-group-subaccount-detail', selectedGroupId] })
       setWithdrawAmount('')
-      notify('Withdrawal requested — needs sign-off from the group\'s other signers before it pays out.')
+      notify('approval_request_id' in result ? 'Withdrawal pending approval · '+result.approval_request_id : 'Withdrawal posted. Remaining balance KES '+result.balance_after)
     },
     onError: (err: any) => notify(err?.message || 'Failed to request this withdrawal — you need to be a registered signer on this group.'),
   })
@@ -288,15 +288,15 @@ export function FinancePack() {
                     {subscriptions.map((s: any) => (
                       <div key={s.id} className="border border-[#e5ede9] rounded p-2.5 flex items-center justify-between">
                         <div>
-                          <div className="font-bold text-ink">KES {Number(s.principal_amount ?? 0).toLocaleString?.() ?? s.principal_amount} · locked until {s.locked_until}</div>
+                          <div className="font-bold text-ink">{products.find(p=>p.id===s.investment_product)?.name || s.investment_product} · Saving {s.saving} · locked until {s.locked_until}</div>
                           <div className="text-ink-muted">{s.was_early_withdrawal ? `Early withdrawal — penalty KES ${s.penalty_charged}` : null}</div>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${s.status === 'ACTIVE' ? 'bg-mint-50 text-mint-700 border border-mint-200' : s.status === 'CLOSED' ? 'bg-gray-100 text-ink-muted' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
                             {s.status === 'ACTIVE' ? 'Active' : s.status === 'CLOSED' ? 'Closed' : 'Withdrawal pending'}
                           </span>
-                          {s.status === 'ACTIVE' && <button onClick={() => withdrawSubMutation.mutate(s.id)} className="px-2 py-1 bg-red-600 text-white font-bold text-[10px] rounded cursor-pointer">Withdraw (full balance)</button>}
-                          {s.status === 'WITHDRAWAL_PENDING' && <button onClick={() => confirmWithdrawSubMutation.mutate(s.id)} className="px-2 py-1 bg-violet-600 text-white font-bold text-[10px] rounded cursor-pointer">Confirm Withdrawal</button>}
+                          {s.status === 'ACTIVE' && <button disabled={withdrawSubMutation.isPending} onClick={() => window.confirm('Request withdrawal of the full balance? An early withdrawal penalty may apply.') && withdrawSubMutation.mutate(s.id)} className="px-2 py-1 bg-red-600 text-white font-bold text-[10px] rounded cursor-pointer">Withdraw (full balance)</button>}
+                          {s.status === 'WITHDRAWAL_PENDING' && <button disabled={confirmWithdrawSubMutation.isPending} onClick={() => window.confirm('Have you verified that the payout completed for saving '+s.saving+'?') && confirmWithdrawSubMutation.mutate(s.id)} className="px-2 py-1 bg-violet-600 text-white font-bold text-[10px] rounded cursor-pointer">Confirm Withdrawal</button>}
                         </div>
                       </div>
                     ))}
@@ -343,7 +343,7 @@ export function FinancePack() {
                     <td className="py-2 px-3 font-medium text-ink">{g.name}</td>
                     <td className="py-2 px-3">{g.status === 'ACTIVE' ? 'Active' : 'Closed'}</td>
                     <td className="py-2 px-3">{g.required_signatures}</td>
-                    <td className="py-2 px-3 text-right"><button onClick={() => setSelectedGroupId(g.id)} className="px-2 py-1 bg-violet-600 text-white font-bold text-[10px] rounded cursor-pointer">Manage</button></td>
+                    <td className="py-2 px-3 text-right"><button onClick={() => {setSelectedGroupId(g.id);setDepositAmount('');setWithdrawAmount('')}} className="px-2 py-1 bg-violet-600 text-white font-bold text-[10px] rounded cursor-pointer">Manage</button></td>
                   </tr>
                 ))}
               </tbody>
@@ -355,11 +355,11 @@ export function FinancePack() {
                 <div className="text-ink-muted">{(groupDetail.members ?? []).length} members · {(groupDetail.members ?? []).filter((m: any) => m.is_signer).length} signers</div>
                 <div className="flex gap-2">
                   <input type="number" placeholder="Deposit amount" value={depositAmount} onChange={(e) => setDepositAmount(e.target.value)} className="flex-1 p-2 border rounded bg-white" />
-                  <button onClick={() => depositGroupMutation.mutate()} disabled={!depositAmount} className="px-3 py-2 bg-mint-600 text-white font-bold rounded cursor-pointer">Deposit</button>
+                  <button onClick={() => depositGroupMutation.mutate()} disabled={!depositAmount || depositGroupMutation.isPending || withdrawGroupMutation.isPending} className="px-3 py-2 bg-mint-600 text-white font-bold rounded cursor-pointer">Deposit</button>
                 </div>
                 <div className="flex gap-2">
                   <input type="number" placeholder="Withdrawal amount (needs other signers to approve)" value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} className="flex-1 p-2 border rounded bg-white" />
-                  <button onClick={() => withdrawGroupMutation.mutate()} disabled={!withdrawAmount} className="px-3 py-2 bg-red-600 text-white font-bold rounded cursor-pointer">Request Withdrawal</button>
+                  <button onClick={() => withdrawGroupMutation.mutate()} disabled={!withdrawAmount || withdrawGroupMutation.isPending || depositGroupMutation.isPending} className="px-3 py-2 bg-red-600 text-white font-bold rounded cursor-pointer">Request Withdrawal</button>
                 </div>
               </div>
             )}

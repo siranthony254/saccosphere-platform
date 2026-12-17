@@ -3,7 +3,7 @@ import { Icon, type IconName, AdminBackground, InfoTip } from '@saccosphere/ui'
 import { useLayoutStore } from '../../store/useLayoutStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useSacco } from '../../hooks/useSacco'
-import { clearTokens } from '@saccosphere/api-client'
+import { clearTokens, getSaccoId } from '@saccosphere/api-client'
 import { useApplications } from '../../hooks/useApplications'
 import { useAdminLoans } from '../../hooks/useLoans'
 import { useKycQueue } from '../../hooks/useKyc'
@@ -16,7 +16,7 @@ export function AppShell() {
   const { data: sacco } = useSacco()
   const { data: applications } = useApplications({ status: 'PENDING' })
   const { data: loans } = useAdminLoans()
-  const { data: kycQueue } = useKycQueue({ status: 'PENDING' })
+  const { data: kycQueue } = useKycQueue()
   const { isModuleEnabled } = useCapabilities()
 
   const handleLogout = () => {
@@ -137,6 +137,8 @@ export function AppShell() {
           ))}
         </nav>
 
+        {getSaccoId() && <button className="p-2 text-xs text-white" title="Choose another SACCO"
+          onClick={() => window.location.replace('/dashboard')}>{sidebarCollapsed ? '↔' : 'Switch SACCO'}</button>}
         {/* User footer */}
         <div className="border-t border-white/5 p-2.5">
           <div className="flex items-center gap-2 py-1.5 px-1.5 cursor-pointer hover:bg-white/5 rounded-md transition-colors" onClick={handleLogout}>

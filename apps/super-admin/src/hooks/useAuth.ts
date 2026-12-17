@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, clearTokens, setAccessToken, setRefreshToken, onSectorModuleDisabled, onActiveSaccoProblem } from '@saccosphere/api-client'
+import { api, clearTokens, onTokenRotated, setRefreshToken, onSectorModuleDisabled, onActiveSaccoProblem } from '@saccosphere/api-client'
 import type { StaffLoginResult } from '@saccosphere/api-client'
 import { toast } from 'react-hot-toast'
 import { useAuthStore } from '../store/useAuthStore'
@@ -47,17 +47,7 @@ export function useAuthBootstrap() {
       }
 
       try {
-        // Clear in-memory refresh token temporarily to prevent interceptor retry loop
-        const { setRefreshToken, axiosInstance } = await import('@saccosphere/api-client')
-        setRefreshToken(null)
-        
-        const response = await axiosInstance.post('/accounts/token/refresh/', { refresh: refreshToken })
-        
-        const newToken = response.data.data?.access || response.data.access
-        if (!newToken) throw new Error('No access token in refresh response')
-        
-        setAccessToken(newToken)
-        setRefreshToken(refreshToken) // Restore it if refresh succeeded
+        const { access: newToken } = await api.auth.refresh(refreshToken)
 
         // Fetch user profile
         const user = await api.member.getProfile()
@@ -68,6 +58,7 @@ export function useAuthBootstrap() {
         // Invalidate all queries to ensure fresh data on page load
         queryClient.invalidateQueries()
       } catch {
+        if (!isMounted) return
         // Clear tokens on any error; the user will be redirected back to login.
         clearTokens()
         await clearStoredRefreshToken()
@@ -79,12 +70,14 @@ export function useAuthBootstrap() {
     }
 
     const handleLogout = () => {
+      queryClient.clear()
       clearTokens()
       clearStoredRefreshToken()
       clearAuth()
     }
 
     window.addEventListener('saccosphere:logout', handleLogout)
+    onTokenRotated(saveRefreshToken)
     bootstrap()
 
     // Platform staff act across many SACCOs, usually by naming one
@@ -106,6 +99,7 @@ export function useAuthBootstrap() {
       isMounted = false
       window.removeEventListener('saccosphere:logout', handleLogout)
       onSectorModuleDisabled(null)
+      onTokenRotated(null)
       onActiveSaccoProblem(null)
     }
   }, [setAuth, clearAuth, setAuthReady, queryClient])

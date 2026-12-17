@@ -266,17 +266,17 @@ export function MemberDetail() {
       <div className="grid grid-cols-3 gap-3.5 mb-4">
         {[
           { title: 'Savings', stats: [
-            { label: 'BOSA savings',  val: `KES ${member.bosa_balance.toLocaleString()}` },
-            { label: 'FOSA savings',  val: `KES ${member.fosa_balance.toLocaleString()}` },
-            { label: 'Share capital', val: `KES ${member.share_capital.toLocaleString()}` },
+            { label: 'BOSA savings',  val: member.bosa_balance == null ? '—' : `KES ${member.bosa_balance.toLocaleString()}` },
+            { label: 'FOSA savings',  val: member.fosa_balance == null ? '—' : `KES ${member.fosa_balance.toLocaleString()}` },
+            { label: 'Share capital', val: member.share_capital == null ? '—' : `KES ${member.share_capital.toLocaleString()}` },
           ]},
           { title: 'Loans', stats: [
-            { label: 'Active loans',   val: member.active_loans_count.toString() },
-            { label: 'Outstanding',    val: `KES ${member.active_loans_kes.toLocaleString()}` },
-            { label: 'Repayment rate', val: `${member.repayment_rate_pct}%` },
+            { label: 'Active loans',   val: member.active_loans_count?.toString() ?? '—' },
+            { label: 'Outstanding',    val: member.active_loans_kes == null ? '—' : `KES ${member.active_loans_kes.toLocaleString()}` },
+            { label: 'Repayment rate', val: member.repayment_rate_pct == null ? '—' : `${member.repayment_rate_pct}%` },
           ]},
           { title: 'Contributions', stats: [
-            { label: 'Monthly amount', val: `KES ${member.monthly_contribution.toLocaleString()}` },
+            { label: 'Deposits (30 days)', val: member.monthly_contribution == null ? '—' : `KES ${member.monthly_contribution.toLocaleString()}` },
             { label: 'KYC status',     val: member.kyc_status },
             { label: 'Last active',    val: member.last_active ? new Date(member.last_active).toLocaleDateString() : '—' },
           ]},

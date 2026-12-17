@@ -9,9 +9,10 @@ export function useSubmitLoanApplication() {
   const idempotencyKeyRef = useRef(generateIdempotencyKey())
 
   return useMutation({
+    retry: false,
     mutationFn: (data: LoanApplicationInput) => api.loans.apply(data, idempotencyKeyRef.current),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QueryKeys.loans() })
+      queryClient.invalidateQueries({ queryKey: ['loans'] })
       queryClient.invalidateQueries({ queryKey: QueryKeys.dashboard() })
     },
   })
@@ -33,7 +34,7 @@ export function useRepayLoan() {
       amount: number
       saccoId: string
       phoneNumber: string
-      instalmentNumber?: number
+      instalmentNumber: number
     }) =>
       api.loans.repay(loanId, amount, {
         sacco_id: saccoId,

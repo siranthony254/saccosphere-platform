@@ -14,7 +14,6 @@ export function useNotifications() {
     queryFn: api.member.getNotifications,
     staleTime: 0,
     gcTime: 300_000, // Keep in cache for 5 minutes
-    retry: 1,
     enabled: isAuthenticated,
   })
 }

@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View, Modal } from 'react-native'
 import { router } from 'expo-router'
-import { useLoans } from '../../hooks/useLoans'
+import { useLoans, useRepaymentSchedule } from '../../hooks/useLoans'
 import { useMemberships } from '../../hooks/useMembership'
-import { api } from '@saccosphere/api-client'
 import type { LoanApplication, Membership } from '@saccosphere/schemas'
 import { Icon } from '../../components/ui/Icon'
 import { BalanceToggle } from '../../components/ui/BalanceToggle'
@@ -11,15 +10,6 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { useMoney } from '../../lib/money'
 import { useTheme } from '../../theme/ThemeProvider'
 
-interface ScheduleItem {
-  instalment_number: number
-  due_date: string
-  principal: number
-  interest: number
-  amount: number
-  balance_after: number
-  status: string
-}
 
 export default function LoanRepaymentRoute() {
   const { colors: c } = useTheme()
@@ -27,30 +17,16 @@ export default function LoanRepaymentRoute() {
   const { data: loans = [], isLoading, isRefetching, refetch } = useLoans()
   const { data: memberships = [] } = useMemberships()
   const [selectedScheduleLoan, setSelectedScheduleLoan] = useState<LoanApplication | null>(null)
-  const [scheduleData, setScheduleData] = useState<ScheduleItem[]>([])
-  const [loadingSchedule, setLoadingSchedule] = useState(false)
-  const [scheduleError, setScheduleError] = useState(false)
+  const schedule = useRepaymentSchedule(selectedScheduleLoan?.id)
+  const scheduleData = schedule.data?.items ?? []
+  const loadingSchedule = schedule.isLoading
+  const scheduleError = schedule.isError
 
   const repayableLoans = useMemo(
-    () => loans.filter((loan) => ['active', 'disbursed', 'approved', 'disbursement_pending'].includes(loan.status)),
+    () => loans.filter((loan) => ['active', 'disbursed', 'defaulted'].includes(loan.status)),
     [loans]
   )
 
-  const handleOpenSchedule = async (loan: LoanApplication) => {
-    setSelectedScheduleLoan(loan)
-    setLoadingSchedule(true)
-    setScheduleError(false)
-    try {
-      const schedule = await api.loans.getSchedule(loan.id)
-      setScheduleData(schedule)
-    } catch (err) {
-      console.error('Failed to load loan schedule:', err)
-      setScheduleData([])
-      setScheduleError(true)
-    } finally {
-      setLoadingSchedule(false)
-    }
-  }
 
   if (isLoading) {
     return (
@@ -90,7 +66,7 @@ export default function LoanRepaymentRoute() {
           const membership: Membership | undefined = memberships.find(
             (item) => item.sacco_slug === loan.sacco_slug || item.sacco_name === loan.sacco_name
           )
-          const amountDue = loan.monthly_instalment || loan.balance_remaining || loan.amount_requested
+          const amountDue = loan.next_payment_amount
           return (
             <View
               key={loan.id}
@@ -108,20 +84,20 @@ export default function LoanRepaymentRoute() {
 
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8, borderTopWidth: 0.5, borderTopColor: c.border }}>
                 <Text style={{ color: c.textMuted, fontSize: 12 }}>Amount due</Text>
-                <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>{money(Math.round(amountDue))}</Text>
+                <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>{amountDue == null ? 'View schedule' : money(amountDue)}</Text>
               </View>
 
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8 }}>
                 <Text style={{ color: c.textMuted, fontSize: 12 }}>Outstanding Balance</Text>
                 <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>
-                  {money(Math.round(loan.balance_remaining || loan.amount_requested))}
+                  {loan.balance_remaining == null ? 'Unavailable' : money(loan.balance_remaining)}
                 </Text>
               </View>
 
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
                 <TouchableOpacity
                   activeOpacity={0.8}
-                  onPress={() => handleOpenSchedule(loan)}
+                  onPress={() => setSelectedScheduleLoan(loan)}
                   style={{ flex: 1, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: c.accent, alignItems: 'center', backgroundColor: 'rgba(109, 40, 217, 0.05)' }}
                 >
                   <Text style={{ color: c.accent, fontSize: 12, fontWeight: '700' }}>View Schedule</Text>
@@ -173,7 +149,7 @@ export default function LoanRepaymentRoute() {
                 <Text style={{ color: c.danger, fontSize: 13, fontWeight: '600', marginBottom: 4 }}>Couldn&apos;t load the schedule</Text>
                 <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', marginBottom: 12 }}>Check your connection and try again.</Text>
                 <TouchableOpacity
-                  onPress={() => selectedScheduleLoan && handleOpenSchedule(selectedScheduleLoan)}
+                  onPress={() => void schedule.refetch()}
                   style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: c.accent }}
                 >
                   <Text style={{ color: c.accent, fontSize: 12, fontWeight: '700' }}>Retry</Text>
@@ -230,13 +206,17 @@ export default function LoanRepaymentRoute() {
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
                         <Text style={{ color: c.textMuted, fontSize: 11 }}>Principal / Interest</Text>
                         <Text style={{ color: c.text, fontSize: 11 }}>
-                          KES {item.principal.toLocaleString()} / KES {item.interest.toLocaleString()}
+                          {item.principal === null ? '—' : money(item.principal)} / {item.interest === null ? '—' : money(item.interest)}
                         </Text>
                       </View>
 
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 6, borderTopWidth: 0.5, borderTopColor: c.border }}>
-                        <Text style={{ color: c.text, fontSize: 12, fontWeight: '700' }}>Total Amount</Text>
-                        <Text style={{ color: c.accent, fontSize: 12, fontWeight: '700' }}>KES {item.amount.toLocaleString()}</Text>
+                        <Text style={{ color: c.text, fontSize: 12, fontWeight: '700' }}>Scheduled amount</Text>
+                        <Text style={{ color: c.accent, fontSize: 12, fontWeight: '700' }}>{money(item.amount)}</Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ color: c.textMuted }}>Paid</Text>
+                        <Text style={{ color: c.text }}>{money(item.paid_amount)}</Text>
                       </View>
                     </View>
                   )

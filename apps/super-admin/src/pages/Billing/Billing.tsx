@@ -91,8 +91,8 @@ export function Billing() {
       <div className="flex gap-2.5 mb-4">
         <select
           className="py-2 px-3 border border-mid rounded-lg text-[13px] outline-none bg-surface"
-          value={saccoFilter}
-          onChange={(e) => { setSaccoFilter(e.target.value); setSelectedInvoiceId(null) }}
+          disabled={exemptionMutation.isPending} value={saccoFilter}
+          onChange={(e) => { setSaccoFilter(e.target.value); setSelectedInvoiceId(null); setExemptionReason(''); setNotice(null) }}
         >
           <option value="">All SACCOs</option>
           {(saccos?.results ?? []).map((s: any) => (
@@ -266,21 +266,21 @@ export function Billing() {
       <div className="mt-5 bg-surface border border-mid rounded-[10px] p-4">
         <div className="font-semibold text-sm text-ink mb-1">SACCO Billing Exemption &amp; Overdue Suspension Bypass</div>
         <p className="text-xs text-ink-muted mb-3">
-          Grant a SACCO temporary exemption from automated platform fee collection / overdue account suspension during system onboarding or disputes.
+          Choose whether to grant or lift the selected SACCO’s billing exemption. A grant stays in effect until lifted.
         </p>
 
         {saccoFilter ? (
           <div className="max-w-md space-y-3 pt-2">
             <div className="flex items-center gap-3">
-              <label className="text-xs text-ink-muted font-medium">Exemption Status:</label>
+              <label className="text-xs text-ink-muted font-medium">Action</label>
               <button
                 type="button"
-                onClick={() => setIsExempt(!isExempt)}
+                disabled={exemptionMutation.isPending} onClick={() => { setIsExempt(!isExempt); setExemptionReason('') }}
                 className={`px-3 py-1 text-xs font-bold rounded-full border cursor-pointer ${
                   isExempt ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-surface-2 text-ink-muted border-mid'
                 }`}
               >
-                {isExempt ? 'EXEMPT (Bypass Suspension)' : 'NOT EXEMPT (Standard Billing)'}
+                {isExempt ? 'Grant exemption' : 'Lift exemption'}
               </button>
             </div>
 
@@ -289,19 +289,19 @@ export function Billing() {
               <textarea
                 rows={2}
                 placeholder="Reason for granting billing exemption..."
-                value={exemptionReason}
+                disabled={!isExempt || exemptionMutation.isPending} value={exemptionReason}
                 onChange={(e) => setExemptionReason(e.target.value)}
                 className="w-full py-1.5 px-2 border border-mid rounded-lg text-xs outline-none bg-surface"
-                required
+                required={isExempt}
               />
             </div>
 
             <button
               onClick={() => {
-                if (!saccoFilter || !exemptionReason) return
+                if (!saccoFilter || (isExempt && !exemptionReason.trim())) return
                 exemptionMutation.mutate({ saccoId: saccoFilter, exempt: isExempt, reason: exemptionReason })
               }}
-              disabled={exemptionMutation.isPending || !exemptionReason}
+              disabled={exemptionMutation.isPending || (isExempt && !exemptionReason.trim())}
               className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             >
               {exemptionMutation.isPending ? 'Updating...' : 'Update Exemption Status'}

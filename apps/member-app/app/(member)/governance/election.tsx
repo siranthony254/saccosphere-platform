@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native'
+import { useState } from 'react'
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Dimensions } from 'react-native'
@@ -7,8 +7,6 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { Icon } from '../../../components/ui/Icon'
 import { useTheme } from '../../../theme/ThemeProvider'
-import { useMemberships } from '../../../hooks/useMembership'
-import { getActiveMemberships } from '../../../lib/membership'
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window')
 const PADDING_H = Math.max(16, Math.min(24, SCREEN_WIDTH * 0.05))
@@ -22,12 +20,6 @@ const ELECTION_TYPE_LABELS: Record<string, string> = {
 
 type Candidate = { id: string; name: string }
 
-// Reached by a shared link, same reasoning as meeting-checkin.tsx — the
-// backend has no member-readable election/candidate list, so whoever
-// announces the election (admin, SMS, poster QR) passes the election id
-// and, once candidates are finalized, their id+name pairs as a `candidates`
-// param. This screen covers all three self-service actions a member can
-// take by id alone: nominate, vote, and view certified results.
 export default function ElectionHub() {
   const insets = useSafeAreaInsets()
   const { colors: c } = useTheme()
@@ -35,29 +27,12 @@ export default function ElectionHub() {
     electionId?: string
     title?: string
     electionType?: string
-    seatsAvailable?: string
-    saccoSlug?: string
-    candidates?: string
   }>()
-  const { electionId, title, electionType, saccoSlug } = params
-  const seatsAvailable = Math.max(1, Number(params.seatsAvailable) || 1)
-
-  const candidates: Candidate[] = useMemo(() => {
-    if (!params.candidates) return []
-    try {
-      const parsed = JSON.parse(params.candidates)
-      return Array.isArray(parsed) ? parsed.filter((it) => it && it.id && it.name) : []
-    } catch {
-      return []
-    }
-  }, [params.candidates])
-
-  const { data: memberships = [] } = useMemberships()
-  const ownMembershipId = useMemo(() => {
-    if (!saccoSlug) return null
-    return getActiveMemberships(memberships).find((m) => m.sacco_slug === saccoSlug)?.id ?? null
-  }, [memberships, saccoSlug])
-
+  const { electionId, title, electionType } = params
+  const recall = electionType === 'RECALL_VOTE'
+  const seatsAvailable = 1
+  const candidates: Candidate[] = recall ? [{id:'RECALL',name:'Recall'},{id:'RETAIN',name:'Retain'}] : []
+  const [codes,setCodes] = useState('')
   const [selectedCandidateIds, setSelectedCandidateIds] = useState<string[]>([])
   const [nominated, setNominated] = useState(false)
   const [voted, setVoted] = useState(false)
@@ -73,7 +48,7 @@ export default function ElectionHub() {
   const resultsAvailable = resultsQuery.isSuccess && Array.isArray(resultsQuery.data) && resultsQuery.data.length > 0
 
   const nominate = useMutation({
-    mutationFn: () => api.governance.nominateCandidate(electionId || '', { membership_id: ownMembershipId || '' }),
+    mutationFn: () => api.governance.nominateCandidate(electionId || ''),
     onSuccess: () => setNominated(true),
     onError: (error: Error) => {
       if (/already been nominated/i.test(error.message)) {
@@ -85,7 +60,7 @@ export default function ElectionHub() {
   })
 
   const castVote = useMutation({
-    mutationFn: () => api.governance.castVote(electionId || '', { option_codes: selectedCandidateIds }),
+    mutationFn: () => api.governance.castVote(electionId || '', { option_codes: recall ? selectedCandidateIds : codes.trim().toLowerCase().split(/[\s,]+/).filter(Boolean) }),
     onSuccess: () => setVoted(true),
     onError: (error: Error) => Alert.alert('Could not record your vote', error.message),
   })
@@ -126,7 +101,9 @@ export default function ElectionHub() {
         {!!electionType && <Text style={{ color: c.textMuted, fontSize: 12 }}>{ELECTION_TYPE_LABELS[electionType] || electionType}</Text>}
       </View>
 
-      {/* Nominate */}
+      <Text selectable style={{color:c.text}}>{electionId}</Text>
+      {resultsQuery.isError && (resultsQuery.error as any).status !== 404 && <Text style={{color:c.text}}>Could not check certified results.</Text>}
+      {!resultsAvailable && !recall && (
       <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16, marginBottom: 16 }}>
         <Text style={{ color: c.text, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 }}>Stand as a Candidate</Text>
         {nominated ? (
@@ -150,8 +127,8 @@ export default function ElectionHub() {
         )}
       </View>
 
-      {/* Vote */}
-      {candidates.length > 0 && (
+      )}
+      {!resultsAvailable && (
         <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16, marginBottom: 16 }}>
           <Text style={{ color: c.text, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 }}>
             Cast Your Secret Ballot {seatsAvailable > 1 ? `(choose up to ${seatsAvailable})` : ''}
@@ -164,6 +141,10 @@ export default function ElectionHub() {
           ) : (
             <>
               <View style={{ gap: 8, marginBottom: 14 }}>
+                {!recall && <>
+                  <Text style={{color:c.text}}>The server does not publish a candidate list. Use only candidate IDs from the official ballot, separated by commas.</Text>
+                  <TextInput value={codes} onChangeText={setCodes} multiline autoCapitalize="none" autoCorrect={false} accessibilityLabel="Candidate IDs" style={{color:c.text,borderWidth:1,borderColor:c.border,padding:12}}/>
+                </>}
                 {candidates.map((cand) => {
                   const selected = selectedCandidateIds.includes(cand.id)
                   return (
@@ -181,14 +162,14 @@ export default function ElectionHub() {
                 })}
               </View>
               <TouchableOpacity
-                style={{ borderRadius: 10, padding: 12, alignItems: 'center', backgroundColor: c.accent, opacity: selectedCandidateIds.length > 0 && !castVote.isPending ? 1 : 0.4 }}
-                onPress={() => castVote.mutate()}
-                disabled={selectedCandidateIds.length === 0 || castVote.isPending}
+                style={{ borderRadius: 10, padding: 12, alignItems: 'center', backgroundColor: c.accent, opacity: (recall ? selectedCandidateIds.length > 0 : !!codes.trim()) && !castVote.isPending ? 1 : 0.4 }}
+                onPress={() => Alert.alert('Submit final ballot?', recall ? selectedCandidateIds.join(', ') : codes, [{text:'Cancel',style:'cancel'},{text:'Submit',onPress:()=>castVote.mutate()}])}
+                disabled={(recall ? selectedCandidateIds.length === 0 : !codes.trim()) || castVote.isPending}
               >
                 {castVote.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '700' }}>Submit Vote</Text>}
               </TouchableOpacity>
               <Text style={{ color: c.textFaint, fontSize: 10, textAlign: 'center', marginTop: 10, lineHeight: 15 }}>
-                Your ballot is anonymous — there's no record anywhere linking you to your choice.
+                Check your selections carefully. You can only vote once.
               </Text>
             </>
           )}

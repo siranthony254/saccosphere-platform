@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 
 export function useKycQueue(params?: { status?: string }) {
@@ -9,8 +9,10 @@ export function useKycQueue(params?: { status?: string }) {
 }
 
 export function useReviewKyc() {
+  const cache = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, status, rejection_reason }: { id: string; status: 'APPROVED' | 'REJECTED'; rejection_reason?: string }) =>
-      api.saccoAdmin.reviewKyc(id, { status, rejection_reason }),
+    mutationFn: ({ id, ...decision }: { id: string } & Parameters<typeof api.saccoAdmin.reviewKyc>[1]) =>
+      api.saccoAdmin.reviewKyc(id, decision),
+    onSuccess: () => cache.invalidateQueries({ queryKey: ['kyc-queue'] }),
   })
 }

@@ -108,6 +108,8 @@ export default function MemberTabLayout() {
         <Tabs.Screen name="assistant" options={{ href: null }} />
         <Tabs.Screen name="ussd-pin" options={{ href: null }} />
         <Tabs.Screen name="ufaa-guidance" options={{ href: null }} />
+        <Tabs.Screen name="governance/participate" options={{ href: null }} />
+        <Tabs.Screen name="income-verification" options={{ href: null }} />
         <Tabs.Screen name="governance/recall" options={{ href: null }} />
         <Tabs.Screen name="transfer" options={{ href: null }} />
         <Tabs.Screen name="loan-offer" options={{ href: null }} />

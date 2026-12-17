@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
-import { useLoans } from '../../../hooks/useLoans'
+import { useLoans, useRepaymentSchedule } from '../../../hooks/useLoans'
 import { useInitiatePayment, useFeePreview } from '../../../hooks/usePayment'
 import { useMembershipBySacco } from '../../../hooks/useMembership'
 import { useSaccoConfig } from '../../../hooks/useSaccoConfig'
@@ -24,7 +24,7 @@ export default function PayScreen() {
   const isRepayment = type === 'repayment'
   const { data: membership, isLoading: membershipLoading } = useMembershipBySacco(slug)
   const { data: config } = useSaccoConfig(slug)
-  const { data: loans = [] } = useLoans({ sacco: slug })
+  const { data: loans = [], isLoading: loadingLoans } = useLoans({ sacco: slug })
   const savingsQuery = useQuery({
     queryKey: ['savings', slug, membership?.sacco_id],
     queryFn: () => api.savings.list({ sacco: membership?.sacco_id ?? slug, status: 'active' }),
@@ -35,22 +35,26 @@ export default function PayScreen() {
   const { mutate: initiatePayment, isPending } = useInitiatePayment()
   const user = useCurrentUser()
   const selectedLoan = useMemo(() => loans.find((loan) => loan.id === loanId) ?? null, [loanId, loans])
-  const defaultAmount = isRepayment
-    ? selectedLoan?.next_payment_amount ?? selectedLoan?.monthly_instalment ?? selectedLoan?.balance_remaining ?? 0
-    : membership?.monthly_contribution ?? 0
-  const [amount, setAmount] = useState(defaultAmount ? String(Math.round(defaultAmount)) : '')
+  const schedule = useRepaymentSchedule(isRepayment && selectedLoan && ['active','disbursed','defaulted'].includes(selectedLoan.status)
+    ? selectedLoan.id : undefined)
+  const next = schedule.data?.next
+  const defaultAmount = isRepayment ? next?.amount : membership?.monthly_contribution
+  const [enteredAmount, setAmount] = useState<string | null>(null)
+  const amount = enteredAmount ?? (defaultAmount ? String(defaultAmount) : '')
   const [methodStep, setMethodStep] = useState<'amount' | 'method' | 'bank' | 'processing' | 'success'>(
-    step === 'method' ? 'method' : 'amount'
+    step === 'method' && !isRepayment ? 'method' : 'amount'
   )
-  const [receipt, setReceipt] = useState<{ checkout: string; transaction: string; mpesaRef?: string } | null>(null)
+  const [receipt, setReceipt] = useState<{ checkout: string; transaction?: string; amount: number; gross: number } | null>(null)
+  const [unconfirmed, setUnconfirmed] = useState(false)
   const [checkoutRequestId, setCheckoutRequestId] = useState<string | null>(null)
 
-  const numericAmount = Number(String(amount || defaultAmount || 0).replace(/[^0-9.]/g, ''))
+  const numericAmount = /^\d+(?:\.\d{1,2})?$/.test(amount.trim()) ? Number(amount) : 0
+  const validRepayment = !isRepayment || (!!next && !schedule.isError && numericAmount <= (schedule.data?.remaining ?? 0))
   // Real, backend-computed fee (SaccoInvoiceFeeCalculator) - null (not a
   // guessed flat rate) until it loads, so nothing shows a fee/total that
   // could differ from what the member is actually charged.
   const { data: feePreview } = useFeePreview({ type: isRepayment ? 'repayment' : 'deposit', amount: numericAmount })
-  const platformFee = feePreview ? Math.round(feePreview.platform_fee) : null
+  const platformFee = feePreview ? feePreview.platform_fee : null
   const grossCharge = feePreview ? Math.round(feePreview.gross_amount) : null
   const saccoName = membership?.sacco_name ?? selectedLoan?.sacco_name ?? slug
   const registeredPhoneNumber = user?.phone_number ?? user?.phone ?? ''
@@ -83,6 +87,7 @@ export default function PayScreen() {
       Alert.alert('Phone number missing', 'Add a phone number to your profile before paying with M-Pesa.')
       return
     }
+    if (!validRepayment || !feePreview) return Alert.alert('Check payment details', 'Review the repayment schedule and fees first.')
     if (!numericAmount || numericAmount < 10) {
       Alert.alert('Enter amount', 'The amount must be at least KES 10.')
       return
@@ -91,7 +96,7 @@ export default function PayScreen() {
   }
 
   const confirmStkPush = () => {
-    if (!membership?.sacco_id) return
+    if (!membership?.sacco_id || !validRepayment || !feePreview || unconfirmed || isPending || checkoutRequestId) return
     initiatePayment(
       {
         phone_number: phoneNumber,
@@ -100,17 +105,28 @@ export default function PayScreen() {
         sacco_id: membership.sacco_id,
         saving_id: isRepayment ? undefined : primarySaving?.id,
         loan_id: isRepayment ? selectedLoan?.id : undefined,
-        instalment_number: isRepayment ? 1 : undefined,
+        instalment_number: isRepayment ? next?.number : undefined,
       },
       {
         onSuccess: (response) => {
+          if (!response.checkout_request_id) {
+            setUnconfirmed(true)
+            return
+          }
           setCheckoutRequestId(response.checkout_request_id)
           setReceipt({
             checkout: response.checkout_request_id,
-            transaction: response.transaction_id ?? response.merchant_request_id ?? response.checkout_request_id,
+            transaction: response.transaction_id,
+            amount: numericAmount,
+            gross: feePreview.gross_amount,
           })
         },
         onError: (err) => {
+          const status = (err as { status?: number }).status
+          if (!status || status >= 500 || [408, 409, 422].includes(status)) {
+            setUnconfirmed(true)
+            return
+          }
           const correlationId = (err as { correlationId?: string })?.correlationId
           Alert.alert(
             'Payment failed',
@@ -121,34 +137,9 @@ export default function PayScreen() {
     )
   }
 
-  const handlePaymentComplete = async (success: boolean, _txnId?: string, errorMessage?: string) => {
+  const handlePaymentComplete = (success: boolean, checkout?: string, errorMessage?: string) => {
     if (success) {
-      try {
-        const finalRef = receipt?.transaction
-        const transaction = finalRef && /^[0-9a-f-]{36}$/i.test(finalRef)
-          ? await api.member.getTransaction(finalRef)
-          : null
-        if (transaction?.payment_ref) {
-          setReceipt((current) => current ? { ...current, mpesaRef: transaction.payment_ref ?? undefined, transaction: transaction.ref } : current)
-        } else {
-          const list = await api.member.getTransactions({ sacco: slug })
-          const completed = (list.results ?? []).find((txn: any) =>
-            txn.status === 'completed' &&
-            txn.amount === numericAmount &&
-            txn.txn_type === (isRepayment ? 'loan_repayment' : 'contribution') &&
-            (txn.payment_ref || txn.ref)
-          )
-          if (completed) {
-            setReceipt((current) => current ? {
-              ...current,
-              mpesaRef: completed.payment_ref ?? completed.ref,
-              transaction: completed.ref,
-            } : current)
-          }
-        }
-      } catch (err) {
-        console.warn('Could not refresh final payment receipt:', err)
-      }
+      if (!checkout || receipt?.checkout !== checkout) return
       setMethodStep('success')
     } else {
       Alert.alert('Payment Cancelled / Failed', errorMessage ?? 'The payment was not completed. Please try again.')
@@ -158,16 +149,37 @@ export default function PayScreen() {
   }
 
   const handleCancelPayment = () => {
+    if (isPending) return
+    if (checkoutRequestId || unconfirmed) return router.replace('/(member)')
     setMethodStep('method')
-    setCheckoutRequestId(null)
   }
 
-  if (membershipLoading || (!isRepayment && savingsQuery.isLoading)) {
+  if (unconfirmed) return (
+    <DeepSpaceBackground>
+      <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
+        <Text style={{ color: c.text }}>Payment status unconfirmed. Check your activity or contact your SACCO before trying again.</Text>
+        <TouchableOpacity onPress={handleCancelPayment}><Text style={{ color: c.accent, paddingVertical: 18 }}>Back to account</Text></TouchableOpacity>
+      </View>
+    </DeepSpaceBackground>
+  )
+
+  if (membershipLoading || (isRepayment && (loadingLoans || schedule.isLoading)) || (!isRepayment && savingsQuery.isLoading)) {
     return (
       <DeepSpaceBackground>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator color={c.accent} />
           <Text style={{ color: c.textFaint, fontSize: 12, marginTop: 10 }}>Loading payment details...</Text>
+        </View>
+      </DeepSpaceBackground>
+    )
+  }
+
+  if (isRepayment && methodStep === 'amount' && (!next || schedule.isError)) {
+    return (
+      <DeepSpaceBackground>
+        <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
+          <Text style={{ color: c.text }}>{!schedule.isError && schedule.data?.items.length ? 'No payable instalments remain.' : 'The repayment schedule is unavailable. Check your loan details before paying.'}</Text>
+          <TouchableOpacity onPress={() => router.back()}><Text style={{ color: c.accent, paddingVertical: 14 }}>Go back</Text></TouchableOpacity>
         </View>
       </DeepSpaceBackground>
     )
@@ -198,13 +210,14 @@ export default function PayScreen() {
   if (methodStep === 'success' && receipt) {
     return (
       <PaymentSuccessScreen
-        amount={numericAmount}
+        amount={receipt.amount}
+        gross={receipt.gross}
         saccoName={saccoName}
         purpose={isRepayment ? 'LOAN_REPAYMENT' : 'SAVING_DEPOSIT'}
-        mpesaRef={receipt.mpesaRef ?? receipt.transaction}
+        checkout={receipt.checkout}
         saccosphereRef={receipt.transaction}
         onBackToDashboard={() => router.replace('/(member)')}
-        onViewReceipt={() => router.push({ pathname: '/sacco/[slug]/statement', params: { slug } })}
+        onViewReceipt={receipt.transaction ? () => router.push({ pathname: '/(member)/transaction-detail', params: { id: receipt.transaction } }) : undefined}
       />
     )
   }
@@ -297,13 +310,15 @@ export default function PayScreen() {
           style={{ color: c.text, fontSize: 42, fontWeight: '800', borderBottomWidth: 2, borderBottomColor: c.accent, paddingBottom: 12, marginBottom: 32 }}
           value={amount}
           onChangeText={setAmount}
-          placeholder={defaultAmount ? String(Math.round(defaultAmount)) : '0'}
+          placeholder="0"
           placeholderTextColor={c.textFaint}
           keyboardType="number-pad"
         />
 
         <View style={{ backgroundColor: c.surface, borderRadius: 20, padding: 16, marginBottom: 32, borderWidth: 1, borderColor: c.border }}>
           <BankRow label="SACCO" value={saccoName} />
+          {isRepayment && next && <BankRow label={'Instalment ' + next.number + ' · ' + next.date} value={'KES ' + next.amount.toLocaleString()} />}
+          {isRepayment && !validRepayment && <Text style={{ color: c.danger }}>Amount exceeds remaining payable instalments.</Text>}
           <BankRow label="Purpose" value={isRepayment ? 'Loan Repayment' : 'Saving Contribution'} />
           <BankRow label="Accepted Methods" value={acceptedMethods.map(m => m === 'mpesa' ? 'M-Pesa' : m === 'bank_transfer' ? 'Bank' : m).join(', ')} />
           {numericAmount >= 10 ? (
@@ -317,7 +332,7 @@ export default function PayScreen() {
 
         <TouchableOpacity
           style={{ backgroundColor: c.accent, borderRadius: 16, paddingVertical: 16, alignItems: 'center', opacity: numericAmount ? 1 : 0.5 }}
-          disabled={!numericAmount}
+          disabled={!numericAmount || !validRepayment || !feePreview}
           onPress={() => setMethodStep('method')}
         >
           <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '800' }}>CONTINUE TO PAYMENT →</Text>

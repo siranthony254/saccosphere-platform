@@ -12,7 +12,7 @@ import { ServicesHero } from '../../components/services/ServicesHero'
 import { useTheme } from '../../theme/ThemeProvider'
 
 
-type ServiceAction = 'contribute' | 'withdraw' | 'transfer' | 'loan' | 'statement' | 'dividends'
+type ServiceAction = 'income' | 'contribute' | 'withdraw' | 'transfer' | 'loan' | 'statement' | 'dividends'
 
 const servicesList: Array<{
   action: ServiceAction
@@ -55,6 +55,13 @@ const servicesList: Array<{
     desc: 'View recent transactions, ledger entries, and statement records.',
     icon: 'file',
     color: 'rgba(245, 158, 11, 0.15)',
+  },
+  {
+    action: 'income',
+    label: 'Verify income',
+    desc: 'Declare monthly income and attach evidence where enabled.',
+    icon: 'file',
+    color: 'rgba(16, 185, 129, 0.15)',
   },
   {
     action: 'dividends',
@@ -123,6 +130,9 @@ export default function ServicesScreen() {
           ) : (
             <View style={{ backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border, padding: 14 }}>
               <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '600', letterSpacing: 2, marginBottom: 14 }}>AVAILABLE SERVICES</Text>
+              <TouchableOpacity style={{paddingVertical:14}} onPress={()=>router.push('/(member)/governance/participate' as import('expo-router').Href)}>
+                <Text style={{color:c.accent,fontWeight:'700'}}>Governance · Meetings, elections and recalls</Text>
+              </TouchableOpacity>
               {servicesList.map((service, index) => (
                 <TouchableOpacity
                   key={service.action}
@@ -165,6 +175,7 @@ export default function ServicesScreen() {
             : currentAction === 'withdraw' ? 'Withdraw Savings'
             : currentAction === 'transfer' ? 'Transfer Between Accounts'
             : currentAction === 'loan' ? 'Apply for Loan'
+            : currentAction === 'income' ? 'Verify income'
             : 'Account Statement'
         }
         subtitle="Select an active SACCO to continue"
@@ -193,6 +204,11 @@ function LockedServicesState({ hasPending }: { hasPending: boolean }) {
 }
 
 function navigateToServiceAction(action: ServiceAction, slug: string) {
+  if (action === 'income') {
+    router.push(('/(member)/income-verification?slug=' + encodeURIComponent(slug)) as import('expo-router').Href)
+    return
+  }
+
   if (action === 'contribute') {
     router.push({ pathname: '/sacco/[slug]/pay', params: { slug } })
     return

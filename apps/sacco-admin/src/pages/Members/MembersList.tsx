@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
 import { Icon, InfoTip } from '@saccosphere/ui'
-import { useMembers } from '../../hooks/useMembers'
-import { useSaccoAdminDashboard } from '../../hooks/useSaccoAdminDashboard'
+import { useMembers, uiToBackendStatus } from '../../hooks/useMembers'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@saccosphere/api-client'
 import type { AdminMember } from '@saccosphere/schemas'
 
 
@@ -19,40 +20,54 @@ export function MembersList() {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
   
-  // Use dashboard hook for robust count (dashboard architecture)
-  const { data: dashboardData, isLoading: isDashboardLoading } = useSaccoAdminDashboard()
-  
-  const { data, isLoading, error } = useMembers({ search: search || undefined, status: status === 'all' ? undefined : status })
+  const [page, setPage] = useState(1)
+  const [exporting, setExporting] = useState(false)
+  const [showFigures, setShowFigures] = useState(false)
+  const params = { search: search || undefined, status: uiToBackendStatus[status] }
+  const { data, isLoading, error } = useMembers({ ...params, page })
+  const figures = useQuery({
+    queryKey: ['admin-members', 'figures', params, page, data?.results.map(m => m.id)],
+    queryFn: () => api.saccoAdmin.directoryMembers(params, data!.results),
+    enabled: showFigures && !!data?.results.length,
+    retry: false,
+    staleTime: 30_000,
+  })
+  const savings = (m: AdminMember) => m.bosa_balance == null || m.fosa_balance == null
+    ? null : Math.round((m.bosa_balance + m.fosa_balance) * 100) / 100
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     if (!data?.results || data.results.length === 0) {
       toast.error('No members to export')
       return
     }
 
-    const headers = ['First Name', 'Last Name', 'Member Number', 'Email', 'Phone', 'Savings (KES)', 'Active Loans', 'KYC Status', 'Membership Status']
-    const rows = data.results.map(m => [
-      m.first_name,
-      m.last_name,
-      m.member_number,
-      m.email,
-      m.phone,
-      (m.bosa_balance + m.fosa_balance).toString(),
-      m.active_loans_count.toString(),
-      m.kyc_status,
-      m.membership_status,
-    ])
-
-    const csvContent = [headers, ...rows].map(row => row.join(',')).join('\n')
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `members_${new Date().toISOString().split('T')[0]}.csv`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
+    setExporting(true)
+    try {
+      const records = await api.saccoAdmin.directoryMembers(params)
+      const headers = ['First Name', 'Last Name', 'Member Number', 'Email', 'Phone', 'Active BOSA + FOSA (KES)', 'Active Loans', 'Outstanding (KES)', 'Deposits (30 days)', 'KYC Status', 'Membership Status']
+      const rows = records.map(m => [
+        m.first_name, m.last_name, m.member_number, m.email, m.phone,
+        savings(m), m.active_loans_count, m.active_loans_kes, m.monthly_contribution, m.kyc_status, m.membership_status,
+      ])
+      const csvContent = [headers, ...rows].map(row => row.map(value => {
+        const text = String(value ?? '')
+        const safe = typeof value === 'string' && /^\s*[=+@-]/.test(text) ? "'" + text : text
+        return '"' + safe.replace(/"/g, '""') + '"'
+      }).join(',')).join('\r\n')
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `members_${new Date().toISOString().split('T')[0]}.csv`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    } catch {
+      toast.error('Could not verify all member records. No file was exported.')
+    } finally {
+      setExporting(false)
+    }
   }
 
   return (
@@ -64,11 +79,14 @@ export function MembersList() {
             <InfoTip text="Search, view and manage everyone who belongs to this SACCO." label="About the Member directory" />
           </div>
           <div className="text-xs text-ink-muted">
-            {isDashboardLoading ? 'Loading...' : (dashboardData?.total_members ?? 0)} total members
+            {data?.count ?? '—'} matching members
           </div>
         </div>
         <div className="flex gap-2">
-          <button onClick={handleExportCSV} className="px-3.5 py-1.5 rounded-lg border border-ink-faint bg-white text-sm cursor-pointer hover:bg-surface-2 transition-colors">Export CSV</button>
+          <button className="text-sm text-violet-700" disabled={figures.isFetching} onClick={() => figures.isError ? figures.refetch() : setShowFigures(!showFigures)}>
+            {figures.isFetching ? 'Loading details…' : figures.isError ? 'Retry details' : showFigures ? 'Hide details' : 'Load financial details'}
+          </button>
+          <button disabled={exporting || !data?.results.length} onClick={handleExportCSV} className="px-3.5 py-1.5 rounded-lg border border-ink-faint bg-white text-sm cursor-pointer hover:bg-surface-2 transition-colors">{exporting ? 'Exporting…' : 'Export all matches'}</button>
           <button onClick={() => navigate('/members/add')} className="px-3.5 py-1.5 rounded-lg border border-mint-600 bg-mint-600 text-white text-sm cursor-pointer hover:bg-mint-700 transition-colors">+ Add member</button>
         </div>
       </div>
@@ -80,14 +98,14 @@ export function MembersList() {
             className="w-full pl-8 pr-3 py-2 border border-ink-faint rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
             placeholder="Search email, member number..."
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => { setSearch(e.target.value); setPage(1); setShowFigures(false) }}
           />
           <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint"><Icon name="search" size={13} /></span>
         </div>
         <select
           className="px-3 py-2 border border-ink-faint rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white cursor-pointer"
           value={status}
-          onChange={e => setStatus(e.target.value)}
+          onChange={e => { setStatus(e.target.value); setPage(1); setShowFigures(false) }}
         >
           <option value="all">All statuses</option>
           <option value="active">Active</option>
@@ -96,6 +114,7 @@ export function MembersList() {
         </select>
       </div>
 
+      <p className="mb-3 text-xs text-ink-muted">{figures.isError ? 'Financial details unavailable.' : 'A dash means the value is unavailable. Export loads details for all matching members.'}</p>
       {/* Table */}
       <div className="bg-white border border-[#e5ede9] rounded-[10px] overflow-hidden">
         {error ? (
@@ -107,7 +126,7 @@ export function MembersList() {
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-2 border-b border-[#e5ede9]">
-                {['Member', 'Member No.', 'Savings (KES)', 'Active loans', 'Monthly contrib.', 'KYC', 'Status', ''].map(h => (
+                {['Member', 'Member No.', 'BOSA + FOSA (KES)', 'Active loans', 'Deposits (30 days)', 'KYC', 'Status', ''].map(h => (
                   <th key={h} className="text-left px-3 py-2 text-[11px] text-ink-muted font-medium">{h}</th>
                 ))}
               </tr>
@@ -122,8 +141,8 @@ export function MembersList() {
                   <td colSpan={8} className="p-10 text-center text-ink-muted italic">No members found.</td>
                 </tr>
               ) : (
-                (data?.results ?? []).map((m: AdminMember, ri: number) => {
-                  const sc = statusColors[m.membership_status] ?? statusColors.active
+                ((showFigures && !figures.isError && figures.data) || data?.results || []).map((m: AdminMember, ri: number) => {
+                  const sc = statusColors[m.membership_status] ?? { bg: 'bg-surface-2', color: 'text-ink-muted' }
                   const isPending = m.membership_status === 'applied' || m.membership_status === 'under_review'
 
                   return (
@@ -141,9 +160,9 @@ export function MembersList() {
                         </div>
                       </td>
                       <td className="px-3 py-2.5 text-xs text-ink-muted font-mono">{m.member_number || '—'}</td>
-                      <td className="px-3 py-2.5">{(m.bosa_balance + m.fosa_balance).toLocaleString()}</td>
-                      <td className="px-3 py-2.5">{m.active_loans_count > 0 ? `${m.active_loans_count} · KES ${m.active_loans_kes.toLocaleString()}` : '—'}</td>
-                      <td className="px-3 py-2.5">KES {m.monthly_contribution.toLocaleString()}</td>
+                      <td className="px-3 py-2.5">{savings(m)?.toLocaleString() ?? '—'}</td>
+                      <td className="px-3 py-2.5">{m.active_loans_count ?? '—'}{m.active_loans_kes != null && m.active_loans_count ? ' · KES ' + m.active_loans_kes.toLocaleString() : ''}</td>
+                      <td className="px-3 py-2.5">{m.monthly_contribution == null ? '—' : 'KES ' + m.monthly_contribution.toLocaleString()}</td>
                       <td className="px-3 py-2.5">
                         <span className={`${m.kyc_status === 'verified' ? 'bg-mint-50 text-mint-700' : 'bg-amber-50 text-amber-700'} px-2 py-0.5 rounded-full text-[11px] font-semibold`}>
                           {m.kyc_status === 'verified' ? 'Verified' : m.kyc_status}
@@ -177,6 +196,11 @@ export function MembersList() {
             </tbody>
           </table>
         )}
+      </div>
+      <div className="flex gap-4 justify-end text-sm mt-4">
+        <button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+        <span>Page {page}</span>
+        <button disabled={!data?.next} onClick={() => setPage(page + 1)}>Next</button>
       </div>
     </div>
   )

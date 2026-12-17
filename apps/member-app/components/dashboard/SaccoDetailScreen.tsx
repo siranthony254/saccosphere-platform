@@ -38,7 +38,7 @@ export default function SaccoDetailScreen() {
     </DeepSpaceBackground>
   )
 
-  const totalSavings = membership.bosa_balance + membership.fosa_balance
+  const totalSavings = membership.savings_total
 
   return (
     <DeepSpaceBackground>
@@ -97,9 +97,9 @@ export default function SaccoDetailScreen() {
         <View className="mx-4 mb-3 rounded-2xl p-4" style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
           <Text className="text-xs font-semibold mb-3" style={{ color: c.text }}>Account breakdown</Text>
           {[
-            { label: 'BOSA savings', value: membership.bosa_balance || 0, hint: { title: 'BOSA savings', text: 'Back-Office Service Activity — your core, locked-in SACCO savings. These build toward your dividends and loan limit, but you can’t withdraw them on demand like a bank account.' } },
-            { label: 'FOSA savings', value: membership.fosa_balance || 0, hint: { title: 'FOSA savings', text: 'Front-Office Service Activity — a withdrawable savings account, like a current account. You can deposit and withdraw this one anytime, unlike your BOSA savings.' } },
-            { label: 'Share capital', value: membership.share_capital || 0, hint: undefined },
+            { label: 'BOSA savings', value: membership.bosa_balance, hint: { title: 'BOSA savings', text: 'Back-Office Service Activity — your core, locked-in SACCO savings. These build toward your dividends and loan limit, but you can’t withdraw them on demand like a bank account.' } },
+            { label: 'FOSA savings', value: membership.fosa_balance, hint: { title: 'FOSA savings', text: 'Front-Office Service Activity — a withdrawable savings account, like a current account. You can deposit and withdraw this one anytime, unlike your BOSA savings.' } },
+            { label: 'Share capital', value: membership.share_capital, hint: undefined },
           ].map((row, i, arr) => (
             <View
               key={row.label}
@@ -115,7 +115,7 @@ export default function SaccoDetailScreen() {
           ))}
           <View className="mt-2 pt-2 flex-row justify-between" style={{ borderTopWidth: 1, borderTopColor: c.border }}>
             <Text className="text-xs" style={{ color: c.textMuted }}>Loan limit</Text>
-            <Text className="text-xs font-semibold" style={{ color: c.success }}>{money(membership.loan_limit || 0)}</Text>
+            <Text className="text-xs font-semibold" style={{ color: c.success }}>{money(membership.loan_limit)}</Text>
           </View>
         </View>
 

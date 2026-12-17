@@ -8,30 +8,30 @@ export const MembershipStatusSchema = z.enum([
   'active',
   'suspended',
   'withdrawn',
+  'exiting',
+  'deceased',
+  'rejected',
+  'left',
+  'unknown',
 ])
 export type MembershipStatus = z.infer<typeof MembershipStatusSchema>
 
 export const MembershipSchema = z.object({
   id: z.string().uuid(),
-  sacco_id: z.any().transform((val) => {
-    // Handle any input type and convert to string
-    if (typeof val === 'object' && val !== null) {
-      return String(val.id ?? val.uuid ?? val.sacco_id ?? JSON.stringify(val))
-    }
-    return String(val ?? '')
-  }),
+  sacco_id: z.string().uuid(),
   sacco_slug: z.string(),
   sacco_name: z.string(),
   sacco_color: z.string(),
   sacco_initials: z.string(),
   member_number: z.string(),
   status: MembershipStatusSchema,
-  bosa_balance: z.number(),
-  fosa_balance: z.number(),
-  share_capital: z.number(),
-  total_dividends: z.number(),
-  monthly_contribution: z.number(),
-  loan_limit: z.number(),
+  savings_total: z.number().nullable().optional(),
+  bosa_balance: z.number().nullable(),
+  fosa_balance: z.number().nullable(),
+  share_capital: z.number().nullable(),
+  total_dividends: z.number().nullable(),
+  monthly_contribution: z.number().nullable(),
+  loan_limit: z.number().nullable(),
   joined_at: z.string().nullable(),
   applied_at: z.any().transform((val) => {
     // Handle any input type and convert to ISO datetime string
@@ -82,6 +82,7 @@ export const LoanStatusSchema = z.enum([
   'disbursed',
   'closed',
   'defaulted',
+  'unknown',
 ])
 export type LoanStatus = z.infer<typeof LoanStatusSchema>
 
@@ -95,13 +96,13 @@ export const LoanApplicationSchema = z.object({
   amount_requested: z.number(),
   period_months: z.number(),
   interest_rate: z.number(),
-  monthly_instalment: z.number(),
-  total_repayable: z.number(),
+  monthly_instalment: z.number().nullable(),
+  total_repayable: z.number().nullable(),
   purpose: z.string(),
   status: LoanStatusSchema,
-  submitted_at: z.string().datetime().nullable(),
-  approved_at: z.string().datetime().nullable(),
-  disbursed_at: z.string().datetime().nullable(),
+  submitted_at: z.string().datetime({ offset: true }).nullable(),
+  approved_at: z.string().datetime({ offset: true }).nullable(),
+  disbursed_at: z.union([z.string().date(), z.string().datetime({ offset: true })]).nullable(),
   balance_remaining: z.number().optional(),
   next_payment_date: z.string().optional(),
   next_payment_amount: z.number().optional(),
@@ -153,6 +154,8 @@ export const TransactionTypeSchema = z.enum([
   'registration_fee',
   'dividend',
   'withdrawal',
+  'transfer',
+  'unknown',
 ])
 export type TransactionType = z.infer<typeof TransactionTypeSchema>
 
@@ -162,12 +165,12 @@ export const TransactionSchema = z.object({
   description: z.string(),
   txn_type: TransactionTypeSchema,
   amount: z.number(),
-  direction: z.enum(['credit', 'debit']),
-  status: z.enum(['pending', 'completed', 'failed', 'reversed']),
-  payment_method: z.enum(['mpesa', 'airtel', 'bank', 'internal']),
+  direction: z.enum(['credit', 'debit', 'unknown']),
+  status: z.enum(['pending', 'completed', 'failed', 'reversed', 'pending_approval', 'unknown', 'under_review', 'amount_mismatch', 'rejected']),
+  payment_method: z.enum(['mpesa', 'airtel', 'bank', 'internal', 'unknown']),
   payment_ref: z.string().nullable(), // M-Pesa confirmation code
-  platform_fee: z.number(),
-  balance_after: z.number(),
+  platform_fee: z.number().nullable(),
+  balance_after: z.number().nullable(),
   // The real, reliable identifier - TransactionSerializer only ever
   // returns the SACCO's bare UUID (no name), so sacco_name/sacco_slug
   // below are frequently blank; filter/match by this field instead.

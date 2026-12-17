@@ -34,13 +34,13 @@ export function LedgerManagement() {
   })
   const [toDate, setToDate] = useState(() => new Date().toISOString().split('T')[0])
 
-  const { data: trialBalance, isLoading: isTrialBalanceLoading } = useGLTrialBalance()
-  const { data: reconciliation, isLoading: isReconciliationLoading } = useGLReconciliation()
+  const { data: trialBalance, isError: isTrialBalanceError, isLoading: isTrialBalanceLoading } = useGLTrialBalance()
+  const { data: reconciliation, isError: isReconciliationError, isLoading: isReconciliationLoading } = useGLReconciliation()
 
   // GL Account Statement Drill-Down State
   const [selectedGlAccount, setSelectedGlAccount] = useState<{ id: string; code: string; name: string } | null>(null)
 
-  const { data: glAccountStatement, isLoading: isGlAccountStatementLoading } = useQuery({
+  const { data: glAccountStatement, isError: isGlAccountStatementError, isLoading: isGlAccountStatementLoading } = useQuery({
     queryKey: ['gl-account-statement', selectedGlAccount?.id, fromDate, toDate],
     queryFn: () =>
       selectedGlAccount?.id
@@ -76,7 +76,7 @@ export function LedgerManagement() {
     })
   }
 
-  const formatCurrency = (val: number | undefined) => formatKES(val, 'KES 0.00')
+  const formatCurrency = (val: number | undefined) => formatKES(val, '—')
 
   return (
     <div className="p-5 space-y-5">
@@ -182,8 +182,7 @@ export function LedgerManagement() {
               Statement generation and the PDF export use the same member-only{' '}
               <code className="font-mono">/ledger/statement/</code> endpoint as above, so they
               have the same gap — there's no SACCO-scoped admin equivalent yet. Use{' '}
-              <span className="font-semibold">Trial Balance &amp; Reconciliation</span> or the
-              GL account statement drill-down there for a working admin-facing statement.
+              <span className="font-semibold">Trial Balance &amp; Reconciliation</span> for SACCO totals.
             </p>
           </div>
         </div>
@@ -197,10 +196,10 @@ export function LedgerManagement() {
               <div>
                 <div className="font-semibold text-base text-ink">Trial Balance</div>
                 <div className="text-xs text-ink-muted">
-                  Every GL account with its debit/credit totals{trialBalance?.as_of ? ` as of ${trialBalance.as_of}` : ''}.
+                  Account statements require a GL account ID. Debit and credit totals{trialBalance?.as_of ? ` as of ${trialBalance.as_of}` : ''}.
                 </div>
               </div>
-              {trialBalance && (
+              {!isTrialBalanceError && trialBalance && trialBalance.accounts.length > 0 && (
                 <span
                   className={`px-3 py-1 rounded-full text-xs font-semibold ${
                     trialBalance.balanced ? 'bg-mint-50 text-mint-700' : 'bg-red-50 text-red-700'
@@ -223,7 +222,9 @@ export function LedgerManagement() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e5ede9]">
-                  {isTrialBalanceLoading ? (
+                  {isTrialBalanceError ? (
+                    <tr><td colSpan={5}>Unable to verify these figures. Refresh and try again.</td></tr>
+                  ) : isTrialBalanceLoading ? (
                     <tr>
                       <td colSpan={5} className="py-8 text-center text-ink-muted text-sm">
                         Loading trial balance...
@@ -239,9 +240,9 @@ export function LedgerManagement() {
                     (trialBalance?.accounts ?? []).map((a: { code: string; name: string; type: string; debit: number; credit: number; id?: string }) => (
                       <tr
                         key={a.code}
-                        onClick={() => setSelectedGlAccount({ id: a.id || a.code, code: a.code, name: a.name })}
-                        className="hover:bg-violet-50/50 cursor-pointer transition-colors"
-                        title="Click to drill down into GL account statement"
+                        onClick={() => a.id && setSelectedGlAccount({ id: a.id, code: a.code, name: a.name })}
+                        className={a.id ? "hover:bg-violet-50/50 cursor-pointer" : ""}
+                        title={a.id ? "Open statement" : "Account ID unavailable"}
                       >
                         <td className="py-2.5 px-3 font-mono text-xs text-violet-700 font-bold">{a.code}</td>
                         <td className="py-2.5 px-3 text-ink text-xs font-medium">{a.name}</td>
@@ -256,7 +257,7 @@ export function LedgerManagement() {
                     ))
                   )}
                 </tbody>
-                {trialBalance && (trialBalance.accounts ?? []).length > 0 && (
+                {!isTrialBalanceError && trialBalance && (trialBalance.accounts ?? []).length > 0 && (
                   <tfoot>
                     <tr className="border-t-2 border-[#e5ede9] font-bold text-xs">
                       <td colSpan={3} className="py-2.5 px-3 text-ink">Total</td>
@@ -277,7 +278,7 @@ export function LedgerManagement() {
                   Compares each control account's GL balance against its independently computed sub-ledger figure.
                 </div>
               </div>
-              {reconciliation && (
+              {!isReconciliationError && reconciliation && reconciliation.results.length > 0 && (
                 <span
                   className={`px-3 py-1 rounded-full text-xs font-semibold ${
                     reconciliation.all_reconciled ? 'bg-mint-50 text-mint-700' : 'bg-amber-50 text-amber-700'
@@ -299,7 +300,9 @@ export function LedgerManagement() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e5ede9]">
-                  {isReconciliationLoading ? (
+                  {isReconciliationError ? (
+                    <tr><td colSpan={5}>Unable to verify these figures. Refresh and try again.</td></tr>
+                  ) : isReconciliationLoading ? (
                     <tr>
                       <td colSpan={4} className="py-8 text-center text-ink-muted text-sm">
                         Loading reconciliation...
@@ -492,25 +495,25 @@ export function LedgerManagement() {
               <div>
                 <span className="text-ink-muted block">Opening Balance</span>
                 <span className="font-bold text-ink text-sm">
-                  {isGlAccountStatementLoading ? '...' : formatCurrency(glAccountStatement?.opening_balance)}
+                  {isGlAccountStatementLoading ? '...' : isGlAccountStatementError ? '—' : formatCurrency(glAccountStatement?.opening_balance)}
                 </span>
               </div>
               <div>
                 <span className="text-ink-muted block">Total Debits</span>
                 <span className="font-bold text-amber-700 text-sm">
-                  {isGlAccountStatementLoading ? '...' : formatCurrency(glAccountStatement?.total_debits)}
+                  {isGlAccountStatementLoading ? '...' : isGlAccountStatementError ? '—' : formatCurrency(glAccountStatement?.total_debits)}
                 </span>
               </div>
               <div>
                 <span className="text-ink-muted block">Total Credits</span>
                 <span className="font-bold text-mint-700 text-sm">
-                  {isGlAccountStatementLoading ? '...' : formatCurrency(glAccountStatement?.total_credits)}
+                  {isGlAccountStatementLoading ? '...' : isGlAccountStatementError ? '—' : formatCurrency(glAccountStatement?.total_credits)}
                 </span>
               </div>
               <div>
                 <span className="text-ink-muted block">Closing Balance</span>
                 <span className="font-bold text-violet-700 text-sm">
-                  {isGlAccountStatementLoading ? '...' : formatCurrency(glAccountStatement?.closing_balance)}
+                  {isGlAccountStatementLoading ? '...' : isGlAccountStatementError ? '—' : formatCurrency(glAccountStatement?.closing_balance)}
                 </span>
               </div>
             </div>
@@ -527,7 +530,9 @@ export function LedgerManagement() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e5ede9]">
-                  {isGlAccountStatementLoading ? (
+                  {isGlAccountStatementError ? (
+                    <tr><td colSpan={5}>Unable to verify these figures. Refresh and try again.</td></tr>
+                  ) : isGlAccountStatementLoading ? (
                     <tr>
                       <td colSpan={5} className="py-8 text-center text-ink-muted">
                         Loading GL account postings...
@@ -543,15 +548,15 @@ export function LedgerManagement() {
                     (glAccountStatement?.entries ?? []).map((e: any, idx: number) => (
                       <tr key={e.id || idx} className="hover:bg-surface-1">
                         <td className="py-2 px-3 text-ink-muted">
-                          {e.created_at ? new Date(e.created_at).toLocaleDateString() : '—'}
+                          {e.business_date ? e.business_date : '—'}
                         </td>
-                        <td className="py-2 px-3 font-mono">{e.reference || e.ref || '—'}</td>
+                        <td className="py-2 px-3 font-mono">{e.id || '—'}</td>
                         <td className="py-2 px-3">{e.description || '—'}</td>
                         <td className="py-2 px-3 text-right font-semibold text-amber-700">
-                          {e.entry_type === 'DEBIT' || e.type === 'DEBIT' ? formatCurrency(e.amount) : '—'}
+                          {e.debit ? formatCurrency(e.debit) : '—'}
                         </td>
                         <td className="py-2 px-3 text-right font-semibold text-mint-700">
-                          {e.entry_type === 'CREDIT' || e.type === 'CREDIT' ? formatCurrency(e.amount) : '—'}
+                          {e.credit ? formatCurrency(e.credit) : '—'}
                         </td>
                       </tr>
                     ))

@@ -28,12 +28,12 @@ function BackgroundJobHealthCard() {
           </div>
           <span
             className={`px-3 py-1 rounded-full text-xs font-bold ${
-              jobData.status === 'HEALTHY' || jobData.status === 'ok'
+              jobData.status === 'ok'
                 ? 'bg-mint-50 text-mint-700 border border-mint-200'
                 : 'bg-amber-50 text-amber-800 border border-amber-200'
             }`}
           >
-            {jobData.status ? String(jobData.status).toUpperCase() : 'HEALTHY'}
+            {jobData.status.toUpperCase()}
           </span>
         </div>
 
@@ -51,7 +51,7 @@ function BackgroundJobHealthCard() {
               {jobs.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="py-4 text-center text-ink-muted italic">
-                    All core scheduled workers reporting normal heartbeat.
+                    No monitored jobs were returned.
                   </td>
                 </tr>
               ) : (
@@ -65,9 +65,10 @@ function BackgroundJobHealthCard() {
                       </div>
                     </td>
                     <td className="py-2.5 px-3 text-ink-muted whitespace-nowrap">
-                      {job.last_run ? new Date(job.last_run).toLocaleString() : 'Recent'}
+                      {job.last_run_at ? new Date(job.last_run_at).toLocaleString() : 'No heartbeat'}
                     </td>
-                    <td className="py-2.5 px-3 text-ink-muted text-[11px]">{job.details || 'Operational'}</td>
+                    <td className="py-2.5 px-3 text-ink-muted text-[11px]">{job.age_seconds == null ? 'No run recorded' : 'Age ' + job.age_seconds + 's'} · Limit {job.max_age_seconds}s
+                      {job.last_status && ' · Last result ' + job.last_status}</td>
                   </tr>
                 ))
               )}

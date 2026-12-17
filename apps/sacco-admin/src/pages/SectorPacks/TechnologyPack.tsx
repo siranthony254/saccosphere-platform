@@ -149,7 +149,7 @@ export function TechnologyPack() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-3 shadow-sm md:col-span-1">
             <div className="font-bold text-base text-ink">Open a Verification</div>
-            <MemberPicker value={remoteMembershipId} onChange={(id) => { setRemoteMembershipId(id); setSelectedVerification(null) }} />
+            <MemberPicker value={remoteMembershipId} onChange={(id) => { setRemoteMembershipId(id); setSelectedVerification(null); setDocFile(null); setRejectNotes('') }} />
             {remoteMembershipId && (
               <form onSubmit={(e) => { e.preventDefault(); if (!employerName || !employerCountry) return; createVerificationMutation.mutate() }} className="space-y-3">
                 <div>
@@ -190,7 +190,7 @@ export function TechnologyPack() {
                       </span>
                     </div>
                     {v.status === 'PENDING' && (
-                      <button onClick={() => setSelectedVerification(v)} className="mt-2 px-2 py-1 bg-violet-600 text-white font-bold text-[10px] rounded cursor-pointer">
+                      <button onClick={() => { setSelectedVerification(v); setRejectNotes(''); setDocFile(null) }} className="mt-2 px-2 py-1 bg-violet-600 text-white font-bold text-[10px] rounded cursor-pointer">
                         Review
                       </button>
                     )}
@@ -212,8 +212,8 @@ export function TechnologyPack() {
                       <option value="EMPLOYER_ID_OR_REGISTRATION">Employer ID/registration</option>
                       <option value="OTHER">Other</option>
                     </select>
-                    <input type="file" onChange={(e) => setDocFile(e.target.files?.[0] ?? null)} className="p-1.5 border rounded bg-white flex-1" />
-                    <button onClick={() => uploadDocMutation.mutate()} disabled={!docFile || uploadDocMutation.isPending} className="px-3 py-1.5 bg-violet-600 text-white font-bold rounded cursor-pointer">
+                    <input key={selectedVerification.id} type="file" onChange={(e) => {setDocFile(e.target.files?.[0] ?? null);e.target.value=''}} className="p-1.5 border rounded bg-white flex-1" />
+                    <span>{docFile?.name ?? 'Choose evidence'}</span><button onClick={() => uploadDocMutation.mutate()} disabled={!docFile || uploadDocMutation.isPending || approveMutation.isPending || rejectMutation.isPending} className="px-3 py-1.5 bg-violet-600 text-white font-bold rounded cursor-pointer">
                       Upload
                     </button>
                   </div>
@@ -225,7 +225,7 @@ export function TechnologyPack() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <button onClick={() => approveMutation.mutate(selectedVerification.id)} disabled={approveMutation.isPending} className="px-3 py-1.5 bg-mint-600 text-white font-bold rounded cursor-pointer">
+                  <button onClick={() => approveMutation.mutate(selectedVerification.id)} disabled={approveMutation.isPending || uploadDocMutation.isPending || rejectMutation.isPending} className="px-3 py-1.5 bg-mint-600 text-white font-bold rounded cursor-pointer">
                     Approve
                   </button>
                   <input
@@ -236,8 +236,8 @@ export function TechnologyPack() {
                     className="flex-1 p-1.5 border rounded bg-white"
                   />
                   <button
-                    onClick={() => { if (rejectNotes) rejectMutation.mutate({ id: selectedVerification.id, notes: rejectNotes }) }}
-                    disabled={!rejectNotes || rejectMutation.isPending}
+                    onClick={() => { if (rejectNotes.trim()) rejectMutation.mutate({ id: selectedVerification.id, notes: rejectNotes }) }}
+                    disabled={!rejectNotes.trim() || rejectMutation.isPending || uploadDocMutation.isPending || approveMutation.isPending}
                     className="px-3 py-1.5 bg-red-600 text-white font-bold rounded cursor-pointer"
                   >
                     Reject

@@ -17,7 +17,8 @@ export function getPendingMemberships(memberships: Membership[] = []) {
 }
 
 export function getMembershipSavings(membership: Membership) {
-  return membership.bosa_balance + membership.fosa_balance
+  if (membership.bosa_balance == null || membership.fosa_balance == null) return null
+  return Math.round((membership.bosa_balance + membership.fosa_balance) * 100) / 100
 }
 
 export function getDisplayName(firstName?: string, lastName?: string) {

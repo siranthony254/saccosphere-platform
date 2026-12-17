@@ -1,3 +1,5 @@
+import { MembershipPicker } from '../../components/ui/MembershipPicker'
+import { complaintCategories, complaintChannels } from '@saccosphere/api-client'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
@@ -59,9 +61,10 @@ export function ReturnsManagement() {
   const [packPeriodEnd, setPackPeriodEnd] = useState('2026-12-31')
 
   // Complaints state
-  const [newComplaintCategory, setNewComplaintCategory] = useState('SERVICE')
+  const [newComplaintCategory, setNewComplaintCategory] = useState('')
+  const [channel, setChannel] = useState('')
   const [newComplaintDesc, setNewComplaintDesc] = useState('')
-  const [newComplainantName, setNewComplainantName] = useState('')
+  const [membershipId, setMembershipId] = useState('')
   const [complaintMsg, setComplaintMsg] = useState<string | null>(null)
 
   // Agency state
@@ -95,7 +98,7 @@ export function ReturnsManagement() {
     queryFn: () => api.returns.getInstances(),
   })
 
-  const { data: complaints = [], isLoading: isComplaintsLoading } = useQuery({
+  const { data: complaints = [], isError: complaintsError, isLoading: isComplaintsLoading } = useQuery({
     queryKey: ['complaints-list'],
     queryFn: () => api.complaints.list(),
   })
@@ -188,12 +191,13 @@ export function ReturnsManagement() {
   })
 
   const createComplaintMutation = useMutation({
-    mutationFn: (data: { category: string; description: string; complainant_name?: string }) =>
-      api.complaints.create(data),
+    mutationFn: api.complaints.create,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['complaints-list'] })
       setNewComplaintDesc('')
-      setNewComplainantName('')
+      setMembershipId('')
+      setChannel('')
+      setNewComplaintCategory('')
       setComplaintMsg('Complaint logged successfully.')
       setTimeout(() => setComplaintMsg(null), 4000)
     },
@@ -675,11 +679,11 @@ export function ReturnsManagement() {
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                if (!newComplaintDesc) return
+                if (!newComplaintDesc.trim() || !channel || !newComplaintCategory || createComplaintMutation.isPending) return
                 createComplaintMutation.mutate({
                   category: newComplaintCategory,
                   description: newComplaintDesc,
-                  complainant_name: newComplainantName,
+                  membership: membershipId || null, channel,
                 })
               }}
               className="space-y-3"
@@ -687,28 +691,21 @@ export function ReturnsManagement() {
               <div>
                 <label className="text-xs text-ink-muted mb-1 block">Category</label>
                 <select
-                  value={newComplaintCategory}
+                  required value={newComplaintCategory}
                   onChange={(e) => setNewComplaintCategory(e.target.value)}
                   className="w-full p-2 border border-ink-faint rounded text-xs bg-white"
                 >
-                  <option value="SERVICE">Customer Service / Staff</option>
-                  <option value="LOAN">Loan Processing / Interest</option>
-                  <option value="REFUND">Savings Refund / Withdrawal</option>
-                  <option value="GUARANTOR">Guarantor Dispute</option>
-                  <option value="FRAUD">Fraud / Unauthorized Activity</option>
+                  <option value="">Select category</option>
+                  {complaintCategories.map(code => <option key={code} value={code}>{code.split('_').join(' ')}</option>)}
                 </select>
               </div>
-
-              <div>
-                <label className="text-xs text-ink-muted mb-1 block">Complainant Name (Optional)</label>
-                <input
-                  type="text"
-                  placeholder="e.g. John Kamau"
-                  value={newComplainantName}
-                  onChange={(e) => setNewComplainantName(e.target.value)}
-                  className="w-full p-2 border border-ink-faint rounded text-xs bg-white"
-                />
-              </div>
+              <label className="block text-xs">Channel
+                <select required className="mt-1 w-full rounded border bg-white p-2" value={channel} onChange={e => setChannel(e.target.value)}>
+                  <option value="">Select channel</option>
+                  {complaintChannels.map(code => <option key={code} value={code}>{code === 'APP' ? 'App / USSD' : code.replace('_', '-')}</option>)}
+                </select>
+              </label>
+              <MembershipPicker value={membershipId} onChange={setMembershipId} />
 
               <div>
                 <label className="text-xs text-ink-muted mb-1 block">Complaint Description</label>
@@ -724,7 +721,7 @@ export function ReturnsManagement() {
 
               <button
                 type="submit"
-                disabled={createComplaintMutation.isPending}
+                disabled={createComplaintMutation.isPending || !newComplaintDesc.trim()}
                 className="w-full py-2 bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs rounded cursor-pointer"
               >
                 Log Complaint
@@ -756,7 +753,7 @@ export function ReturnsManagement() {
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-[#e5ede9] text-ink-muted font-semibold bg-surface-2">
-                    <th className="py-2 px-3">Complainant</th>
+                    <th className="py-2 px-3">Membership ID</th>
                     <th className="py-2 px-3">Category</th>
                     <th className="py-2 px-3">SLA Due At</th>
                     <th className="py-2 px-3">Status</th>
@@ -764,7 +761,7 @@ export function ReturnsManagement() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e5ede9]">
-                  {isComplaintsLoading ? (
+                  {complaintsError ? <tr><td colSpan={5}>Complaints unavailable</td></tr> : isComplaintsLoading ? (
                     <tr>
                       <td colSpan={5} className="py-6 text-center text-ink-muted">Loading complaints...</td>
                     </tr>
@@ -775,20 +772,20 @@ export function ReturnsManagement() {
                   ) : (
                     complaints.map((c: any) => (
                       <tr key={c.id} className="hover:bg-surface-1">
-                        <td className="py-2.5 px-3 font-semibold text-ink">{c.complainant_name || 'Anonymous Member'}</td>
+                        <td className="py-2.5 px-3 font-semibold text-ink">{c.membership || 'No linked membership'}</td>
                         <td className="py-2.5 px-3 uppercase text-ink-soft text-[10px]">{c.category}</td>
                         <td className="py-2.5 px-3 text-ink-muted">
-                          {c.sla_due_at ? new Date(c.sla_due_at).toLocaleDateString() : '14 Days'}
+                          {c.sla_due_at ? new Date(c.sla_due_at).toLocaleDateString() : '—'}
                         </td>
                         <td className="py-2.5 px-3 font-bold">
                           {c.is_escalated ? (
                             <Badge variant="error">ESCALATED</Badge>
                           ) : (
-                            <Badge variant="violet">{c.status || 'OPEN'}</Badge>
+                            <Badge variant="violet">{c.status || '—'}</Badge>
                           )}
                         </td>
                         <td className="py-2.5 px-3 text-right">
-                          {!c.is_escalated && (
+                          {!c.is_escalated && ['OPEN','IN_PROGRESS'].includes(c.status) && (
                             <button
                               onClick={() => escalateComplaintMutation.mutate(c.id)}
                               disabled={escalateComplaintMutation.isPending}

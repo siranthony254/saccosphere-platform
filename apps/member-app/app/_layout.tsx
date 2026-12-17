@@ -9,7 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import * as SplashScreen from 'expo-splash-screen'
-import { api, setAccessToken, clearTokens, onTokenRotated, onSectorModuleDisabled, onActiveSaccoProblem } from '@saccosphere/api-client'
+import { api, setAccessToken, clearTokens, retryRead, onForcedLogout, onTokenRotated, onSectorModuleDisabled, onActiveSaccoProblem } from '@saccosphere/api-client'
 import { QueryKeys } from '@saccosphere/config'
 import { useAuthStore } from '../store/useAuthStore'
 import { clearStoredRefreshToken, loadRefreshToken, saveRefreshToken } from '../hooks/useAuth'
@@ -27,8 +27,9 @@ SplashScreen.setOptions?.({ fade: true, duration: 200 })
 
 const queryClient = new QueryClient({
   defaultOptions: {
+    mutations: { retry: false },
     queries: {
-      retry: 1,
+      retry: retryRead,
       refetchOnWindowFocus: true,
     },
   },
@@ -49,6 +50,12 @@ export default function RootLayout() {
   }, [])
 
   useEffect(() => {
+    onForcedLogout(() => {
+      queryClient.clear()
+      void clearStoredRefreshToken()
+      clearAuth()
+      router.replace('/')
+    })
     // Persist a rotated refresh token from api-client (works on native + web;
     // `window.addEventListener` does not exist on React Native).
     onTokenRotated((refreshToken) => {
@@ -120,6 +127,7 @@ export default function RootLayout() {
     initAuth()
 
     return () => {
+      onForcedLogout(null)
       onTokenRotated(null)
       onSectorModuleDisabled(null)
       onActiveSaccoProblem(null)

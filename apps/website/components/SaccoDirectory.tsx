@@ -10,25 +10,35 @@ export function SaccoDirectory() {
   const [search, setSearch] = useState('')
   const [sector, setSector] = useState<string | null>(null)
   const [results, setResults] = useState<SaccoListing[]>([])
+  const [page, setPage] = useState(1)
+  const [hasNext, setHasNext] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [loading, setLoading] = useState(true)
   const [hasSearched, setHasSearched] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
+    setLoading(true)
     const timer = setTimeout(async () => {
-      setLoading(true)
       try {
-        const query = new URLSearchParams()
+        const query = new URLSearchParams({ page: String(page) })
         if (search.trim()) query.set('search', search.trim())
         if (sector) query.set('sector', sector)
         const res = await fetch(`/api/saccos?${query.toString()}`, { signal: controller.signal })
         const body = await res.json()
-        setResults(Array.isArray(body.results) ? body.results : [])
+        if (!res.ok || !Array.isArray(body.results)) throw new Error('Directory unavailable')
+        if (controller.signal.aborted) return
+        setFailed(false)
+        setResults(body.results)
+        setHasNext(body.hasNext)
       } catch {
-        // aborted or network error — leave previous results in place
+        if (!controller.signal.aborted) setFailed(true)
       } finally {
-        setLoading(false)
-        setHasSearched(true)
+        if (!controller.signal.aborted) {
+          setLoading(false)
+          setHasSearched(true)
+        }
       }
     }, 300)
 
@@ -36,7 +46,7 @@ export function SaccoDirectory() {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [search, sector])
+  }, [search, sector, page, retry])
 
   return (
     <section id="directory" className="border-b border-rule bg-surface py-20">
@@ -55,7 +65,7 @@ export function SaccoDirectory() {
             <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft/50" />
             <input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setPage(1); setSearch(e.target.value) }}
               placeholder="Search by SACCO name…"
               className="w-full rounded-lg border border-rule bg-white py-3 pl-10 pr-4 text-[14px] text-ink outline-none transition-colors placeholder:text-ink-soft/50 focus:border-violet"
             />
@@ -64,7 +74,7 @@ export function SaccoDirectory() {
 
         <div className="mt-3 flex flex-wrap gap-2">
           <button
-            onClick={() => setSector(null)}
+            onClick={() => { setPage(1); setSector(null) }}
             className={`rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
               sector === null ? 'border-violet bg-violet text-white' : 'border-rule bg-white text-ink-soft hover:border-violet/40'
             }`}
@@ -74,7 +84,7 @@ export function SaccoDirectory() {
           {SECTORS.map((s) => (
             <button
               key={s.value}
-              onClick={() => setSector(sector === s.value ? null : s.value)}
+              onClick={() => { setPage(1); setSector(sector === s.value ? null : s.value) }}
               className={`rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
                 sector === s.value ? 'border-violet bg-violet text-white' : 'border-rule bg-white text-ink-soft hover:border-violet/40'
               }`}
@@ -94,12 +104,14 @@ export function SaccoDirectory() {
                 <div key={i} className="h-[84px] animate-pulse rounded-card border border-rule bg-white" />
               ))}
             </div>
+          ) : failed ? (
+            <p role="alert">The directory is unavailable. <button className="underline" onClick={() => setRetry(n => n + 1)}>Try again</button></p>
           ) : results.length > 0 ? (
             <div
               className="grid gap-3"
               style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}
             >
-              {results.slice(0, 9).map((s) => (
+              {results.map((s) => (
                 <div key={s.id} className="rounded-card border border-rule bg-white p-5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="text-[14px] font-semibold text-ink">{s.name}</div>
@@ -126,6 +138,13 @@ export function SaccoDirectory() {
               </p>
             </div>
           ) : null}
+          {!loading && (page > 1 || (!failed && hasNext)) && (
+            <nav aria-label="SACCO directory pages" className="mt-4 flex items-center justify-center gap-4 text-sm">
+              <button className="disabled:opacity-40" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+              <span>Page {page}</span>
+              <button className="disabled:opacity-40" disabled={failed || !hasNext} onClick={() => setPage(page + 1)}>Next</button>
+            </nav>
+          )}
         </div>
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-card border border-gold/30 bg-gold/5 p-6">

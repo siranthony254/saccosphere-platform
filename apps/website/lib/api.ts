@@ -43,40 +43,39 @@ export type SaccoListing = {
 }
 
 type SaccoSearchParams = {
+  page?: number
   search?: string
   sector?: string
   county?: string
 }
 
-// GET /accounts/saccos/ — publicly-listed SACCOs only (is_publicly_listed=True
-// is enforced server-side for an unauthenticated caller). May come back
-// paginated ({results: [...]}) or as a bare array depending on DRF pagination
-// settings — handle both rather than assuming one shape.
-export async function searchSaccos(params: SaccoSearchParams = {}): Promise<SaccoListing[]> {
-  const query = new URLSearchParams({ ordering: '-member_count' })
+export async function searchSaccos(params: SaccoSearchParams = {}) {
+  const page = params.page ?? 1
+  const query = new URLSearchParams({ ordering: '-member_count', page: String(page), page_size: '9' })
   if (params.search) query.set('search', params.search)
   if (params.sector) query.set('sector', params.sector)
   if (params.county) query.set('county', params.county)
 
-  try {
-    const res = await fetch(`${API_V1}/accounts/saccos/?${query.toString()}`, {
-      cache: 'no-store',
-    })
-    if (!res.ok) return []
-    const body = await res.json()
-    const items = Array.isArray(body) ? body : Array.isArray(body?.results) ? body.results : Array.isArray(body?.data) ? body.data : []
-    return items.map((s: Record<string, unknown>) => ({
-      id: String(s.id),
-      name: String(s.name ?? ''),
-      logo: (s.logo as string | null) ?? null,
-      sector: (s.sector as string | null) ?? null,
-      county: (s.county as string | null) ?? null,
-      membership_type: (s.membership_type as string | null) ?? null,
-      is_verified: Boolean(s.is_verified),
-      member_count: Number(s.member_count ?? 0),
-      membership_open: Boolean(s.membership_open),
-    }))
-  } catch {
-    return []
+  const res = await fetch(`${API_V1}/accounts/saccos/?${query}`, { cache: 'no-store' })
+  if (!res.ok) throw new Error('Directory unavailable')
+  const body = await res.json()
+  const data = body?.data ?? body
+  const rows = Array.isArray(data) ? data : data?.results
+  if (body?.success === false || !Array.isArray(rows) ||
+      (data.current_page != null && data.current_page !== page)) {
+    throw new Error('Invalid directory page')
   }
+  const results: SaccoListing[] = rows.map(s => {
+    if (typeof s?.id !== 'string' || typeof s.name !== 'string' || !Number.isInteger(s.member_count) ||
+        typeof s.is_verified !== 'boolean' || typeof s.membership_open !== 'boolean') {
+      throw new Error('Invalid directory entry')
+    }
+    return {
+      id: s.id, name: s.name, logo: s.logo ?? null, sector: s.sector ?? null,
+      county: s.county ?? null, membership_type: s.membership_type ?? null,
+      is_verified: s.is_verified, member_count: s.member_count, membership_open: s.membership_open,
+    }
+  })
+  const hasNext = data.total_pages != null ? page < data.total_pages : Boolean(data.next)
+  return { results, hasNext }
 }

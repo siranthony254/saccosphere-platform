@@ -1,5 +1,26 @@
+import {
+  checkoutOutcome,
+  savingsStatement,
+  glStatement,
+  trialBalance,
+  reconciliationReport,
+  payoutRecord,
+  reviewOutcome,
+  memberFigures,
+  withMemberDetails,
+  createdLoanId,
+  collectPages,
+  scheduleSummary,
+  moneyValue,
+  availableBalance,
+  checkWithdrawalQuote,
+  withdrawalBody,
+  type WithdrawalInput,
+  approvedLoans,
+  approvalRows,
+} from './financial'
 
-import { apiCall, axiosInstance, setAccessToken, setRefreshToken } from './core'
+import { apiCall, axiosInstance, getSaccoId, refreshSession, setAccessToken, setRefreshToken } from './core'
 import type {
   LoginInput,
   RegisterInput,
@@ -16,7 +37,6 @@ import type {
   STKPushResponse,
   SaccoAdminDashboard,
   AdminMember,
-  AdminLoan,
   SuperAdminSacco,
 } from '@saccosphere/schemas'
 import {
@@ -31,7 +51,6 @@ import {
   SaccoSchema,
   STKPushInputSchema,
   AdminMemberSchema,
-  AdminLoanSchema,
   SuperAdminSaccoSchema,
   TransactionSchema,
   UserSchema,
@@ -42,10 +61,88 @@ import {
 
 import { z } from 'zod'
 
-const RefreshResponseSchema = z.object({
-  access: z.string(),
-  refresh: z.string().optional(),
+// DRF renders Decimal as a string on serializer-backed routes and as a
+// number on some APIViews. Reject missing, blank and non-financial values.
+const decimal = z.union([z.number().finite(), z.string().regex(/^-?\d+(?:\.\d+)?$/)]).transform(Number).pipe(z.number().finite())
+const loanRow = z.object({
+  id: z.string().uuid(), amount: decimal, term_months: z.number().int().positive(),
+  interest_rate: decimal, outstanding_balance: decimal,
+}).passthrough()
+const savingRow = z.object({
+  id: z.string().uuid(), amount: decimal, total_contributions: decimal, total_withdrawals: decimal,
+  savings_type: z.object({ name: z.string() }).nullable(), status: z.string().min(1),
+}).passthrough()
+const paymentRow = z.object({
+  id: z.string().uuid(), amount: decimal, created_at: z.string().datetime({ offset: true }),
+}).passthrough()
+const portfolioSchema = z.object({
+  total_saccos: z.number().int().nonnegative(),
+  total_savings: decimal,
+  saccos: z.array(z.object({
+    sacco_id: z.string().uuid(), outstanding_loan_balance: decimal, savings_total: decimal,
+  }).passthrough()),
+  recent_transactions: z.array(paymentRow),
+}).refine(p => p.total_saccos === p.saccos.length &&
+  new Set(p.saccos.map(row => row.sacco_id)).size === p.total_saccos &&
+  Math.round(p.total_savings * 100) === p.saccos.reduce((sum,row) => sum + Math.round(row.savings_total * 100), 0),
+  'Portfolio rows and totals disagree.')
+
+const moneySummary = z.object({count: z.number().int().nonnegative(), total_amount: decimal}).passthrough()
+
+function checkReportScope(data: { sacco_id?: string }) {
+  if (getSaccoId() && data.sacco_id !== getSaccoId()) throw new Error('Report SACCO does not match the selection.')
+}
+
+export const complaintCategories = ['DELAY_REFUND', 'DELAY_DISBURSEMENT', 'STATEMENT_ACCESS',
+  'SYSTEM_DOWNTIME', 'GUARANTOR_FORGERY', 'DECEASED_REFUND', 'DIVIDEND_NON_PAYMENT',
+  'HOUSING_SHARES_DIVIDEND', 'CRB_LISTING', 'IRREGULAR_FOSA', 'FRAUD', 'OTHER'] as const
+export const complaintChannels = ['PHONE', 'EMAIL', 'WALK_IN', 'APP', 'OTHER'] as const
+const incomeAmount = z.string().regex(/^\d{1,16}(?:\.\d{1,2})?$/, 'Enter a non-negative amount with up to two decimal places.')
+const incomeMonths = z.array(z.object({
+  month:z.string().date().refine(value=>value.endsWith('-01'),'Use the first day of each month.'),
+  net_income:incomeAmount,
+})).min(1).refine(rows=>new Set(rows.map(row=>row.month)).size===rows.length,'Each month may appear only once.')
+const evidenceKind = z.enum(['BANK_STATEMENT','MOBILE_MONEY_STATEMENT','INVOICES','PLATFORM_PAYOUT_REPORT','OTHER'])
+const verificationSchema = z.object({
+  id:z.string().uuid(),membership:z.string().uuid(),status:z.enum(['PENDING','APPROVED','REJECTED']),
+  declared_monthly_obligations:z.union([incomeAmount,z.number().nonnegative()]).transform(String),
+  months:z.array(z.object({month:z.string().date(),net_income:z.union([incomeAmount,z.number()]).transform(String)})),
+  evidence:z.array(z.object({id:z.string().uuid(),kind:evidenceKind,period_start:z.string().date(),period_end:z.string().date(),file:z.string()})),
+  review_notes:z.string().nullish(),verified_obligations:z.union([z.string(),z.number()]).nullish(),
+}).passthrough()
+const retailAmount = z.string().regex(/^\d{1,10}(?:\.\d{1,2})?$/).refine(s=>Number(s)>0)
+const advanceSchema = z.object({id:z.string().uuid(),invoice:z.string().uuid(),outstanding_balance:decimal,
+  status:z.enum(['ACTIVE','REPAID','WRITTEN_OFF'])}).passthrough()
+const assetAmount = z.string().regex(/^\d{1,16}(?:\.\d{1,2})?$/, 'Enter a KES amount with up to two decimal places.')
+  .refine(value => Number(value) > 0, 'Enter a positive amount.')
+const valuationInput = z.object({
+  value: assetAmount, valued_on: z.string().date(), method: z.enum(['ACQUISITION', 'PROFESSIONAL', 'DESKTOP']),
+  valuer_name: z.string().trim().max(150).optional(),
 })
+const assetInput = z.object({
+  membership_id: z.string().uuid(), identifier: z.string().trim().min(1).max(100),
+  asset_class: z.enum(['VEHICLE', 'DEVICE', 'EQUIPMENT', 'PROPERTY', 'OTHER']), acquisition_value: assetAmount,
+})
+const complaintInput = z.object({
+  category: z.enum(complaintCategories), channel: z.enum(complaintChannels),
+  membership: z.string().uuid().nullable(), description: z.string().trim().min(1),
+})
+
+const adminStats = z.object({
+  sacco_id: z.string().uuid(), total_members: z.number().int(), pending_applications: z.number().int(),
+  total_savings_portfolio: decimal, total_loans_portfolio: decimal, active_loans_count: z.number().int(),
+  pending_loan_approvals: z.number().int(), default_count: z.number().int(),
+  default_rate: decimal, monthly_contributions: decimal,
+})
+
+function validated<T extends z.ZodTypeAny>(schema: T, data: unknown): z.output<T> {
+  const result = schema.safeParse(data)
+  if (!result.success) throw Object.assign(new Error('The server returned incomplete or invalid data.'), {
+    code: 'INVALID_RESPONSE', details: { issues: result.error.issues },
+  })
+  return result.data
+}
+
 const PasswordResetResponseSchema = z.object({ message: z.string() })
 const PasswordResetConfirmResponseSchema = z.object({ reset_token: z.string() })
 const OTPResponseSchema = z.object({ message: z.string() })
@@ -62,16 +159,21 @@ type KycUploadFile = Blob | {
   file?: Blob
 }
 
+function appendUpload(form: FormData, key: string, file: KycUploadFile) {
+  if ('uri' in file && file.file) form.append(key, file.file, file.name)
+  else form.append(key, file as Blob)
+}
+
 const parseInput = <T>(schema: z.ZodType<T>, data: unknown): T => schema.parse(data)
 const uuid = (value: string) => z.string().uuid().parse(value)
 const isUuid = (value: string) => z.string().uuid().safeParse(value).success
 const requiredString = (value: string) => z.string().min(1).parse(value)
-// Defensive: a malformed/unexpected response shape (not literally an
-// array, and no array under .results either) returns [] instead of
-// undefined - every caller then does items.map(...) unconditionally,
-// so returning anything other than a real array here crashes the
-// whole page via the nearest error boundary instead of just showing
-// an empty list.
+// Array consumers need every page. Keep explicit page navigation and nested
+// reports separate. Rebuild requests locally so filters survive every page.
+function listRows<T = any>(url: string, params?: Record<string, unknown>) {
+  return collectPages<T>(page => apiCall('GET', url, undefined, { params: { ...params, page } }))
+}
+
 const unwrapResults = <T = any>(value: any): T[] => {
   if (Array.isArray(value)) return value as T[]
   if (Array.isArray(value?.results)) return value.results as T[]
@@ -212,33 +314,24 @@ const normalizeCheckoffVariance = (item: any) => ({
   created_at: item.created_at,
 })
 
-const normalizeDeceasedClaim = (item: any) => ({
-  id: String(item.id),
-  membership: item.membership != null ? String(item.membership) : null,
-  reported_at: item.reported_at ?? null,
-  status: String(item.status ?? 'DOCUMENTS_PENDING'),
-  loan_clearance_method: item.loan_clearance_method ?? null,
-  loan_clearance_reference: item.loan_clearance_reference ?? null,
-  loan_clearance_amount: item.loan_clearance_amount != null ? Number(item.loan_clearance_amount) : null,
-  insurance_policy: item.insurance_policy ?? null,
-  decided_at: item.decided_at ?? null,
-  rejection_reason: item.rejection_reason ?? null,
-  documents: (Array.isArray(item.documents) ? item.documents : []).map((d: any) => ({
-    id: String(d.id),
-    document_type: String(d.document_type),
-    file: d.file ?? null,
-    file_name: d.file_name ?? '',
-    is_verified: Boolean(d.is_verified),
-    uploaded_at: d.uploaded_at,
-  })),
-  nominee_shares: (Array.isArray(item.nominee_shares) ? item.nominee_shares : []).map((s: any) => ({
-    id: String(s.id),
-    nominee: s.nominee != null ? String(s.nominee) : null,
-    nominee_name: s.nominee_name ?? '',
-    percentage: Number(s.percentage ?? 0),
-    share_amount: Number(s.share_amount ?? 0),
-  })),
-})
+function migrationResult(batchId: string, expected: 'COMMITTED' | 'ROLLED_BACK', data: unknown) {
+  return validated(z.union([
+    z.object({ status: z.literal('PENDING'), approval_request_id: z.string().uuid() }),
+    z.object({ status: z.literal(expected), batch_id: z.literal(batchId) }),
+  ]), data)
+}
+
+const claimSchema = z.object({
+  id: z.string().uuid(), membership: z.string().uuid(), reported_at: z.string(),
+  status: z.enum(['DOCUMENTS_PENDING', 'UNDER_REVIEW', 'APPROVED', 'COMPLETED', 'REJECTED']),
+  loan_clearance_amount: decimal.nullish(),
+  documents: z.array(z.object({
+    id: z.string().uuid(), document_type: z.string(), file_name: z.string(), is_verified: z.boolean(),
+  }).passthrough()),
+  nominee_shares: z.array(z.object({
+    id: z.string().uuid(), nominee_name: z.string().optional(), percentage: decimal, share_amount: decimal,
+  }).passthrough()),
+}).passthrough()
 
 
 export type WithdrawSavingsResult =
@@ -389,17 +482,16 @@ const normalizeSuperAdminSacco = (sacco: any): SuperAdminSacco => {
   })
 }
 
+function membershipStatus(value: unknown): Membership['status'] {
+  const status = String(value ?? '').toLowerCase()
+  if (status === 'approved') return 'active'
+  if (status === 'pending' || status === 'submitted') return 'applied'
+  return MembershipSchema.shape.status.safeParse(status).data ?? 'unknown'
+}
+
 const normalizeMembership = (membership: any): Membership => {
   const sacco = membership.sacco ?? {}
-  const status = String(membership.status ?? 'applied').toLowerCase()
-  const normalizedStatus =
-    status === 'pending' || status === 'submitted'
-      ? 'under_review'
-      : status === 'approved'
-        ? 'active'
-        : status === 'rejected' || status === 'left'
-          ? 'withdrawn'
-          : status
+  const normalizedStatus = membershipStatus(membership.status)
 
   // MembershipSaccoSerializer now sends a real sacco.id (previously it only
   // had name/logo, which silently fell back to membership.id here - the
@@ -443,28 +535,51 @@ const normalizeMembership = (membership: any): Membership => {
         .toUpperCase(),
     member_number: membership.member_number ?? '',
     status: normalizedStatus,
-    bosa_balance: Number(membership.bosa_balance ?? 0),
-    fosa_balance: Number(membership.fosa_balance ?? 0),
-    share_capital: Number(membership.share_capital ?? 0),
-    total_dividends: Number(membership.total_dividends ?? 0),
-    monthly_contribution: Number(membership.monthly_contribution ?? 0),
-    loan_limit: Number(membership.loan_limit ?? 0),
+    savings_total: moneyValue(membership.savings_total),
+    bosa_balance: moneyValue(membership.bosa_balance),
+    fosa_balance: moneyValue(membership.fosa_balance),
+    share_capital: moneyValue(membership.share_capital),
+    total_dividends: moneyValue(membership.total_dividends),
+    monthly_contribution: moneyValue(membership.monthly_contribution),
+    loan_limit: moneyValue(membership.loan_limit),
     joined_at: membership.joined_at ?? membership.approved_date ?? null,
     applied_at: appliedAt,
   })
 }
 
-const normalizeAdminDashboard = (dashboard: any): SaccoAdminDashboard => {
+async function loadMemberships(summaries: any[]): Promise<Membership[]> {
+  const memberships = await listRows('/members/memberships/')
+  return Promise.all(memberships.map(async membership => {
+    const saccoId = membership.sacco?.id ?? membership.sacco
+    const active = membership.status === 'APPROVED'
+    const summary = active ? summaries.find(row => row.sacco_id === saccoId) : null
+    const eligibility = active && saccoId
+      ? await apiCall<any>('GET', '/services/loans/eligibility/', undefined, { params: { sacco_id: saccoId } }).catch(() => null)
+      : null
+    return normalizeMembership({
+      ...membership,
+      savings_total: summary?.savings_total,
+      bosa_balance: summary?.bosa_total,
+      fosa_balance: summary?.fosa_total,
+      share_capital: summary?.share_capital_total,
+      loan_limit: eligibility?.max_amount,
+    })
+  }))
+}
+
+const normalizeAdminDashboard = (data: unknown): SaccoAdminDashboard => {
+  const dashboard = validated(adminStats, data)
+  checkReportScope(dashboard)
   return SaccoAdminDashboardSchema.parse({
-    total_members: Number(dashboard.total_members ?? 0),
-    total_savings_kes: Number(dashboard.total_savings_portfolio ?? 0),
-    active_loans_count: Number(dashboard.active_loans_count ?? 0),
-    active_loans_kes: Number(dashboard.total_loans_portfolio ?? dashboard.active_loans_portfolio ?? 0),
-    default_rate_pct: Number(dashboard.default_rate ?? dashboard.default_rate_pct ?? 0),
-    contributions_mtd_kes: Number(dashboard.monthly_contributions ?? 0),
-    pending_applications: Number(dashboard.pending_applications ?? 0),
-    pending_loan_approvals: Number(dashboard.pending_loan_approvals ?? 0),
-    members_in_arrears: Number(dashboard.default_count ?? 0),
+    total_members: dashboard.total_members,
+    total_savings_kes: dashboard.total_savings_portfolio,
+    active_loans_count: dashboard.active_loans_count,
+    active_loans_kes: dashboard.total_loans_portfolio,
+    default_rate_pct: dashboard.default_rate,
+    contributions_mtd_kes: dashboard.monthly_contributions,
+    pending_applications: dashboard.pending_applications,
+    pending_loan_approvals: dashboard.pending_loan_approvals,
+    members_in_arrears: dashboard.default_count,
   })
 }
 
@@ -473,16 +588,7 @@ const normalizeAdminMember = (member: any): AdminMember => {
   const fullName = String(user.full_name || [user.first_name, user.last_name].filter(Boolean).join(' ')).trim()
   const [first_name, ...rest] = fullName.split(' ')
   const last_name = rest.join(' ') || (user.last_name || first_name)
-  const statusMap: Record<string, AdminMember['membership_status']> = {
-    PENDING: 'applied',
-    UNDER_REVIEW: 'under_review',
-    APPROVED: 'active',
-    REJECTED: 'withdrawn',
-    SUSPENDED: 'suspended',
-    LEFT: 'withdrawn',
-  }
-  const kycStatus = String(user.kyc_status ?? member.kyc_status ?? 'pending').toLowerCase()
-  const membershipStatus = statusMap[String(member.status ?? user.status ?? 'PENDING').toUpperCase()] ?? 'applied'
+  const kycStatus = String(user.kyc_status ?? member.kyc_status ?? 'unknown').toLowerCase()
   const recentTransactions = Array.isArray(member.recent_transactions) ? member.recent_transactions : []
   const savingsBreakdown = Array.isArray(member.savings_breakdown) ? member.savings_breakdown : []
   const activeLoans = Array.isArray(member.active_loans) ? member.active_loans : []
@@ -505,15 +611,9 @@ const normalizeAdminMember = (member: any): AdminMember => {
           ? 'rejected'
           : kycStatus === 'under_review'
             ? 'under_review'
-            : 'pending',
-    membership_status: membershipStatus,
-    bosa_balance: Number(member.savings_total ?? member.bosa_balance ?? 0),
-    fosa_balance: Number(member.fosa_balance ?? 0),
-    share_capital: Number(member.share_capital ?? 0),
-    active_loans_count: Number(activeLoans.length ?? member.active_loans_count ?? 0),
-    active_loans_kes: Number(member.outstanding_loans ?? member.active_loans_kes ?? 0),
-    monthly_contribution: Number(member.monthly_contribution ?? 0),
-    repayment_rate_pct: Number(member.repayment_rate_pct ?? 0),
+            : kycStatus === 'pending' ? 'pending' : 'unknown',
+    membership_status: membershipStatus(member.status),
+    ...memberFigures(member),
     joined_at: member.approved_date ?? member.application_date ?? member.joined_at ?? null,
     last_active: recentTransactions[0]?.created_at ?? null,
     // Backend AdminMemberDetailSerializer fields — only present on the
@@ -549,50 +649,9 @@ const normalizeAdminMember = (member: any): AdminMember => {
   })
 }
 
-const normalizeAdminLoan = (loan: any): AdminLoan => {
-  const membership = loan.membership ?? {}
-  const user = membership.user ?? loan.user ?? {}
-  const fullName = String(user.full_name ?? `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim())
-  const statusMap: Record<string, AdminLoan['status']> = {
-    pending: 'submitted',
-    submitted: 'submitted',
-    guarantors_pending: 'guarantors_pending',
-    under_review: 'under_review',
-    board_review: 'under_review',
-    approved: 'approved',
-    rejected: 'rejected',
-    disbursed: 'disbursed',
-    active: 'disbursed',
-    closed: 'closed',
-    completed: 'closed',
-  }
-  const rawStatus = String(loan.status ?? 'pending').toLowerCase()
-
-  return AdminLoanSchema.parse({
-    id: loan.id,
-    ref: loan.reference ?? loan.id,
-    member_name: fullName || 'Unknown member',
-    member_number: membership.member_number ?? '',
-    member_id: membership.id ?? membership.user_id ?? user.id ?? loan.id,
-    loan_product_label: loan.loan_type?.name ?? loan.loan_type ?? 'Loan',
-    amount_requested: Number(loan.amount ?? 0),
-    period_months: Number(loan.term_months ?? 0),
-    interest_rate: Number(loan.interest_rate ?? 0),
-    monthly_instalment: Number(loan.monthly_instalment ?? 0),
-    status: statusMap[rawStatus] ?? 'submitted',
-    guarantors_confirmed: Number(loan.guarantors_confirmed ?? loan.confirmed_guarantors ?? 0),
-    guarantors_required: Number(loan.guarantors_required ?? loan.min_guarantors ?? 0),
-    disbursement_method: 'mpesa',
-    disbursement_account: loan.disbursement_account ?? '',
-    submitted_at: loan.created_at ?? new Date().toISOString(),
-    approved_at: loan.approved_at ?? null,
-    disbursed_at: loan.disbursement_date ?? null,
-  })
-}
-
-
 // payments.Transaction.TransactionType: deposit, repayment, disbursement, withdrawal
 const TXN_TYPE_MAP: Record<string, Transaction['txn_type']> = {
+  c2b_deposit: 'contribution',
   saving_deposit: 'contribution',
   deposit: 'contribution',
   registration: 'registration_fee',
@@ -609,46 +668,44 @@ const TXN_STATUS_MAP: Record<string, Transaction['status']> = {
   initiation_failed: 'failed',
   completed: 'completed',
   failed: 'failed',
-  amount_mismatch: 'failed',
+  amount_mismatch: 'amount_mismatch',
   reversed: 'reversed',
-  // P10 withdrawal state machine (REQUESTED -> PENDING_APPROVAL -> APPROVED
-  // -> SUBMITTED -> COMPLETED, or REJECTED/UNKNOWN) - without these the
-  // default fallback below silently treated a REJECTED withdrawal the same
-  // as one still in progress. There's no "unknown" bucket in this schema;
-  // callers that need to tell UNKNOWN apart from genuinely-pending should
-  // use payments.checkWithdrawalStatus() instead of this list/detail call.
   requested: 'pending',
-  pending_approval: 'pending',
+  pending_approval: 'pending_approval',
   approved: 'pending',
   submitted: 'pending',
-  unknown: 'pending',
-  rejected: 'failed',
+  pending_confirmation: 'unknown',
+  under_review: 'under_review',
+  unknown: 'unknown',
+  rejected: 'rejected',
 }
 
-const normalizeTransaction = (item: any): Transaction => {
-  const rawType = String(item.txn_type ?? item.transaction_type ?? item.type ?? 'contribution').toLowerCase()
+const normalizeTransaction = (input: unknown): Transaction => {
+  const item: any = validated(paymentRow, input)
+  const rawType = String(item.txn_type ?? item.transaction_type ?? item.type ?? 'unknown').toLowerCase()
   const txnType = TXN_TYPE_MAP[rawType] ?? rawType
-  const amount = Number(item.amount ?? 0)
+  const amount = item.amount
 
   const providerName = String(item.provider_name ?? item.provider?.name ?? item.payment_method ?? '').toLowerCase()
   const paymentMethod = providerName.includes('m-pesa') || providerName.includes('mpesa')
     ? 'mpesa'
-    : String(item.payment_method ?? 'internal').toLowerCase()
+    : String(item.payment_method ?? 'unknown').toLowerCase()
 
-  const rawStatus = String(item.status ?? 'completed').toLowerCase()
+  const rawStatus = String(item.status ?? 'unknown').toLowerCase()
 
   return {
     id: item.id,
     ref: item.ref ?? item.reference ?? item.id,
     description: item.description ?? item.narration ?? String(txnType).replace(/_/g, ' '),
-    txn_type: TransactionSchema.shape.txn_type.parse(txnType),
+    txn_type: TransactionSchema.shape.txn_type.safeParse(txnType).data ?? 'unknown',
     amount,
-    direction: item.direction ?? (amount < 0 ? 'debit' : 'credit'),
-    status: TransactionSchema.shape.status.parse(TXN_STATUS_MAP[rawStatus] ?? 'pending'),
+    direction: item.direction ?? (txnType === 'withdrawal' || txnType === 'loan_repayment' ? 'debit'
+      : txnType === 'contribution' || txnType === 'loan_disbursement' ? 'credit' : 'unknown'),
+    status: TransactionSchema.shape.status.parse(TXN_STATUS_MAP[rawStatus] ?? 'unknown'),
     payment_method: TransactionSchema.shape.payment_method.parse(paymentMethod),
     payment_ref: item.payment_ref ?? item.external_reference ?? null,
-    platform_fee: Number(item.platform_fee ?? item.fee_amount ?? 0),
-    balance_after: Number(item.balance_after ?? 0),
+    platform_fee: moneyValue(item.platform_fee ?? item.fee_amount),
+    balance_after: moneyValue(item.balance_after),
     // TransactionSerializer's `sacco` field is a bare FK (no source=/nested
     // serializer), so it's always just the SACCO's UUID - never an object
     // with a .name, and there's no sacco_name key anywhere in the real
@@ -663,16 +720,17 @@ const normalizeTransaction = (item: any): Transaction => {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, ''),
     date: item.date ?? item.created_at ?? item.completed_at ?? new Date().toISOString(),
-    completed_at: item.completed_at ?? item.created_at ?? null,
+    completed_at: item.completed_at ?? null,
   }
 }
 
 const normalizeLoanStatus = (status: unknown): LoanApplication['status'] => {
-  const normalized = String(status ?? 'PENDING').toLowerCase()
+  const normalized = String(status ?? 'unknown').toLowerCase()
   const statusMap: Record<string, LoanApplication['status']> = {
     pending: 'submitted',
     guarantors_pending: 'guarantors_pending',
     pending_approval: 'under_review',
+    under_review: 'under_review',
     board_review: 'under_review',
     approved: 'approved',
     disbursement_pending: 'disbursement_pending',
@@ -682,13 +740,14 @@ const normalizeLoanStatus = (status: unknown): LoanApplication['status'] => {
     rejected: 'rejected',
     defaulted: 'defaulted',
   }
-  return statusMap[normalized] ?? 'submitted'
+  return statusMap[normalized] ?? 'unknown'
 }
 
-const normalizeSaving = (saving: any) => ({
+const normalizeSaving = (saving: any, saccoId?: string) => ({
+  available_balance: availableBalance(saving),
   id: String(saving.id),
   membership_id: String(saving.membership?.id ?? ''),
-  sacco_id: String(saving.membership?.sacco_id ?? saving.membership?.sacco?.id ?? ''),
+  sacco_id: String(saving.membership?.sacco_id ?? saving.membership?.sacco?.id ?? saccoId ?? ''),
   sacco_name: String(saving.membership?.sacco_name ?? saving.membership?.sacco?.name ?? ''),
   savings_type: String(saving.savings_type?.name ?? saving.savings_type ?? 'Savings'),
   amount: Number(saving.amount ?? 0),
@@ -725,6 +784,14 @@ export interface PaginatedResponse<T> {
 
 //  AUTH 
 
+function updateBillingExemption(saccoId: string, data: { exempt: boolean; reason?: string }) {
+  const exempt = z.boolean().parse(data.exempt)
+  const reason = exempt ? z.string().trim().min(1).parse(data.reason) : ''
+  return apiCall('POST', `/billing/saccos/${uuid(saccoId)}/exemption/`, { exempt, reason }, {
+    responseSchema: z.object({ sacco_id: z.literal(saccoId), billing_exempt: z.literal(exempt), billing_exempt_reason: z.string() }),
+  })
+}
+
 export const api = {
   auth: {
     login: async (data: LoginInput) => {
@@ -741,7 +808,7 @@ export const api = {
       const [profile, kyc] = await Promise.all([
         apiCall<any>('GET', '/accounts/me/').catch(() => ({
           ...payload.user,
-          sacco_context: payload.sacco_context,
+          sacco_context: payload.sacco_context ?? payload.user?.sacco_context,
           sacco_id: payload.sacco_id ?? payload.sacco_context?.sacco_id,
         })),
         apiCall<any>('GET', '/accounts/kyc/status/').catch(() => ({ status: 'not_started' })),
@@ -780,8 +847,8 @@ export const api = {
           refresh: payload.refresh,
           user: normalizeUser({
             ...payload.user,
-            sacco_context: payload.sacco_context,
-            sacco_id: payload.sacco_id,
+            sacco_context: payload.sacco_context ?? payload.user?.sacco_context,
+            sacco_id: payload.sacco_id ?? payload.user?.sacco_id,
           }),
         }),
       }
@@ -819,8 +886,8 @@ export const api = {
           refresh: payload.refresh,
           user: normalizeUser({
             ...payload.user,
-            sacco_context: payload.sacco_context,
-            sacco_id: payload.sacco_id,
+            sacco_context: payload.sacco_context ?? payload.user?.sacco_context,
+            sacco_id: payload.sacco_id ?? payload.user?.sacco_id,
           }),
         }),
       }
@@ -841,8 +908,8 @@ export const api = {
           refresh: payload.refresh,
           user: normalizeUser({
             ...payload.user,
-            sacco_context: payload.sacco_context,
-            sacco_id: payload.sacco_id,
+            sacco_context: payload.sacco_context ?? payload.user?.sacco_context,
+            sacco_id: payload.sacco_id ?? payload.user?.sacco_id,
           }),
         }),
       }
@@ -890,10 +957,7 @@ export const api = {
       })
     },
 
-    refresh: (refresh?: string) =>
-      apiCall<{ access: string }>('POST', '/accounts/token/refresh/', refresh ? { refresh } : undefined, {
-        responseSchema: RefreshResponseSchema,
-      }),
+    refresh: refreshSession,
 
     logout: (refreshToken?: string) =>
       apiCall<void>('POST', '/accounts/logout/', refreshToken ? { refresh: refreshToken } : undefined),
@@ -1005,7 +1069,7 @@ export const api = {
       apiCall<any>('POST', '/accounts/device/register/', data),
 
     getDevices: () =>
-      apiCall<any[]>('GET', '/accounts/devices/'),
+      listRows('/accounts/devices/'),
 
     revokeDevice: (deviceId: string) =>
       apiCall<void>('DELETE', `/accounts/device/${deviceId}/`),
@@ -1075,14 +1139,12 @@ export const api = {
     // what the API actually returns rather than guessing field names that
     // don't exist.
     getPending: async () => {
-      const response = await apiCall<any>('GET', '/approvals/pending/')
-      const items = Array.isArray(response) ? response : response.results ?? response.data ?? []
+      const items = await listRows('/approvals/pending/')
       return items.map(normalizeApprovalRequest)
     },
 
     getHistory: async (params?: { action_type?: string; status?: string }) => {
-      const response = await apiCall<any>('GET', '/approvals/history/', undefined, { params })
-      const items = Array.isArray(response) ? response : response.results ?? response.data ?? []
+      const items = await listRows('/approvals/history/', params)
       return items.map(normalizeApprovalRequest)
     },
 
@@ -1104,8 +1166,7 @@ export const api = {
       }),
 
     getSupportAccessGrants: async () => {
-      const response = await apiCall<any>('GET', '/approvals/support-access-grants/')
-      const items = Array.isArray(response) ? response : response.results ?? response.data ?? []
+      const items = await listRows('/approvals/support-access-grants/')
       return items.map((item: any) => ({
         id: String(item.id),
         sacco: item.sacco ?? null,
@@ -1225,58 +1286,23 @@ export const api = {
     },
 
     getDashboard: async () => {
-      const portfolio = await apiCall<any>('GET', '/dashboard/portfolio/')
-      const memberships = await api.member.getMemberships()
-
-      const totalSavings = Number(portfolio.total_savings ?? 0)
-      const shareCapital = Number(portfolio.total_share_capital ?? 0)
-
-      return DashboardSchema.parse({
-        total_balance: totalSavings + shareCapital,
-        total_savings: totalSavings,
-        active_loans_balance: Number(portfolio.total_active_loans ?? 0),
-        sacco_count: Number(portfolio.total_saccos ?? memberships.length),
-        memberships,
-        recent_transactions: (portfolio.recent_transactions ?? []).map(normalizeTransaction),
+      const portfolio = validated(portfolioSchema, await apiCall('GET', '/dashboard/portfolio/'))
+      // savings_total already includes share capital. total_active_loans is a count.
+      const outstanding = portfolio.saccos.reduce((sum, row) => sum + Math.round(row.outstanding_loan_balance * 100), 0)
+      return validated(DashboardSchema, {
+        total_balance: portfolio.total_savings,
+        total_savings: portfolio.total_savings,
+        active_loans_balance: outstanding / 100,
+        sacco_count: portfolio.total_saccos,
+        memberships: await loadMemberships(portfolio.saccos),
+        recent_transactions: portfolio.recent_transactions.map(normalizeTransaction),
       })
     },
 
-
     getMemberships: async () => {
-      const [membershipsResp, portfolio] = await Promise.all([
-        apiCall<any[] | PaginatedResponse<any>>('GET', '/members/memberships/'),
-        apiCall<any>('GET', '/dashboard/portfolio/').catch(() => ({ saccos: [] })),
-      ])
-
-      const memberships = unwrapResults(membershipsResp)
-      const portfolioSaccos = portfolio.saccos ?? []
-
-      // Backend gap this fixes: /dashboard/portfolio/'s per-SACCO summary
-      // (dashboard/engines/portfolio_builder.py's get_per_sacco_summary)
-      // has no loan_limit field at all - it was always reading undefined
-      // here. The real figure only exists on /services/loans/eligibility/
-      // (max_amount), same endpoint getMembership() already uses for a
-      // single membership - fetched here per approved membership too, so
-      // the Home dashboard's loan limit stops being a permanent 0.
-      return Promise.all(memberships.map(async (m: any) => {
-        const saccoInfo = portfolioSaccos.find((s: any) => s.sacco_id === String(m.sacco?.id ?? m.sacco))
-        const saccoId = m.sacco?.id ?? (typeof m.sacco === 'string' ? m.sacco : null)
-        const isApproved = String(m.status ?? '').toUpperCase() === 'APPROVED'
-
-        const eligibility = saccoId && isApproved
-          ? await apiCall<any>('GET', '/services/loans/eligibility/', undefined, { params: { sacco_id: String(saccoId) } }).catch(() => null)
-          : null
-
-        return normalizeMembership({
-          ...m,
-          bosa_balance: saccoInfo?.bosa_total ?? 0,
-          fosa_balance: saccoInfo?.fosa_total ?? 0,
-          share_capital: saccoInfo?.share_capital_total ?? 0,
-          loan_limit: eligibility?.max_amount ?? 0,
-        })
-      }))
+      const portfolio = await apiCall<any>('GET', '/dashboard/portfolio/').catch(() => null)
+      return loadMemberships(Array.isArray(portfolio?.saccos) ? portfolio.saccos : [])
     },
-
 
     getMembership: async (id: string) => {
       const membership = await apiCall<any>('GET', `/members/memberships/${uuid(id)}/`)
@@ -1287,13 +1313,7 @@ export const api = {
       // require an APPROVED membership — for a pending application they 400/404,
       // so skip them rather than swallow the errors and show misleading zeros.
       if (!saccoId || !isApproved) {
-        return normalizeMembership({
-          ...membership,
-          bosa_balance: 0,
-          fosa_balance: 0,
-          share_capital: membership.share_capital ?? 0,
-          loan_limit: 0,
-        })
+        return normalizeMembership(membership)
       }
 
       const [breakdown, eligibility] = await Promise.all([
@@ -1305,10 +1325,11 @@ export const api = {
 
       return normalizeMembership({
         ...membership,
-        bosa_balance: bd.bosa_total ?? 0,
-        fosa_balance: bd.fosa_total ?? 0,
-        share_capital: bd.share_capital_total ?? 0,
-        loan_limit: eligibility?.max_amount ?? 0,
+        savings_total: bd.total,
+        bosa_balance: bd.bosa_total,
+        fosa_balance: bd.fosa_total,
+        share_capital: bd.share_capital_total,
+        loan_limit: eligibility?.max_amount,
       })
     },
 
@@ -1363,7 +1384,7 @@ export const api = {
       apiCall<any>('POST', `/members/exit-share-transfers/${uuid(exitRequestId)}/respond/`, { action }),
 
     getNominees: async (membershipId: string) => {
-      const rows = await apiCall<any[]>('GET', `/members/memberships/${uuid(membershipId)}/nominees/`)
+      const rows = await listRows(`/members/memberships/${uuid(membershipId)}/nominees/`)
       return (Array.isArray(rows) ? rows : []).map((n: any) => ({
         id: n.id != null ? String(n.id) : undefined,
         full_name: String(n.full_name ?? ''),
@@ -1404,7 +1425,7 @@ export const api = {
       // TransactionListView ignores every query param and returns all of the
       // user's transactions, so filter the normalised results client-side to
       // honour the requested view.
-      const response = await apiCall<PaginatedResponse<any>>('GET', '/payments/transactions/')
+      const response = await listRows('/payments/transactions/')
       let results = unwrapResults(response).map(normalizeTransaction)
 
       if (params?.sacco) {
@@ -1436,11 +1457,12 @@ export const api = {
         if (!Number.isNaN(toMs)) results = results.filter((t) => new Date(t.date).getTime() <= toMs)
       }
 
-      return { ...response, count: results.length, results }
+      return { count: results.length, next: null, previous: null, results }
     },
 
     getTransaction: async (id: string) => {
       const t = await apiCall<any>('GET', `/payments/transactions/${uuid(id)}/`)
+      if (t?.id !== id) throw new Error('Transaction ID mismatch.')
       return normalizeTransaction(t)
     },
 
@@ -1448,19 +1470,7 @@ export const api = {
       apiCall<any>('GET', `/members/saccos/${saccoId}/fields/`),
 
     getStatement: async (params: { sacco_id: string; from_date: string; to_date: string }) =>
-      apiCall<{
-        member_name: string
-        member_number: string
-        sacco_name: string
-        from_date: string
-        to_date: string
-        opening_balance: number
-        closing_balance: number
-        total_credits: number
-        total_debits: number
-        entries: any[]
-        currency: string
-      }>('GET', '/ledger/statement/', undefined, { params }),
+      savingsStatement(page => apiCall<any>('GET', '/ledger/statement/', undefined, { params: { ...params, page } })),
 
     downloadStatementPdf: async (params: { sacco_id: string; from_date: string; to_date: string }) => {
       const response = await axiosInstance.get('/ledger/statement/pdf/', {
@@ -1483,7 +1493,7 @@ export const api = {
     // available here — gross / withholding-tax / rate / share-capital breakdown
     // lives on the admin-only payout records.
     getDividendPayouts: async () => {
-      const memberships = await api.member.getMemberships().catch(() => [])
+      const memberships = await api.member.getMemberships()
       const active = memberships.filter((m) => m.status === 'active' && !!m.sacco_id)
 
       const byMembership = await Promise.all(
@@ -1502,22 +1512,13 @@ export const api = {
                     : disbursed_at
                       ? new Date(disbursed_at).getFullYear()
                       : new Date().getFullYear(),
-                  net_dividend: Number(entry.amount ?? 0),
+                  net_dividend: validated(decimal, entry.amount),
                   reference: String(entry.reference ?? ''),
                   disbursed_at,
                   status: 'DISBURSED' as const,
                 }
               })
             )
-            .catch(() => [] as Array<{
-              id: string
-              sacco_name: string
-              financial_year: number
-              net_dividend: number
-              reference: string
-              disbursed_at: string | null
-              status: 'DISBURSED'
-            }>)
         )
       )
 
@@ -1527,7 +1528,7 @@ export const api = {
     },
 
     getNotifications: async (): Promise<AppNotification[]> => {
-      const items = await apiCall<PaginatedResponse<any> | any[]>('GET', '/notifications/').then(unwrapResults)
+      const items = await listRows('/notifications/')
       return items.map((n: any) =>
         NotificationSchema.parse({
           id: String(n.id),
@@ -1554,20 +1555,18 @@ export const api = {
       }),
 
     getEntries: async (params?: { sacco_id?: string; from_date?: string; to_date?: string; category?: string }) => {
-      const response = await apiCall<any>('GET', '/ledger/entries/', undefined, { params })
-      return unwrapResults(response)
+      return listRows('/ledger/entries/', params)
     },
 
     getBalance: async (saccoId: string) => {
       const response = await apiCall<any>('GET', '/ledger/balance/', undefined, {
         params: { sacco_id: saccoId },
       })
-      return {
-        total_balance: Number(response.total_balance ?? 0),
-        bosa_balance: Number(response.bosa_balance ?? 0),
-        fosa_balance: Number(response.fosa_balance ?? 0),
-        share_capital: Number(response.share_capital ?? 0),
-      }
+      const balance = validated(z.object({
+        sacco_id: z.string().uuid(), current_balance: decimal, as_of_date: z.string().nullable().optional(),
+      }), response)
+      if (balance.sacco_id !== saccoId) throw new Error('Balance SACCO mismatch.')
+      return { ...balance, total_balance: balance.current_balance }
     },
 
     getState: async () => {
@@ -1584,7 +1583,7 @@ export const api = {
     // computes per-SACCO savings, active-loan count and unread-notification
     // count, so use it rather than re-deriving from getMemberships + portfolio.
     getSaccoSwitcher: async () => {
-      const rows = await apiCall<any[]>('GET', '/dashboard/saccos/')
+      const rows = await listRows('/dashboard/saccos/')
       return (Array.isArray(rows) ? rows : []).map((row: any) => ({
         sacco_id: String(row.sacco_id ?? ''),
         sacco_name: String(row.sacco_name ?? 'SACCO'),
@@ -1605,7 +1604,7 @@ export const api = {
     // shown, with instructions explaining that, never silently omitted).
     // No polling - informational only, refresh on pull-to-refresh.
     getHowToPay: async () => {
-      const rows = await apiCall<any[]>('GET', '/dashboard/how-to-pay/')
+      const rows = await listRows('/dashboard/how-to-pay/')
       return (Array.isArray(rows) ? rows : []).map((row: any) => ({
         sacco_id: String(row.sacco_id ?? ''),
         sacco_name: String(row.sacco_name ?? 'SACCO'),
@@ -1630,11 +1629,7 @@ export const api = {
       apiCall<{ total_saccos: number; total_members_on_app: number }>('GET', '/accounts/public-stats/'),
 
     list: (params?: { sector?: string; county?: string; search?: string; verified_only?: boolean }) =>
-      apiCall<any[] | PaginatedResponse<any>>('GET', '/accounts/saccos/', undefined, {
-        // Don't force verified_only — members should see every publicly listed
-        // SACCO. Callers can still opt in via params.verified_only.
-        params: { ordering: '-member_count', ...params },
-      }).then((items) => unwrapResults(items).map(normalizeSacco)),
+      listRows('/accounts/saccos/', { ordering: '-member_count', ...params }).then(items => items.map(normalizeSacco)),
 
     get: async (saccoId: string) => {
       const key = requiredString(saccoId)
@@ -1651,8 +1646,8 @@ export const api = {
     getConfig: async (slug: string) => {
       const sacco = await api.saccos.get(slug)
       const [fields, loanTypes] = await Promise.all([
-        apiCall<any[] | PaginatedResponse<any>>('GET', `/members/saccos/${sacco.id}/fields/`).catch(() => []),
-        apiCall<any[] | PaginatedResponse<any>>('GET', '/services/loan-types/', undefined, { params: { sacco_id: sacco.id } }).catch(() => []),
+        listRows(`/members/saccos/${sacco.id}/fields/`).catch(() => []),
+        listRows('/services/loan-types/', { sacco_id: sacco.id }).catch(() => []),
       ])
       const fieldItems = unwrapResults(fields)
       const loanTypeItems = unwrapResults(loanTypes)
@@ -1819,7 +1814,7 @@ export const api = {
     },
 
     listDocuments: async (applicationId: string) =>
-      unwrapResults(await apiCall<any>('GET', `/members/applications/${uuid(applicationId)}/documents/`)),
+      listRows(`/members/applications/${uuid(applicationId)}/documents/`),
 
     deleteDocument: async (applicationId: string, documentId: string) =>
       apiCall<void>('DELETE', `/members/applications/${uuid(applicationId)}/documents/${uuid(documentId)}/`),
@@ -1832,18 +1827,14 @@ export const api = {
         requestParams.sacco = isUuid(params.sacco) ? params.sacco : (await api.saccos.get(params.sacco)).id
       }
       const items = unwrapResults(
-        await apiCall<any[] | PaginatedResponse<any>>('GET', '/services/savings/', undefined, {
-          params: requestParams,
-        })
-      ).map(normalizeSaving)
+        await listRows('/services/savings/', requestParams)
+      ).map(saving => normalizeSaving(validated(savingRow, saving), requestParams.sacco))
       return params?.status ? items.filter((item) => item.status === params.status?.toLowerCase()) : items
     },
 
     getTypes: async (saccoId: string) => {
       const items = unwrapResults(
-        await apiCall<any[] | PaginatedResponse<any>>('GET', '/services/savings-types/', undefined, {
-          params: { sacco_id: saccoId },
-        })
+        await listRows('/services/savings-types/', { sacco_id: saccoId })
       )
       return items.map((item: any) => ({
         id: item.id,
@@ -1889,11 +1880,12 @@ export const api = {
       if (params?.status) requestParams.status = params.status.toUpperCase()
 
       const [items, memberships] = await Promise.all([
-        apiCall<any[] | PaginatedResponse<any>>('GET', '/services/loans/list/', undefined, { params: requestParams }),
+        collectPages<any>(page => apiCall('GET', '/services/loans/list/', undefined, { params: { ...requestParams, page } })),
         api.member.getMemberships().catch(() => []),
       ])
 
-      return unwrapResults(items).map((loan) => {
+      return unwrapResults(items).map((row) => {
+        const loan: any = validated(loanRow, row)
         const loanSaccoName = loan.membership?.sacco_name ?? loan.sacco_name ?? selectedSacco?.name ?? ''
         const matchedMembership = memberships.find(
           (membership) =>
@@ -1911,8 +1903,8 @@ export const api = {
           amount_requested: Number(loan.amount ?? 0),
           period_months: Number(loan.term_months ?? 0),
           interest_rate: Number(loan.interest_rate ?? 0),
-          monthly_instalment: Number(loan.monthly_instalment ?? 0),
-          total_repayable: Number(loan.total_repayable ?? loan.amount ?? 0),
+          monthly_instalment: moneyValue(loan.monthly_instalment),
+          total_repayable: moneyValue(loan.total_repayable),
           purpose: loan.application_notes ?? '',
           disbursement_method: 'mpesa',
           disbursement_account: '',
@@ -1920,7 +1912,7 @@ export const api = {
           submitted_at: loan.created_at ?? null,
           approved_at: loan.approved_at ?? null,
           disbursed_at: loan.disbursement_date ?? null,
-          balance_remaining: Number(loan.outstanding_balance ?? 0),
+          balance_remaining: moneyValue(loan.outstanding_balance) ?? undefined,
         })
       })
     },
@@ -1929,10 +1921,16 @@ export const api = {
       // LoanDetailView returns disbursement_date, application_notes and
       // rejection_reason — fields the list endpoint omits, so a member can see
       // why a loan was rejected. Falls back to the list if the detail 404s.
-      const loan = await apiCall<any>('GET', `/services/loans/${uuid(id)}/`).catch(() => null)
-      if (!loan) {
-        return api.loans.list().then((loans) => loans.find((l) => l.id === id) as LoanApplication)
+      let loan: any
+      try {
+        loan = validated(loanRow, await apiCall('GET', `/services/loans/${uuid(id)}/`))
+      } catch (error) {
+        if ((error as { status?: number }).status !== 404) throw error
+        const match = (await api.loans.list()).find(row => row.id === id)
+        if (!match) throw error
+        return match
       }
+      if (loan.id !== id) throw new Error('Loan ID mismatch.')
       const saccoName = loan.membership?.sacco_name ?? loan.sacco_name ?? ''
       return LoanApplicationSchema.parse({
         id: String(loan.id),
@@ -1947,30 +1945,32 @@ export const api = {
         amount_requested: Number(loan.amount ?? 0),
         period_months: Number(loan.term_months ?? 0),
         interest_rate: Number(loan.interest_rate ?? 0),
-        monthly_instalment: Number(loan.monthly_instalment ?? 0),
-        total_repayable: Number(loan.total_repayable ?? loan.amount ?? 0),
+        monthly_instalment: moneyValue(loan.monthly_instalment),
+        total_repayable: moneyValue(loan.total_repayable),
         purpose: loan.application_notes ?? '',
         status: normalizeLoanStatus(loan.status),
         submitted_at: loan.created_at ?? null,
         approved_at: loan.approved_at ?? null,
         disbursed_at: loan.disbursement_date ?? null,
-        balance_remaining: Number(loan.outstanding_balance ?? 0),
+        balance_remaining: moneyValue(loan.outstanding_balance) ?? undefined,
         rejection_reason: loan.rejection_reason ?? null,
       })
     },
 
     getSchedule: async (id: string) => {
-      const response = await apiCall<any>('GET', `/services/loans/${uuid(id)}/schedule/`)
-      const items = unwrapResults(response)
-      return items.map((item: any) => ({
-        instalment_number: Number(item.instalment_number ?? item.installment_number ?? 0),
-        due_date: item.due_date ?? item.date ?? '',
-        principal: Number(item.principal ?? 0),
-        interest: Number(item.interest ?? 0),
-        amount: Number(item.amount ?? item.total_due ?? 0),
-        balance_after: Number(item.balance_after ?? item.remaining_balance ?? 0),
-        status: String(item.status ?? 'PENDING').toUpperCase(),
+      const rows = await collectPages<any>(page =>
+        apiCall('GET', `/services/loans/${uuid(id)}/schedule/`, undefined, { params: { page } }))
+      const items = rows.map(row => ({
+        instalment_number: Number(row.instalment_number),
+        due_date: String(row.due_date ?? ''),
+        principal: moneyValue(row.principal),
+        interest: moneyValue(row.interest),
+        amount: moneyValue(row.amount) ?? NaN,
+        paid_amount: moneyValue(row.paid_amount ?? 0) ?? NaN,
+        balance_after: moneyValue(row.balance_after),
+        status: String(row.status).toUpperCase(),
       }))
+      return { items, ...scheduleSummary(items) }
     },
 
     getEligibility: async (saccoId: string) => {
@@ -1989,57 +1989,19 @@ export const api = {
     },
 
     apply: async (data: LoanApplicationInput, idempotencyKey?: string) => {
-      const membership = await api.member.getMembership(data.membership_id).catch(() => null)
-      const amount = Number(data.amount_requested)
-      const termMonths = Number(data.period_months)
-
-      // The backend's LoanApplySerializer echoes back only
-      // {loan_type, amount, term_months, application_notes} — no id / status /
-      // reference — and the view is not wrapped in {success,data}. So fire the
-      // POST, then read the freshly created loan back from the member's own
-      // loan list (which does carry id, status, created_at, …).
-      await apiCall<unknown>('POST', '/services/loans/apply/', {
-        loan_type: data.loan_product_key,
-        amount,
-        term_months: termMonths,
-        application_notes: data.purpose || '',
+      const receipt = await apiCall<unknown>('POST', '/services/loans/apply/', {
+        loan_type: uuid(data.loan_product_key),
+        amount: data.amount_requested,
+        term_months: data.period_months,
+        application_notes: data.purpose,
       }, { idempotent: true, idempotencyKey })
-
-      const loans = await api.loans
-        .list(membership?.sacco_id ? { sacco: membership.sacco_id } : undefined)
-        .catch(() => [] as LoanApplication[])
-
-      const byNewest = (a: LoanApplication, b: LoanApplication) =>
-        String(b.submitted_at ?? '').localeCompare(String(a.submitted_at ?? ''))
-
-      const created =
-        loans
-          .filter((l) => l.amount_requested === amount && l.period_months === termMonths)
-          .sort(byNewest)[0] ?? [...loans].sort(byNewest)[0]
-
-      if (!created?.id) {
-        throw {
-          code: 'LOAN_CREATED_NOT_READABLE',
-          message:
-            'Your loan application was submitted, but we could not load it back. Open “My loans” to continue.',
-        }
-      }
-
-      return LoanApplicationSchema.parse({
-        ...created,
-        // The list serializer exposes loan_type by name only — keep the product
-        // key the caller submitted so downstream product lookups still resolve.
-        loan_product_key: data.loan_product_key,
-        purpose: created.purpose || data.purpose,
-        sacco_slug: created.sacco_slug || membership?.sacco_slug || '',
-        sacco_name: created.sacco_name || membership?.sacco_name || '',
-      })
+      return { id: createdLoanId(receipt) }
     },
 
     repay: (
       id: string,
       amount: number,
-      data: { sacco_id: string; phone_number: string; instalment_number?: number },
+      data: { sacco_id: string; phone_number: string; instalment_number: number },
       idempotencyKey?: string
     ) =>
       apiCall<any>('POST', '/payments/mpesa/stk-push/', {
@@ -2048,7 +2010,7 @@ export const api = {
         amount,
         phone_number: data.phone_number,
         purpose: 'LOAN_REPAYMENT',
-        instalment_number: data?.instalment_number ?? 1,
+        instalment_number: data.instalment_number,
       }, {
         idempotent: true,
         idempotencyKey,
@@ -2056,9 +2018,7 @@ export const api = {
 
     compare: async (params: { amount: number; months: number }) => {
       const [items, memberships] = await Promise.all([
-        apiCall<any[]>('GET', '/dashboard/loans/compare/', undefined, {
-        params: { amount: params.amount, term: params.months },
-        }),
+        listRows('/dashboard/loans/compare/', { amount: params.amount, term: params.months }),
         api.member.getMemberships().catch(() => []),
       ])
       return items.map((item) => {
@@ -2115,18 +2075,27 @@ export const api = {
         guarantee_amount: amount,
       }),
 
-    submitExternalGuarantor: (loanId: string, data: { full_name: string; phone_number: string; id_number: string; employment_status?: string; monthly_income?: number; guarantee_amount?: number }) =>
-      apiCall<void>('POST', `/services/loans/${uuid(loanId)}/external-guarantors/`, {
-        full_name: data.full_name,
-        phone_number: data.phone_number,
-        id_number: data.id_number,
-        employment_status: data.employment_status,
-        monthly_income: data.monthly_income,
-        guarantee_amount: data.guarantee_amount,
-      }),
+    submitExternalGuarantor: async (loanId: string, data: {
+      full_name: string; phone_number: string; id_number: string; employment_status: string
+      monthly_income: number | string; guarantee_amount: number | string; id_front?: KycUploadFile; id_back?: KycUploadFile
+    }) => {
+      const amount = z.string().regex(/^\d{1,8}(?:\.\d{1,2})?$/)
+      const fields = z.object({
+        full_name:z.string().trim().min(1).max(100),phone_number:z.string().trim().min(9).max(20),
+        id_number:z.string().regex(/^\d{8}$/),employment_status:z.enum(['EMPLOYED','SELF_EMPLOYED','BUSINESS_OWNER','RETIRED','OTHER']),
+        monthly_income:amount, guarantee_amount:amount.refine(value=>Number(value)>=100),
+      }).parse({...data,monthly_income:String(data.monthly_income),guarantee_amount:String(data.guarantee_amount)})
+      const form = new FormData()
+      Object.entries(fields).forEach(([key,value])=>form.append(key,value))
+      if(data.id_front) appendUpload(form,'id_front',data.id_front)
+      if(data.id_back) appendUpload(form,'id_back',data.id_back)
+      return apiCall<{id:string;loan:string;status:'PENDING_SMS'|'SMS_SENT'}>('POST', `/services/loans/${uuid(loanId)}/external-guarantors/`, form, {
+        responseSchema:z.object({id:z.string().uuid(),loan:z.literal(loanId),status:z.enum(['PENDING_SMS','SMS_SENT'])}),
+      })
+    },
 
     getExternalGuarantors: (loanId: string) =>
-      apiCall<any[]>('GET', `/services/loans/${uuid(loanId)}/external-guarantors/`),
+      collectPages<any>(page => apiCall('GET', `/services/loans/${uuid(loanId)}/external-guarantors/`, undefined, { params: { page } })),
 
     // The external guarantor is unauthenticated and only holds a response
     // token. The backend exposes exactly one token-scoped endpoint — this POST.
@@ -2316,9 +2285,9 @@ export const api = {
     checkStatus: async (ref: string) => {
       const r = await apiCall<any>('GET', `/payments/mpesa/stk/${requiredString(ref)}/status/`)
       const raw = String(r.status ?? '').toUpperCase()
-      const is_success = raw === 'COMPLETED'
-      const is_final =
-        is_success || ['FAILED', 'INITIATION_FAILED', 'AMOUNT_MISMATCH', 'REVERSED'].includes(raw)
+      const outcome = checkoutOutcome(ref, r)
+      const is_success = outcome === 'completed'
+      const is_final = is_success || outcome === 'failed'
       return {
         checkout_request_id: r.checkout_request_id ?? ref,
         merchant_request_id: (r.merchant_request_id ?? null) as string | null,
@@ -2375,7 +2344,9 @@ export const api = {
       const r = await apiCall<any>('GET', '/payments/fee-preview/', undefined, {
         params: { type: data.type, amount: data.amount, ...(data.sacco_id ? { sacco_id: data.sacco_id } : {}) },
       })
+      if (data.type === 'withdrawal') checkWithdrawalQuote(r, data.amount)
       return {
+        safaricom_charge: Number(r.safaricom_charge ?? 0),
         gross_amount: Number(r.gross_amount ?? data.amount),
         net_amount: Number(r.net_amount ?? data.amount),
         platform_fee: Number(r.platform_fee ?? 0),
@@ -2396,16 +2367,10 @@ export const api = {
     // err.code already carries e.g. WITHDRAWABLE_SAVINGS_NOT_ALLOWED,
     // B2C_CREDENTIALS_NOT_VERIFIED, B2C_COOLING_OFF_ACTIVE, etc.
     withdrawSavings: async (
-      data: { sacco_id: string; saving_id: string; amount: number; phone_number: string; verification_code?: string },
+      data: WithdrawalInput,
       idempotencyKey?: string
     ): Promise<WithdrawSavingsResult> => {
-      const r = await apiCall<any>('POST', '/payments/mpesa/b2c/withdraw/', {
-        sacco_id: uuid(data.sacco_id),
-        saving_id: uuid(data.saving_id),
-        amount: data.amount,
-        phone_number: data.phone_number,
-        ...(data.verification_code ? { verification_code: data.verification_code } : {}),
-      }, { idempotent: true, idempotencyKey })
+      const r = await apiCall<any>('POST', '/payments/mpesa/b2c/withdraw/', withdrawalBody({ ...data, sacco_id: uuid(data.sacco_id), saving_id: uuid(data.saving_id) }), { idempotent: true, idempotencyKey })
 
       if (r.duplicate) {
         return {
@@ -2423,11 +2388,12 @@ export const api = {
           detail: String(r.detail ?? 'Queued for a second admin’s approval.'),
         }
       }
-      if (String(r.status).toUpperCase() === 'UNKNOWN') {
+      if (String(r.status).toUpperCase() !== 'INITIATED' || !r.transaction_id || !r.conversation_id ||
+          moneyValue(r.requested_amount) !== data.amount || moneyValue(r.net_amount_sent) === null || moneyValue(r.platform_fee) === null) {
         return {
           kind: 'unknown',
           transactionId: String(r.transaction_id ?? ''),
-          message: String(r.message ?? 'Status unknown — your funds remain reserved and this will resolve automatically.'),
+          message: String(r.message ?? 'Status unconfirmed. Check your activity before trying again.'),
         }
       }
       return {
@@ -2451,13 +2417,13 @@ export const api = {
       return {
         status: rawStatus,
         is_completed: rawStatus === 'COMPLETED',
-        is_failed: rawStatus === 'FAILED' || rawStatus === 'REJECTED',
+        is_failed: ['FAILED', 'REJECTED', 'INITIATION_FAILED', 'REVERSED'].includes(rawStatus),
         is_unknown: rawStatus === 'UNKNOWN',
         is_in_progress: ['REQUESTED', 'PENDING_APPROVAL', 'APPROVED', 'SUBMITTED'].includes(rawStatus),
         failure_reason: String(
           t.metadata?.withdrawal_reversal_reason ?? t.metadata?.rejection_reason ?? t.metadata?.failure_reason ?? ''
         ) || null,
-        net_amount: t.net_amount != null ? Number(t.net_amount) : null,
+        net_amount: moneyValue(t.net_amount ?? t.amount),
       }
     },
 
@@ -2590,23 +2556,24 @@ export const api = {
   // ─── SACCO ADMIN ───────────────────────────────────────────────────────────
 
   saccoAdmin: {
+    verifyContext: async (candidate?: string) => {
+      const saccoId = candidate ? z.string().uuid().parse(candidate.trim()).toLowerCase() : undefined
+      const context = await apiCall<{ sacco_id: string; sacco_name: string }>('GET', '/management/stats/', undefined, {
+        saccoId,
+        responseSchema: z.object({ sacco_id: z.string().uuid(), sacco_name: z.string().min(1) }),
+      })
+      if (saccoId && context.sacco_id !== saccoId) throw new Error('The selected SACCO could not be verified.')
+      return context
+    },
     getDashboard: async () => normalizeAdminDashboard(await apiCall<any>('GET', '/management/stats/')),
 
     getDisbursementsDashboard: async () => {
       const response = await apiCall<any>('GET', '/management/dashboard/disbursements/')
       return {
-        disbursed_today: {
-          count: Number(response.disbursed_today?.count ?? 0),
-          total_amount: Number(response.disbursed_today?.total_amount ?? 0),
-        },
-        pending_disbursement: {
-          count: Number(response.pending_disbursement?.count ?? 0),
-          total_amount: Number(response.pending_disbursement?.total_amount ?? 0),
-        },
-        total_disbursements: {
-          count: Number(response.total_disbursements?.count ?? 0),
-          total_amount: Number(response.total_disbursements?.total_amount ?? 0),
-        },
+        disbursed_today: validated(moneySummary, response.disbursed_today),
+        approvedLoans: approvedLoans(response.pending_disbursement),
+        pending_disbursement: validated(moneySummary, response.pending_disbursement),
+        total_disbursements: validated(moneySummary, response.total_disbursements),
         recent_disbursements: Array.isArray(response.recent_disbursements)
           ? response.recent_disbursements.map((item: any) => ({
               member_name: item.member_name,
@@ -2623,23 +2590,11 @@ export const api = {
     getContributionsDashboard: async () => {
       const response = await apiCall<any>('GET', '/management/dashboard/contributions/')
       return {
-        received_today: {
-          count: Number(response.received_today?.count ?? 0),
-          total_amount: Number(response.received_today?.total_amount ?? 0),
-        },
-        expected_this_month: {
-          count: Number(response.expected_this_month?.count ?? 0),
-          total_amount: Number(response.expected_this_month?.total_amount ?? 0),
-        },
-        received_so_far_this_month: {
-          count: Number(response.received_so_far_this_month?.count ?? 0),
-          total_amount: Number(response.received_so_far_this_month?.total_amount ?? 0),
-        },
-        missed_overdue: {
-          count: Number(response.missed_overdue?.count ?? 0),
-          total_amount: Number(response.missed_overdue?.total_amount ?? 0),
-        },
-        contribution_rate_pct: Number(response.contribution_rate_pct ?? 0),
+        received_today: validated(moneySummary, response.received_today),
+        expected_this_month: validated(moneySummary, response.expected_this_month),
+        received_so_far_this_month: validated(moneySummary, response.received_so_far_this_month),
+        missed_overdue: validated(moneySummary, response.missed_overdue),
+        contribution_rate_pct: validated(decimal, response.contribution_rate_pct),
         recent_contributions: Array.isArray(response.recent_contributions)
           ? response.recent_contributions.map((item: any) => ({
               member_name: item.member_name,
@@ -2695,7 +2650,7 @@ export const api = {
     // COLLECTIONS_OFFICER role (super-admin grants that role; there's no
     // SACCO-admin self-service way to grant it yet).
     getCollectionsQueue: async (minDays = 1) => {
-      const rows = await apiCall<any[]>('GET', '/services/collections/queue/', undefined, { params: { min_days: minDays } })
+      const rows = await listRows('/services/collections/queue/', { min_days: minDays })
       return (Array.isArray(rows) ? rows : []).map((row: any) => ({
         loan_id: String(row.loan_id ?? ''),
         member_number: String(row.member_number ?? ''),
@@ -2729,7 +2684,7 @@ export const api = {
     },
 
     getLoanContacts: async (loanId: string) => {
-      const rows = await apiCall<any[]>('GET', `/services/collections/loans/${uuid(loanId)}/contacts/`)
+      const rows = await listRows(`/services/collections/loans/${uuid(loanId)}/contacts/`)
       return (Array.isArray(rows) ? rows : []).map((c: any) => ({
         id: String(c.id),
         channel: String(c.channel),
@@ -2744,7 +2699,7 @@ export const api = {
       apiCall<any>('POST', `/services/collections/loans/${uuid(loanId)}/contacts/`, data),
 
     getLoanPromises: async (loanId: string) => {
-      const rows = await apiCall<any[]>('GET', `/services/collections/loans/${uuid(loanId)}/promises/`)
+      const rows = await listRows(`/services/collections/loans/${uuid(loanId)}/promises/`)
       return (Array.isArray(rows) ? rows : []).map((p: any) => ({
         id: String(p.id),
         promised_on: String(p.promised_on),
@@ -2775,7 +2730,7 @@ export const api = {
       status?: string
       search?: string
       kyc_status?: string
-      cursor?: string
+      page?: number
     }) => {
       const response = await apiCall<any>('GET', '/management/members/', undefined, {
         params,
@@ -2787,6 +2742,12 @@ export const api = {
         previous: response.previous ?? null,
         results: items.map(normalizeAdminMember),
       }
+    },
+
+    directoryMembers: async (params: { status?: string; search?: string }, visible?: AdminMember[]): Promise<AdminMember[]> => {
+      const rows = visible ?? await collectPages<{ id: string }>(page =>
+        apiCall('GET', '/management/members/', undefined, { params: { ...params, page } }))
+      return withMemberDetails<{ id: string }, AdminMember>(rows, id => api.saccoAdmin.getMember(id))
     },
 
     getMember: async (id: string) => normalizeAdminMember(await apiCall<any>('GET', `/management/members/${uuid(id)}/`)),
@@ -2823,27 +2784,16 @@ export const api = {
 
     // Membership applications
     getApplications: async (params?: { status?: string }) => {
-      const statusFilter = params?.status ? params.status.toUpperCase() : 'PENDING'
-      const response = await apiCall<any>('GET', '/management/members/', undefined, {
-        params: { ...params, status: statusFilter }
+      const status = params?.status?.toUpperCase()
+      const items = await listRows('/management/members/', {
+        status: status === 'ACTIVE' ? 'APPROVED' : status,
       })
-      const items = unwrapResults(response)
       return {
-        count: Number(response.count ?? items.length),
-        next: response.next ?? null,
-        previous: response.previous ?? null,
+        count: items.length, next: null, previous: null,
         results: items.map((item: any) => {
           const member = normalizeAdminMember(item)
-          const rawStatus = String(item.status || 'PENDING').toUpperCase()
-          const statusMap: Record<string, string> = {
-            PENDING: 'applied',
-            SUBMITTED: 'applied',
-            UNDER_REVIEW: 'under_review',
-            APPROVED: 'active',
-            REJECTED: 'withdrawn',
-            WITHDRAWN: 'withdrawn',
-          }
-          const normalizedStatus = statusMap[rawStatus] || 'applied'
+          const rawStatus = String(item.status ?? 'UNKNOWN').toUpperCase()
+          const normalizedStatus = membershipStatus(rawStatus)
           return {
             id: member.id,
             // Backend now annotates this via a (user, sacco) subquery — see
@@ -2934,8 +2884,7 @@ export const api = {
     // SaccoFieldDefinitionAdminListCreateView / ...DetailView (IsSaccoAdmin).
     // The SACCO is derived server-side from the admin's role, so no id is sent.
     getMemberFieldDefinitions: async () => {
-      const response = await apiCall<any>('GET', '/members/admin/field-definitions/')
-      const items: any[] = Array.isArray(response) ? response : response.results ?? response.data ?? []
+      const items = await listRows('/members/admin/field-definitions/')
       return items.map((f: any) => ({
         id: String(f.id),
         label: f.label ?? '',
@@ -2971,10 +2920,7 @@ export const api = {
     // RoleSerializer returns role_name (display label), user_email, sacco_name,
     // created_at — no machine `name` and no sacco id.
     getRoles: async (userId: string) => {
-      const response = await apiCall<any>('GET', '/management/roles/', undefined, {
-        params: { user_id: userId },
-      })
-      const items = Array.isArray(response) ? response : response.results ?? response.data ?? []
+      const items = await listRows('/management/roles/', { user_id: userId })
       return items.map((r: any) => ({
         id: String(r.id),
         role_label: r.role_name ?? r.name ?? '—',
@@ -2989,11 +2935,12 @@ export const api = {
 
 
     // Loan approval queue (admin view)
-    getLoanApprovals: async () => {
-      const response = await apiCall<any>('GET', '/management/loans/approvals/')
-      const items = unwrapResults(response)
+    getLoanApprovals: async (status?: string) => {
+      const rows = await collectPages<any>(page =>
+        apiCall('GET', '/management/loans/approvals/', undefined, { params: { page } }))
+      const items = approvalRows(rows, status)
       return {
-        count: Number(response.count ?? items.length),
+        count: items.length,
         results: items.map((item: any) => ({
           loan_id: item.loan_id,
           member_name: item.member_name,
@@ -3021,49 +2968,25 @@ export const api = {
       }
     },
 
-    // General loan list 
-    getLoans: async (params?: { status?: string; cursor?: string }) => {
-      const requestParams: Record<string, string> = {}
-      if (params?.status) requestParams.status = params.status.toUpperCase()
-      if (params?.cursor) requestParams.cursor = params.cursor
-
-      const response = await apiCall<any>('GET', '/services/loans/list/', undefined, {
-        params: requestParams,
-      })
-      const items = unwrapResults(response)
-
-      return {
-        count: Number(response.count ?? items.length),
-        next: response.next ?? null,
-        previous: response.previous ?? null,
-        results: items.map(normalizeAdminLoan),
-      }
+    getApprovedLoans: async () => {
+      const { approvedLoans } = await api.saccoAdmin.getDisbursementsDashboard()
+      return approvedLoans === null ? null : { results: approvedLoans }
     },
 
-    reviewLoan: (id: string, data: { action: 'under_review' | 'approve' | 'reject' | 'disburse'; notes?: string; override_reason?: string }) => {
+    reviewLoan: (id: string, data: { action: 'under_review' | 'approve' | 'reject' | 'disburse'; notes?: string; override_reason?: string; verification_code?: string }) => {
       const statusMap: Record<string, string> = {
         under_review: 'UNDER_REVIEW',
         approve: 'APPROVED',
         reject: 'REJECTED',
         disburse: 'DISBURSED',
       }
-      return apiCall<void>('PATCH', `/management/loans/${uuid(id)}/status/`, {
+      return apiCall<unknown>('PATCH', `/management/loans/${uuid(id)}/status/`, {
         status: statusMap[data.action],
         notes: data.notes,
         override_reason: data.override_reason,
-      })
+        ...(data.verification_code ? { verification_code: data.verification_code } : {}),
+      }).then(response => reviewOutcome(response, uuid(id), statusMap[data.action]))
     },
-
-
-    disburseLoan: (loanId: string, data: { amount: number; phone_number: string; remarks?: string }) =>
-      apiCall<STKPushResponse>('POST', '/payments/mpesa/b2c/disburse/', {
-        loan_id: uuid(loanId),
-        amount: data.amount,
-        phone_number: data.phone_number,
-        remarks: data.remarks ?? 'Loan disbursement',
-      }, {
-        idempotent: true,
-      }),
 
     // CRBCheckView (IsSaccoAdmin). Runs a Metropol credit check and stores the
     // result; a cached result within 30 days is returned unless force_refresh.
@@ -3110,7 +3033,7 @@ export const api = {
     // Always maker-checker gated (202) and step-up gated once the policy
     // requires >=1 approval — a 428 means resubmit with verification_code.
     getLoanRestructures: async (loanId: string) => {
-      const rows = await apiCall<any[]>('GET', `/services/loans/${uuid(loanId)}/restructure/`)
+      const rows = await listRows(`/services/loans/${uuid(loanId)}/restructure/`)
       return (Array.isArray(rows) ? rows : []).map((r: any) => ({
         id: String(r.id),
         restructure_type: String(r.restructure_type),
@@ -3150,35 +3073,34 @@ export const api = {
     // P16: refund queue (voluntary-exit net refunds + deceased-claim
     // nominee payouts share this one admin screen).
     getRefundQueue: async (statusFilter?: string) => {
-      const rows = await apiCall<any[]>('GET', '/services/refunds/', undefined, {
-        params: statusFilter ? { status: statusFilter } : undefined,
-      })
-      return (Array.isArray(rows) ? rows : []).map((e: any) => ({
-        id: String(e.id),
-        amount: Number(e.amount ?? 0),
-        payout_method: String(e.payout_method),
-        status: String(e.status),
-        due_date: e.due_date ?? null,
-        sla_breached_at: e.sla_breached_at ?? null,
-        payout_reference: e.payout_reference ?? null,
-        paid_at: e.paid_at ?? null,
-        created_at: e.created_at,
-      }))
+      const rows = await listRows('/services/refunds/', statusFilter ? { status: statusFilter } : undefined)
+      return validated(z.array(z.object({
+        id: z.string().uuid(), amount: decimal, payout_method: z.enum(['BANK', 'B2C']),
+        status: z.enum(['PENDING_APPROVAL', 'APPROVED', 'LIQUIDITY_HOLD', 'PAYOUT_INITIATED', 'PAID', 'FAILED']),
+        due_date: z.string().nullish(), sla_breached_at: z.string().nullish(),
+        payout_reference: z.string().nullish(), paid_at: z.string().nullish(), created_at: z.string().optional(),
+      })), rows)
     },
 
-    markRefundBankPayout: (id: string, bankReference: string) =>
-      apiCall<any>('POST', `/services/refunds/${uuid(id)}/bank-payout/`, { bank_reference: bankReference }),
+    markRefundBankPayout: async (id: string, bankReference: string) => {
+      const reference = bankReference.trim()
+      if (!reference) throw new Error('Enter the bank reference.')
+      const result = await apiCall('POST', `/services/refunds/${uuid(id)}/bank-payout/`, { bank_reference: reference })
+      return validated(z.object({
+        id: z.literal(id), payout_method: z.literal('BANK'), status: z.literal('PAID'), payout_reference: z.literal(reference),
+      }), result)
+    },
 
     // P16: deceased-member claims. membership_id must not already have a
     // claim (OneToOneField on the backend) - a second POST 400s.
     getDeceasedClaims: async () => {
-      const rows = await apiCall<any[]>('GET', '/services/deceased-claims/')
-      return (Array.isArray(rows) ? rows : []).map(normalizeDeceasedClaim)
+      const rows = await listRows('/services/deceased-claims/')
+      return validated(z.array(claimSchema), rows)
     },
 
     createDeceasedClaim: async (membershipId: string) =>
-      normalizeDeceasedClaim(
-        await apiCall<any>('POST', '/services/deceased-claims/', { membership_id: membershipId }),
+      validated(claimSchema.refine(row => row.membership === membershipId),
+        await apiCall<any>('POST', '/services/deceased-claims/', { membership_id: uuid(membershipId) }),
       ),
 
     uploadClaimDocument: (claimId: string, documentType: string, file: File | Blob) => {
@@ -3207,7 +3129,7 @@ export const api = {
     // feature (confirmed against the backend; a member cannot see their
     // check-off deductions through any API today).
     getCheckoffEmployers: async () => {
-      const rows = await apiCall<any[] | PaginatedResponse<any>>('GET', '/checkoff/employers/')
+      const rows = await listRows('/checkoff/employers/')
       return unwrapResults(rows).map(normalizeCheckoffEmployer)
     },
 
@@ -3231,7 +3153,7 @@ export const api = {
       normalizeCheckoffEmployer(await apiCall<any>('PATCH', `/checkoff/employers/${uuid(id)}/`, data)),
 
     getMemberEmployments: async (employerId: string) => {
-      const rows = await apiCall<any[] | PaginatedResponse<any>>('GET', `/checkoff/employers/${uuid(employerId)}/member-employments/`)
+      const rows = await listRows(`/checkoff/employers/${uuid(employerId)}/member-employments/`)
       return unwrapResults(rows).map((e: any) => ({
         id: String(e.id),
         membership: e.membership != null ? String(e.membership) : null,
@@ -3251,7 +3173,7 @@ export const api = {
       apiCall<any>('PATCH', `/checkoff/member-employments/${uuid(employmentId)}/`, data),
 
     getCheckoffMandates: async (employmentId: string) => {
-      const rows = await apiCall<any[] | PaginatedResponse<any>>('GET', `/checkoff/member-employments/${uuid(employmentId)}/mandates/`)
+      const rows = await listRows(`/checkoff/member-employments/${uuid(employmentId)}/mandates/`)
       return unwrapResults(rows).map((m: any) => ({
         id: String(m.id),
         member_employment: m.member_employment != null ? String(m.member_employment) : null,
@@ -3273,7 +3195,7 @@ export const api = {
       apiCall<any>('POST', `/checkoff/employers/${uuid(employerId)}/schedules/generate/`, { period }),
 
     getEmployerSchedules: async (employerId: string) => {
-      const rows = await apiCall<any[] | PaginatedResponse<any>>('GET', `/checkoff/employers/${uuid(employerId)}/schedules/`)
+      const rows = await listRows(`/checkoff/employers/${uuid(employerId)}/schedules/`)
       return unwrapResults(rows).map(normalizeCheckoffSchedule)
     },
 
@@ -3325,7 +3247,7 @@ export const api = {
     },
 
     getRemittanceImportLines: async (id: string) => {
-      const rows = await apiCall<any[] | PaginatedResponse<any>>('GET', `/checkoff/remittances/${uuid(id)}/lines/`)
+      const rows = await listRows(`/checkoff/remittances/${uuid(id)}/lines/`)
       return unwrapResults(rows).map((l: any) => ({
         id: String(l.id),
         raw_row: l.raw_row ?? {},
@@ -3339,7 +3261,7 @@ export const api = {
     },
 
     getCheckoffVariances: async (params?: { reason_code?: string; status?: string }) => {
-      const rows = await apiCall<any[] | PaginatedResponse<any>>('GET', '/checkoff/variances/', undefined, { params })
+      const rows = await listRows('/checkoff/variances/', params)
       return unwrapResults(rows).map(normalizeCheckoffVariance)
     },
 
@@ -3400,54 +3322,54 @@ export const api = {
     },
 
     getDisbursements: async () => {
-      const [dash, b2cHistory] = await Promise.all([
-        api.saccoAdmin.getDisbursementsDashboard().catch(() => null),
-        apiCall<any>('GET', '/payments/mpesa/b2c/history/').catch(() => []),
-      ])
-      const items = Array.isArray(b2cHistory) ? b2cHistory : b2cHistory.results ?? []
-      return {
-        count: items.length,
-        disbursed_today: dash?.disbursed_today,
-        pending_disbursement: dash?.pending_disbursement,
-        total_disbursements: dash?.total_disbursements,
-        results: items.map((item: any) => ({
-          id: item.id,
-          date: item.created_at,
-          amount: Number(item.amount ?? 0),
-          phone_number: item.phone_number ?? '',
-          status: String(item.status ?? 'pending').toUpperCase(),
-          conversation_id: item.conversation_id ?? '',
-        })),
-      }
+      const history = await apiCall<any>('GET', '/payments/mpesa/b2c/history/')
+      if (!Array.isArray(history)) throw new Error('Invalid disbursement history.')
+      return { count: history.length, results: history.map(payoutRecord) }
     },
 
-    getB2CStatus: async (conversationId: string) => {
-      const response = await apiCall<any>('GET', `/payments/mpesa/b2c/${conversationId}/status/`)
-      return {
-        conversation_id: response.conversation_id,
-        status: String(response.status ?? 'pending').toLowerCase(),
-        amount: Number(response.amount ?? 0),
-        phone_number: response.phone_number ?? '',
-        result_code: response.result_code,
-        result_desc: response.result_desc,
-        transaction_date: response.transaction_date,
-      }
-    },
+    getB2CStatus: async (conversationId: string) =>
+      payoutRecord(await apiCall('GET', `/payments/mpesa/b2c/${encodeURIComponent(conversationId)}/status/`)),
 
-    getReports: async (params: { type: 'loans' | 'contributions' | 'members'; from_date?: string; to_date?: string }) =>
-      apiCall<any>('GET', '/management/reports/', undefined, { params }),
+    getReports: async (params: { type: 'loans' | 'contributions' | 'members'; from_date?: string; to_date?: string }) => {
+      const scope = getSaccoId()
+      if (!scope) throw new Error('Select a SACCO before running a report.')
+      const {from_date:from,to_date:to,type} = params
+      if (from && to && from > to) throw new Error('Start date must be on or before end date.')
+      const count=z.number().int().nonnegative()
+      const money=z.string().regex(/^-?\d+(?:\.\d+)?$/)
+      const month=z.string().date()
+      const schemas = {
+        loans:z.object({total_applications:count,total_amount_requested:money,approved_count:count,active_count:count,
+          rejected_count:count,defaulted_count:count,status_breakdown:z.array(z.object({status:z.string(),count,total_amount:money}))})
+          .refine(r=>r.status_breakdown.reduce((n,row)=>n+row.count,0)===r.total_applications),
+        members:z.object({total_members:count,new_members_in_period:count,approved_in_period:count,pending_in_period:count,
+          growth_by_month:z.array(z.object({month,new_members:count}))})
+          .refine(r=>r.growth_by_month.reduce((n,row)=>n+row.new_members,0)===r.new_members_in_period),
+        contributions:z.object({transaction_count:count,total_amount:money,
+          by_month:z.array(z.object({month,transaction_count:count,total_amount:money}))})
+          .refine(r=>r.by_month.reduce((n,row)=>n+row.transaction_count,0)===r.transaction_count),
+      }
+      const report=validated(z.object({
+        success:z.literal(true),sacco_id:z.literal(scope),type:z.literal(type),
+        from_date:z.string().date(),to_date:z.string().date(),data:schemas[type],
+      }),await apiCall('GET','/management/reports/',undefined,{params,preserveEnvelope:true}))
+      if (scope!==getSaccoId() || (from && report.from_date!==from) || (to && report.to_date!==to) || report.from_date>report.to_date)
+        throw new Error('Report scope or dates changed. Run the report again.')
+      return report
+    },
 
     // SaccoReportView only returns JSON (it ignores `format` and never streams a
     // file), so build the CSV client-side from that JSON.
     downloadReport: async (params: { type: 'loans' | 'contributions' | 'members'; from_date?: string; to_date?: string }) => {
       const report = await api.saccoAdmin.getReports(params)
-      const body = report?.data ?? report ?? {}
+      const body = report.data
       const cell = (v: unknown) => {
         const s = String(v ?? '')
         return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
       }
       const rows: unknown[][] = [
-        ['Report', report?.type ?? params.type],
+        ['Report',report.type],
+        ['SACCO',report.sacco_id],
         ['From', report?.from_date ?? params.from_date ?? ''],
         ['To', report?.to_date ?? params.to_date ?? ''],
         [],
@@ -3466,7 +3388,7 @@ export const api = {
         for (const item of arr) rows.push(cols.map((c) => item[c]))
       }
       const csv = rows.map((r) => r.map(cell).join(',')).join('\r\n')
-      const stamp = `${params.from_date ?? ''}_${params.to_date ?? ''}`.replace(/^_|_$/g, '')
+      const stamp = report.from_date+'_'+report.to_date
       return {
         blob: new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }),
         filename: `sacco_${params.type}_report${stamp ? `_${stamp}` : ''}.csv`,
@@ -3478,7 +3400,7 @@ export const api = {
     // SACCO's submissions; secrets (passkey, consumer secret) are write-only —
     // the backend never returns them, so neither does this.
     getPaymentConfigSubmissions: async () => {
-      const response = await apiCall<any>('GET', '/accounts/payment-config/submissions/')
+      const response = await listRows('/accounts/payment-config/submissions/')
       return unwrapResults(response).map(normalizePaymentConfigSubmission)
     },
 
@@ -3507,12 +3429,21 @@ export const api = {
       ),
 
     getKycQueue: async (params?: { status?: string }) => {
-      const response = await apiCall<any>('GET', '/management/kyc/queue/', undefined, { params })
-      return unwrapResults(response)
+      const rows = await listRows('/management/kyc/queue/', params)
+      if (getSaccoId() && rows.some(row => row.sacco_id !== getSaccoId()))
+        throw new Error('KYC records cannot be verified for the selected SACCO. Contact the platform administrator.')
+      return rows
     },
 
-    reviewKyc: (id: string, data: { status: 'APPROVED' | 'REJECTED'; rejection_reason?: string }) =>
-      apiCall<void>('PATCH', `/management/kyc/${uuid(id)}/review/`, data),
+    reviewKyc: async (id: string, data: {
+      status: 'APPROVED' | 'REJECTED'
+      rejection_reason?: string
+      manual_verification_reason?: string
+    }) => {
+      const result = await apiCall<any>('PATCH', `/management/kyc/${uuid(id)}/review/`, data)
+      if (result?.id !== id || result.status !== data.status)
+        throw new Error('KYC decision could not be confirmed. Refresh before trying again.')
+    },
 
     // Member import
     importMembers: (file: File) => {
@@ -3545,25 +3476,22 @@ export const api = {
       // phone_number / id_number / guarantee_amount / monthly_income / status /
       // guarantor_response + requested_by_name (the loan applicant) + sacco_name
       // + id_front_url / id_back_url. `loan` / `requested_by` are bare UUIDs.
-      const response = await apiCall<any>('GET', '/management/external-guarantors/', undefined, { params })
-      const items = Array.isArray(response.results)
-        ? response.results
-        : Array.isArray(response)
-          ? response
-          : []
+      const items = validated(z.array(z.object({
+        id:z.string().uuid(),loan:z.string().uuid(),full_name:z.string(),status:z.string(),
+        monthly_income:decimal,guarantee_amount:decimal,created_at:z.string(),
+      }).passthrough()),await listRows('/management/external-guarantors/', params))
       const LABELS: Record<string, string> = {
         PENDING_SMS: 'Sending SMS',
         SMS_SENT: 'Awaiting guarantor',
         ACCEPTED: 'Awaiting admin review',
         DECLINED: 'Declined by guarantor',
+        EXPIRED: 'Expired',
         UNDER_ADMIN_REVIEW: 'Under admin review',
         APPROVED_BY_ADMIN: 'Approved',
         REJECTED_BY_ADMIN: 'Rejected',
       }
       return {
-        count: Number(response.count ?? items.length),
-        next: response.next ?? null,
-        previous: response.previous ?? null,
+        count: items.length, next: null, previous: null,
         results: items.map((item: any) => {
           const status = String(item.status ?? 'PENDING_SMS')
           return {
@@ -3579,11 +3507,12 @@ export const api = {
             guarantor_response: item.guarantor_response ?? null,
             status,
             status_label: LABELS[status] ?? status,
-            can_approve: status === 'ACCEPTED' || status === 'UNDER_ADMIN_REVIEW',
+            can_approve: status === 'ACCEPTED',
+            can_reject: ['PENDING_SMS','SMS_SENT','ACCEPTED','UNDER_ADMIN_REVIEW'].includes(status),
             is_final:
               status === 'APPROVED_BY_ADMIN' ||
               status === 'REJECTED_BY_ADMIN' ||
-              status === 'DECLINED',
+              status === 'DECLINED' || status === 'EXPIRED',
             admin_notes: item.admin_notes ?? '',
             sacco_name: item.sacco_name ?? '',
             id_front_url: item.id_front_url ?? null,
@@ -3596,10 +3525,10 @@ export const api = {
     },
 
     reviewExternalGuarantor: (id: string, data: { action: 'approve' | 'reject'; notes?: string }) =>
-      apiCall<void>('PATCH', `/management/external-guarantors/${uuid(id)}/review/`, {
+      apiCall('PATCH', `/management/external-guarantors/${uuid(id)}/review/`, {
         action: data.action === 'approve' ? 'APPROVE' : 'REJECT',
-        admin_notes: data.notes,
-      }),
+        admin_notes: z.string().trim().max(500).optional().parse(data.notes),
+      },{responseSchema:z.object({id:z.literal(id),status:z.literal(data.action==='approve'?'APPROVED_BY_ADMIN':'REJECTED_BY_ADMIN')})}),
 
     // NOTE: there is no backend for "internal guarantor holds" — no list
     // endpoint, no hold/lien model, no release action. Internal guarantee
@@ -3609,10 +3538,27 @@ export const api = {
     // Audit logs (IsSuperAdmin, paginated). Passed through with the real
     // SystemAuditLogSerializer field names — created_at, user_email,
     // ip_address, old_values / new_values.
+    exportAuditLogs: async (filters: {action?:string;resource_type?:string;user?:string}) => {
+      const rows = await collectPages<{id:string;created_at:string;user_email:string|null;action:string;resource_type:string;resource_id:string|null;ip_address:string|null}>(
+        page=>api.saccoAdmin.getAuditLogs({...filters,page}))
+      if(!rows.length || new Set(rows.map(r=>r.id)).size!==rows.length || rows.some(r=>!r.created_at || !r.action || !r.id || r.id==='undefined'))
+        throw new Error('Audit entries changed or are incomplete. Refresh before exporting.')
+      const cell=(v:unknown)=>{
+        const text=String(v ?? '')
+        return '"'+(/^\s*[=+@-]/.test(text)?"'":'')+text.replace(/"/g,'""')+'"'
+      }
+      const data=[['ID','Timestamp','Email','Action','Resource type','Resource ID','IP address'],
+        ...rows.map(r=>[r.id,r.created_at,r.user_email,r.action,r.resource_type,r.resource_id,r.ip_address])]
+      return new Blob(['\uFEFF'+data.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})
+    },
+
     getAuditLogs: async (params?: { action?: string; resource_type?: string; user?: string; page?: number }) => {
       const response = await apiCall<any>('GET', '/management/audit-logs/', undefined, { params })
-      const items = Array.isArray(response) ? response : response.results ?? response.data ?? []
+      const items = Array.isArray(response) ? response : response?.results
+      if (!Array.isArray(items)) throw new Error('Invalid audit log page.')
       return {
+        current_page: response.current_page,
+        total_pages: response.total_pages,
         count: Number(response.count ?? items.length),
         next: response.next ?? null,
         previous: response.previous ?? null,
@@ -3639,12 +3585,11 @@ export const api = {
     // on any invoice endpoint). InvoiceListView accepts ?status=, ?billing_month=
     // and — for a super admin — ?sacco_id=.
     getInvoices: async (params?: { status?: string; billing_month?: string; sacco_id?: string }) => {
-      const response = await apiCall<any>('GET', '/billing/invoices/', undefined, { params })
-      const items = Array.isArray(response) ? response : response.data ?? response.results ?? []
+      const items = await listRows('/billing/invoices/', params)
       return {
         count: items.length,
-        next: response.next ?? null,
-        previous: response.previous ?? null,
+        next: null,
+        previous: null,
         results: items.map(normalizeInvoice),
       }
     },
@@ -3679,11 +3624,7 @@ export const api = {
     resendInvoice: (id: string) =>
       apiCall<{ detail?: string; message?: string }>('POST', `/billing/invoices/${uuid(id)}/resend/`),
 
-    updateBillingExemption: (saccoId: string, data: { exempt: boolean; reason?: string }) =>
-      apiCall<any>('PATCH', `/billing/saccos/${uuid(saccoId)}/exemption/`, {
-        exempt: data.exempt,
-        reason: data.reason ?? '',
-      }),
+    updateBillingExemption,
 
     downloadInvoice: async (id: string, format: 'csv' | 'pdf' = 'pdf') => {
       const response = await axiosInstance.get(`/billing/invoices/${uuid(id)}/download/`, {
@@ -3713,15 +3654,15 @@ export const api = {
     getLiquidityStatus: async () => {
       const response = await apiCall<any>('GET', '/management/liquidity/')
       const data = response.data ?? response
-      const current = data.current ?? {}
+      checkReportScope(data)
+      const current = validated(z.object({
+        available_reserves: decimal, pending_disbursements: decimal,
+        utilisation_pct: decimal, at_risk: z.boolean(),
+      }), data.current)
       return {
         sacco_id: data.sacco_id,
         sacco_name: data.sacco_name,
-        available_reserves: Number(current.available_reserves ?? 0),
-        pending_disbursements: Number(current.pending_disbursements ?? 0),
-        // Already 0-100, not a 0-1 fraction - see _calculate_utilisation_pct.
-        utilisation_pct: Number(current.utilisation_pct ?? 0),
-        at_risk: Boolean(current.at_risk),
+        ...current,
         recent_alerts: (data.recent_alerts ?? []).map((a: any) => ({
           id: a.id,
           available_reserves: Number(a.available_reserves ?? 0),
@@ -3737,24 +3678,19 @@ export const api = {
     getNPLDashboard: async () => {
       const response = await apiCall<any>('GET', '/management/npl/')
       const data = response.data ?? response
-      const par = data.par_classification ?? {}
-      const band = (label: string) => ({
-        loan_count: Number(par[label]?.loan_count ?? 0),
-        outstanding_balance: Number(par[label]?.outstanding_balance ?? 0),
-        provision_required: Number(par[label]?.provision_required ?? 0),
-      })
+      checkReportScope(data)
+      const band = (label: string) => validated(z.object({
+        loan_count: z.number().int(), outstanding_balance: decimal, provision_required: decimal,
+      }), data.par_classification?.[label])
       return {
         sacco_id: data.sacco_id,
         sacco_name: data.sacco_name,
-        npl_outstanding_balance: Number(data.npl_outstanding_balance ?? 0),
-        active_outstanding_balance: Number(data.active_outstanding_balance ?? 0),
-        // Backend's _calculate_ratio returns a plain 0-1 fraction, not a percentage.
-        npl_ratio_pct: Number(data.npl_ratio ?? 0) * 100,
-        unresolved_counts: {
-          '30': Number(data.unresolved_counts?.['30'] ?? 0),
-          '60': Number(data.unresolved_counts?.['60'] ?? 0),
-          '90': Number(data.unresolved_counts?.['90'] ?? 0),
-        },
+        npl_outstanding_balance: validated(decimal, data.npl_outstanding_balance),
+        active_outstanding_balance: validated(decimal, data.active_outstanding_balance),
+        npl_ratio_pct: validated(decimal, data.npl_ratio) * 100,
+        unresolved_counts: validated(z.object({
+          '30': z.number().int(), '60': z.number().int(), '90': z.number().int(),
+        }), data.unresolved_counts),
         performing: band('PERFORMING'),
         watch: band('WATCH'),
         substandard: band('SUBSTANDARD'),
@@ -3765,8 +3701,7 @@ export const api = {
 
     // Dividends Management
     getDividendDeclarations: async () => {
-      const response = await apiCall<any>('GET', '/management/dividends/declarations/')
-      const items = Array.isArray(response) ? response : response.data ?? response.results ?? []
+      const items = await listRows('/management/dividends/declarations/')
       return items.map((item: any) => ({
         id: item.id,
         // financial_year is a CharField on the backend (e.g. "2024/2025").
@@ -3798,9 +3733,7 @@ export const api = {
 
     getSavingsTypes: async (saccoId: string) => {
       const items = unwrapResults(
-        await apiCall<any[] | PaginatedResponse<any>>('GET', '/services/savings-types/', undefined, {
-          params: { sacco_id: saccoId },
-        })
+        await listRows('/services/savings-types/', { sacco_id: saccoId })
       )
       return items.map((item: any) => ({
         id: String(item.id),
@@ -3845,9 +3778,7 @@ export const api = {
     // savings types — the backend scopes it from the caller's role.
     getLoanTypes: async (saccoId: string) => {
       const items = unwrapResults(
-        await apiCall<any[] | PaginatedResponse<any>>('GET', '/services/loan-types/', undefined, {
-          params: { sacco: saccoId },
-        })
+        await listRows('/services/loan-types/', { sacco: saccoId })
       )
       return items.map((item: any) => ({
         id: String(item.id),
@@ -3944,8 +3875,7 @@ export const api = {
       // DividendPayoutSerializer: member_name / member_email /
       // declaration_financial_year / average_balance / dividend_amount /
       // status / created_at. No gross / WHT / share-capital / member_number.
-      const response = await apiCall<any>('GET', '/management/dividends/payouts/')
-      const items = Array.isArray(response) ? response : response.data ?? response.results ?? []
+      const items = await listRows('/management/dividends/payouts/')
       return items.map((item: any) => ({
         id: String(item.id),
         member_name: item.member_name ?? '—',
@@ -3962,18 +3892,18 @@ export const api = {
     // DividendAGMApprovalView. A certified governance DIVIDEND_RATE
     // resolution sets the same fields automatically instead.
     recordDividendAgmApproval: (declarationId: string, agmResolutionReference: string) =>
-      apiCall<any>('POST', `/management/dividends/declarations/${uuid(declarationId)}/agm-approval/`, {
-        agm_resolution_reference: agmResolutionReference,
+      apiCall<any>('POST', `/services/dividends/declarations/${uuid(declarationId)}/agm-approval/`, {
+        agm_resolution_reference: z.string().trim().min(1).parse(agmResolutionReference),
       }),
 
     // Progress for a declaration's chunked disbursement run. 'NOT_STARTED'
     // when disbursement hasn't been queued yet.
     getDividendBatchStatus: (declarationId: string) =>
-      apiCall<any>('GET', `/management/dividends/declarations/${uuid(declarationId)}/batch-status/`),
+      apiCall<any>('GET', `/services/dividends/declarations/${uuid(declarationId)}/batch-status/`),
 
     exportDividendKraWithholdingCsv: async (declarationId: string) => {
       const response = await axiosInstance.get(
-        `/management/dividends/declarations/${uuid(declarationId)}/kra-export/`,
+        `/services/dividends/declarations/${uuid(declarationId)}/kra-export/`,
         { responseType: 'blob' }
       )
       return response.data as Blob
@@ -3989,7 +3919,16 @@ export const api = {
       period_end: string
       declared_rate: number
       calculation_method: string
-    }) => apiCall<any>('POST', '/management/dividends/simulate/', data),
+    }) => apiCall<any>('POST', '/services/dividends/simulate/', data, {
+      responseSchema: z.object({
+        savings_type_id: z.literal(data.savings_type), method: z.literal(data.calculation_method),
+        period_start: z.literal(data.period_start), period_end: z.literal(data.period_end),
+        declared_rate: decimal.refine(value => value === data.declared_rate),
+        eligible_member_count: z.number().int().nonnegative(), gross_payout: decimal,
+        withholding_tax: decimal, withholding_tax_configured: z.boolean(), net_payout: decimal,
+        pro_forma_ratios: z.array(z.object({ name: z.string() }).passthrough()),
+      }).passthrough(),
+    }),
 
     exportDividendSimulationPdf: async (data: {
       savings_type: string
@@ -3998,14 +3937,13 @@ export const api = {
       declared_rate: number
       calculation_method: string
     }) => {
-      const response = await axiosInstance.post('/management/dividends/simulate/pdf/', data, { responseType: 'blob' })
+      const response = await axiosInstance.post('/services/dividends/simulate/pdf/', data, { responseType: 'blob' })
       return response.data as Blob
     },
 
     // Bulk SMS Campaigns
     getSMSCampaigns: async () => {
-      const response = await apiCall<any>('GET', '/management/sms/campaigns/')
-      const items = Array.isArray(response) ? response : response.data ?? response.results ?? []
+      const items = await listRows('/management/sms/campaigns/')
       const audienceLabel = (f: any): string => {
         if (!f || typeof f !== 'object') return 'All approved members'
         if (f.savings_type) return `${f.savings_type} savers`
@@ -4132,45 +4070,16 @@ export const api = {
       const r = await apiCall<any>('GET', '/ledger/gl/trial-balance/', undefined, {
         params: asOf ? { as_of: asOf } : undefined,
       })
-      return {
-        as_of: String(r.as_of ?? ''),
-        accounts: (r.accounts ?? []).map((a: any) => ({
-          code: String(a.code ?? ''),
-          name: String(a.name ?? ''),
-          type: String(a.type ?? ''),
-          debit: Number(a.debit ?? 0),
-          credit: Number(a.credit ?? 0),
-        })),
-        total_debit: Number(r.total_debit ?? 0),
-        total_credit: Number(r.total_credit ?? 0),
-        balanced: Boolean(r.balanced),
-      }
+      return trialBalance(r)
     },
 
     getGLReconciliation: async () => {
       const r = await apiCall<any>('GET', '/ledger/gl/reconciliation/')
-      return {
-        results: (r.results ?? []).map((row: any) => ({
-          account_code: String(row.account_code ?? ''),
-          account_name: String(row.account_name ?? ''),
-          gl_balance: Number(row.gl_balance ?? 0),
-          sub_ledger_balance: Number(row.sub_ledger_balance ?? 0),
-          difference: Number(row.difference ?? 0),
-        })),
-        all_reconciled: Boolean(r.all_reconciled),
-      }
+      return reconciliationReport(r)
     },
 
     getGLAccountStatement: async (accountId: string, params?: { from_date?: string; to_date?: string }) => {
-      const r = await apiCall<any>('GET', `/ledger/gl/accounts/${uuid(accountId)}/statement/`, undefined, { params })
-      return {
-        account: r.account ?? null,
-        opening_balance: Number(r.opening_balance ?? 0),
-        closing_balance: Number(r.closing_balance ?? 0),
-        total_debits: Number(r.total_debits ?? r.total_debit ?? 0),
-        total_credits: Number(r.total_credits ?? r.total_credit ?? 0),
-        entries: Array.isArray(r.entries) ? r.entries : r.results ?? [],
-      }
+      return glStatement(page => apiCall<any>('GET', `/ledger/gl/accounts/${uuid(accountId)}/statement/`, undefined, { params: { ...params, page } }))
     },
 
     // Maker-checker gated (SAVINGS_REVERSAL) — a verification_code earns
@@ -4197,26 +4106,23 @@ export const api = {
     getDashboard: async () => {
       const overview = await apiCall<any>('GET', '/management/superadmin/overview/')
       return {
-        total_saccos: Number(overview?.active_saccos_count ?? 0),
-        active_saccos: Number(overview?.active_saccos_count ?? 0),
-        total_members: Number(overview?.total_members ?? 0),
-        total_members_on_app: Number(overview?.total_members ?? 0),
-        transaction_volume_mtd_kes: Number(overview?.platform_transaction_volume_mtd ?? 0),
+        total_saccos: validated(decimal, overview?.active_saccos_count),
+        active_saccos: validated(decimal, overview?.active_saccos_count),
+        total_members: validated(decimal, overview?.total_members),
+        total_members_on_app: validated(decimal, overview?.total_members),
+        transaction_volume_mtd_kes: validated(decimal, overview?.platform_transaction_volume_mtd),
         transaction_volume_change_pct: overview?.platform_transaction_volume_change_pct != null
           ? Number(overview.platform_transaction_volume_change_pct)
           : null,
-        active_saccos_change_this_month: Number(overview?.active_saccos_change_this_month ?? 0),
-        total_members_change_this_month: Number(overview?.total_members_change_this_month ?? 0),
-        platform_revenue_mtd_kes: Number(overview?.platform_revenue_mtd ?? 0),
-        all_systems_operational: Boolean(overview?.all_systems_operational ?? true),
+        active_saccos_change_this_month: validated(decimal, overview?.active_saccos_change_this_month),
+        total_members_change_this_month: validated(decimal, overview?.total_members_change_this_month),
+        platform_revenue_mtd_kes: validated(decimal, overview?.platform_revenue_mtd),
+        all_systems_operational: validated(z.boolean(), overview?.all_systems_operational),
       }
     },
 
-    // AllSaccosListView has pagination_class = None and accepts no query params,
-    // so this always returns the full list — callers filter client-side from
-    // one cached fetch rather than refetching per keystroke.
     getSaccos: async () => {
-      const response = await apiCall<any>('GET', '/management/superadmin/saccos/')
+      const response = await listRows('/management/superadmin/saccos/')
       const items = unwrapResults(response)
 
       return {
@@ -4274,10 +4180,7 @@ export const api = {
     // label), user_email, sacco_name, created_at — no machine `name`, no nested
     // user / sacco objects.
     getUserRoles: async (userId: string) => {
-      const response = await apiCall<any>('GET', '/management/roles/', undefined, {
-        params: { user_id: userId },
-      })
-      const items = unwrapResults(response)
+      const items = await listRows('/management/roles/', { user_id: userId })
       return items.map((r: any) => ({
         id: String(r.id),
         role_label: r.role_name ?? r.name ?? '—',
@@ -4397,11 +4300,7 @@ export const api = {
     resendInvoice: (id: string) =>
       apiCall<{ detail?: string; message?: string }>('POST', `/billing/invoices/${uuid(id)}/resend/`),
 
-    updateBillingExemption: (saccoId: string, data: { exempt: boolean; reason?: string }) =>
-      apiCall<any>('PATCH', `/billing/saccos/${uuid(saccoId)}/exemption/`, {
-        exempt: data.exempt,
-        reason: data.reason ?? '',
-      }),
+    updateBillingExemption,
 
     getTopSaccos: async () => {
       const response = await apiCall<any>('GET', '/management/superadmin/top-saccos/')
@@ -4423,8 +4322,7 @@ export const api = {
     },
 
     getPlatformAlerts: async () => {
-      const response = await apiCall<any>('GET', '/management/superadmin/alerts/')
-      const items = unwrapResults(response)
+      const items = await listRows('/management/superadmin/alerts/')
       // PlatformAlertSerializer returns { sacco_name, flag_type, description,
       // severity, created_at } and NO id — synthesize a stable key from the
       // content so React keys don't churn between refetches.
@@ -4444,7 +4342,7 @@ export const api = {
     },
 
     getKycQueue: async () => {
-      const response = await apiCall<any>('GET', '/management/kyc/queue/')
+      const response = await listRows('/management/kyc/queue/')
       return unwrapResults(response)
     },
 
@@ -4452,7 +4350,7 @@ export const api = {
     // Super admin sees every SACCO's submissions; verify/approve/reject are
     // super-admin-only and never touch a SACCO's live config until approve.
     getPaymentConfigSubmissions: async (params?: { status?: string }) => {
-      const response = await apiCall<any>('GET', '/accounts/payment-config/submissions/', undefined, { params })
+      const response = await listRows('/accounts/payment-config/submissions/', params)
       return unwrapResults(response).map(normalizePaymentConfigSubmission)
     },
 
@@ -4503,8 +4401,7 @@ export const api = {
     // resolution happens via the member's confirm-disbursement token or a
     // re-disbursement, not from here.
     getDisbursementDisputes: async () => {
-      const response = await apiCall<any>('GET', '/services/loans/disputes/')
-      const items = Array.isArray(response) ? response : response?.results ?? []
+      const items = await listRows('/services/loans/disputes/')
       return items.map((item: any) => ({
         loan_id: String(item.loan_id ?? ''),
         sacco: String(item.sacco ?? '—'),
@@ -4533,14 +4430,29 @@ export const api = {
       }),
 
     // Background Job Health Diagnostic
-    getJobHealth: () =>
-      apiCall<{
-        status: string
-        jobs: Array<{ name: string; status: string; last_run: string; details?: string }>
-      }>('GET', '/health/jobs/'),
+    getJobHealth: async () => {
+      // Django deliberately returns HTTP 503 with the complete diagnostic.
+      const raw = await apiCall<unknown>('GET', '/health/jobs/').catch(error => {
+        if (error.status === 503 && error.details?.status === 'degraded') return error.details
+        throw error
+      })
+      const report = validated(z.object({
+        status: z.enum(['ok', 'degraded']),
+        jobs: z.record(z.object({
+          status: z.enum(['ok', 'missing', 'stale', 'errored']),
+          last_run_at: z.string().datetime({ offset: true }).nullable(),
+          last_status: z.string().optional(),
+          age_seconds: z.number().nullable(),
+          max_age_seconds: z.number(),
+        })),
+      }), raw)
+      const jobs = Object.entries(report.jobs).map(([name, row]) => ({ name, ...row }))
+      const status = !jobs.length ? 'unknown' : jobs.some(job => job.status !== 'ok') ? 'degraded' : report.status
+      return { status, jobs }
+    },
 
     // P24 Sector Gating & Tenant Module Overrides
-    getSectorModules: () => apiCall<any[]>('GET', '/sectors/modules/'),
+    getSectorModules: () => listRows('/sectors/modules/'),
     getSaccoModules: (saccoId: string) => apiCall<any>('GET', `/sectors/saccos/${uuid(saccoId)}/modules/`),
     updateSaccoModuleOverride: (saccoId: string, moduleCode: string, payload: { enabled: boolean; reason: string }) =>
       apiCall<any>('PUT', `/sectors/saccos/${uuid(saccoId)}/overrides/${moduleCode}/`, payload),
@@ -4556,10 +4468,10 @@ export const api = {
 
   returns: {
     getTemplates: (params?: { regulator?: 'SASRA' | 'COMMISSIONER' | 'UFAA' | string }) =>
-      apiCall<any[]>('GET', '/management/returns/templates/', undefined, { params }).then(unwrapResults),
+      listRows('/management/returns/templates/', params),
 
     getInstances: (params?: { template_code?: string; status?: string }) =>
-      apiCall<any[]>('GET', '/management/returns/instances/', undefined, { params }).then(unwrapResults),
+      listRows('/management/returns/instances/', params),
 
     createInstance: (data: { template_code: string; period_start?: string; period_end?: string; as_of_date?: string }) =>
       apiCall<any>('POST', '/management/returns/instances/', data),
@@ -4598,10 +4510,12 @@ export const api = {
 
   complaints: {
     list: (params?: { category?: string; status?: string }) =>
-      apiCall<any[]>('GET', '/management/complaints/', undefined, { params }).then(unwrapResults),
+      listRows('/management/complaints/', params),
 
-    create: (data: { category: string; description: string; complainant_name?: string; complainant_phone?: string }) =>
-      apiCall<any>('POST', '/management/complaints/', data),
+    create: (data: { category: string; channel: string; membership: string | null; description: string }) =>
+      apiCall('POST', '/management/complaints/', complaintInput.parse(data), {
+        responseSchema: complaintInput.extend({ id: z.string().uuid(), membership: z.literal(data.membership) }).passthrough(),
+      }),
 
     get: (id: string) =>
       apiCall<any>('GET', `/management/complaints/${uuid(id)}/`),
@@ -4623,7 +4537,7 @@ export const api = {
 
   agency: {
     getAgents: () =>
-      apiCall<any[]>('GET', '/management/agency/agents/').then(unwrapResults),
+      listRows('/management/agency/agents/'),
 
     createAgent: (data: {
       bank_name: string
@@ -4645,7 +4559,7 @@ export const api = {
     },
 
     getTransactions: () =>
-      apiCall<any[]>('GET', '/management/agency/transactions/').then(unwrapResults),
+      listRows('/management/agency/transactions/'),
 
     createTransaction: (data: { period_start: string; period_end: string; transaction_type: string; volume_amount: number; count: number }) =>
       apiCall<any>('POST', '/management/agency/transactions/', data),
@@ -4655,13 +4569,15 @@ export const api = {
 
   aml: {
     getAlerts: (params?: { severity?: string; status?: string }) =>
-      apiCall<any[]>('GET', '/aml/alerts/', undefined, { params }).then(unwrapResults),
+      listRows('/aml/alerts/', params),
 
-    dismissAlert: (id: string) =>
-      apiCall<any>('POST', `/aml/alerts/${uuid(id)}/dismiss/`),
+    dismissAlert: (id: string, reason: string) =>
+      apiCall<any>('POST', `/aml/alerts/${uuid(id)}/dismiss/`, { reason: z.string().trim().min(1).parse(reason) }, {
+        responseSchema: z.object({ id: z.literal(id), status: z.literal('DISMISSED_FALSE_POSITIVE') }).passthrough(),
+      }),
 
     getCases: (params?: { status?: string; case_type?: string }) =>
-      apiCall<any[]>('GET', '/aml/cases/', undefined, { params }).then(unwrapResults),
+      listRows('/aml/cases/', params),
 
     getCase: (id: string) =>
       apiCall<any>('GET', `/aml/cases/${uuid(id)}/`),
@@ -4688,7 +4604,7 @@ export const api = {
       apiCall<any>('POST', `/aml/cases/${uuid(caseId)}/str-filing/file/`, { filing_reference: filingReference }),
 
     getCtrReports: () =>
-      apiCall<any[]>('GET', '/aml/ctr-reports/').then(unwrapResults),
+      listRows('/aml/ctr-reports/'),
 
     fileCtr: (id: string, filingReference: string) =>
       apiCall<any>('POST', `/aml/ctr-reports/${uuid(id)}/file/`, { filing_reference: filingReference }),
@@ -4710,13 +4626,17 @@ export const api = {
     },
 
     getSanctionsResults: () =>
-      apiCall<any[]>('GET', '/aml/sanctions-results/').then(unwrapResults),
+      listRows('/aml/sanctions-results/'),
 
-    clearSanctionsResult: (id: string) =>
-      apiCall<any>('POST', `/aml/sanctions-results/${uuid(id)}/clear/`),
+    clearSanctionsResult: (id: string, reason: string) =>
+      apiCall<any>('POST', `/aml/sanctions-results/${uuid(id)}/clear/`, { reason: z.string().trim().min(1).parse(reason) }, {
+        responseSchema: z.object({ id: z.literal(id), status: z.literal('CLEARED') }).passthrough(),
+      }),
 
     confirmSanctionsResult: (id: string) =>
-      apiCall<any>('POST', `/aml/sanctions-results/${uuid(id)}/confirm/`),
+      apiCall<any>('POST', `/aml/sanctions-results/${uuid(id)}/confirm/`, undefined, {
+        responseSchema: z.object({ id: z.literal(id), status: z.literal('CONFIRMED_MATCH') }).passthrough(),
+      }),
 
     getMetrics: (windowDays = 30) =>
       apiCall<any>('GET', '/aml/metrics/', undefined, { params: { window_days: windowDays } }),
@@ -4726,9 +4646,9 @@ export const api = {
 
   governance: {
     getMeetings: () =>
-      apiCall<any[]>('GET', '/governance/meetings/').then(unwrapResults),
+      listRows('/governance/meetings/'),
 
-    createMeeting: (data: { meeting_type: 'AGM' | 'SGM' | 'ADM'; title: string; scheduled_at: string; venue?: string }) =>
+    createMeeting: (data: { meeting_type: 'AGM' | 'SGM' | 'ADM'; title: string; scheduled_at: string; venue_or_mode?: string; financial_year?: string; is_delegate_only?: boolean }) =>
       apiCall<any>('POST', '/governance/meetings/', data),
 
     getMeeting: (id: string) =>
@@ -4750,16 +4670,16 @@ export const api = {
       apiCall<any>('GET', `/governance/meetings/${uuid(meetingId)}/quorum/`),
 
     getAgendaItems: (meetingId: string) =>
-      apiCall<any[]>('GET', `/governance/meetings/${uuid(meetingId)}/agenda-items/`).then(unwrapResults),
+      listRows(`/governance/meetings/${uuid(meetingId)}/agenda-items/`),
 
-    addAgendaItem: (meetingId: string, data: { title: string; order?: number; description?: string }) =>
-      apiCall<any>('POST', `/governance/meetings/${uuid(meetingId)}/agenda-items/`, data),
+    addAgendaItem: (meetingId: string, data: { title: string; order: number; description?: string }) =>
+      apiCall<any>('POST', `/governance/meetings/${uuid(meetingId)}/agenda-items/`, { ...data, meeting: meetingId }),
 
     getMotions: (meetingId: string) =>
-      apiCall<any[]>('GET', `/governance/meetings/${uuid(meetingId)}/motions/`).then(unwrapResults),
+      listRows(`/governance/meetings/${uuid(meetingId)}/motions/`),
 
-    createMotion: (meetingId: string, data: { motion_type: string; title: string; description?: string }) =>
-      apiCall<any>('POST', `/governance/meetings/${uuid(meetingId)}/motions/`, data),
+    createMotion: (meetingId: string, data: { motion_type: string; title: string; description?: string; agenda_item?: string; dividend_declaration?: string; resolved_rate?: string }) =>
+      apiCall<any>('POST', `/governance/meetings/${uuid(meetingId)}/motions/`, { ...data, meeting: meetingId }),
 
     recordMotionVote: (motionId: string, data: { votes_for: number; votes_against: number; votes_abstain: number; passed: boolean }) =>
       apiCall<any>('POST', `/governance/motions/${uuid(motionId)}/record-vote/`, data),
@@ -4771,64 +4691,92 @@ export const api = {
       apiCall<any>('GET', `/governance/meetings/${uuid(meetingId)}/minutes/`),
 
     updateMinutes: (meetingId: string, content: string) =>
-      apiCall<any>('PUT', `/governance/meetings/${uuid(meetingId)}/minutes/`, { content }),
+      apiCall<any>('POST', `/governance/meetings/${uuid(meetingId)}/minutes/`, { content: z.string().trim().min(1).parse(content) }),
 
     finalizeMinutes: (meetingId: string) =>
       apiCall<any>('POST', `/governance/meetings/${uuid(meetingId)}/minutes/finalize/`),
 
     getZones: () =>
-      apiCall<any[]>('GET', '/governance/zones/').then(unwrapResults),
+      listRows('/governance/zones/'),
 
-    createZone: (data: { name: string; description?: string }) =>
+    createZone: (data: { name: string }) =>
       apiCall<any>('POST', '/governance/zones/', data),
 
     assignMemberToZone: (zoneId: string, data: { membership_id: string }) =>
       apiCall<any>('POST', `/governance/zones/${uuid(zoneId)}/assign/`, data),
 
     getZoneDelegates: (zoneId: string) =>
-      apiCall<any[]>('GET', `/governance/zones/${uuid(zoneId)}/delegates/`).then(unwrapResults),
+      listRows(`/governance/zones/${uuid(zoneId)}/delegates/`),
 
     getDelegateRecord: (delegateId: string) =>
       apiCall<any>('GET', `/governance/delegates/${uuid(delegateId)}/record/`),
 
-    getRecallMotions: (delegateId: string) =>
-      apiCall<any[]>('GET', `/governance/delegates/${uuid(delegateId)}/recall-motions/`).then(unwrapResults),
-
-    createRecallMotion: (delegateId: string, data: { reason: string }) =>
-      apiCall<any>('POST', `/governance/delegates/${uuid(delegateId)}/recall-motions/`, data),
+    createRecallMotion: (delegateId: string) =>
+      apiCall<any>('POST', `/governance/delegates/${uuid(delegateId)}/recall-motions/`, {}),
 
     signRecallMotion: (recallId: string) =>
       apiCall<any>('POST', `/governance/recall-motions/${uuid(recallId)}/sign/`),
 
     getElections: () =>
-      apiCall<any[]>('GET', '/governance/elections/').then(unwrapResults),
+      listRows('/governance/elections/'),
 
-    createElection: (data: { election_type: 'BOARD' | 'SUPERVISORY_COMMITTEE' | 'DELEGATE' | 'RECALL_VOTE'; title: string; zone?: string }) =>
-      apiCall<any>('POST', '/governance/elections/', data),
+    createElection: async (input: {
+      election_type: 'BOARD' | 'SUPERVISORY_COMMITTEE' | 'DELEGATE'
+      meeting?: string; zone?: string; seats_available: number
+      nomination_opens_at?: string; nomination_closes_at?: string
+      voting_opens_at?: string; voting_closes_at?: string
+    }) => {
+      const date = z.string().datetime().optional()
+      const data = z.object({
+        election_type: z.enum(['BOARD','SUPERVISORY_COMMITTEE','DELEGATE']),
+        meeting: z.string().uuid().optional(), zone: z.string().uuid().optional(),
+        seats_available: z.number().int().min(1).max(32767),
+        nomination_opens_at: date, nomination_closes_at: date, voting_opens_at: date, voting_closes_at: date,
+      }).parse(input)
+      if ((data.election_type === 'DELEGATE') !== !!data.zone) throw new Error('Select a zone only for delegate elections.')
+      const dates = [data.nomination_opens_at, data.nomination_closes_at, data.voting_opens_at, data.voting_closes_at]
+        .filter((d): d is string => !!d).map(d => Date.parse(d))
+      if (dates.some((d,i) => i > 0 && d <= dates[i-1])) throw new Error('Check the order of nomination and voting dates.')
+      return validated(z.object({id:z.string().uuid(),status:z.literal('DRAFT')}).passthrough(),
+        await apiCall('POST', '/governance/elections/', data))
+    },
 
     getElection: (id: string) =>
       apiCall<any>('GET', `/governance/elections/${uuid(id)}/`),
 
-    nominateCandidate: (electionId: string, data: { membership_id: string; bio?: string }) =>
-      apiCall<any>('POST', `/governance/elections/${uuid(electionId)}/nominate/`, data),
+    nominateCandidate: (electionId: string) =>
+      apiCall<any>('POST', `/governance/elections/${uuid(electionId)}/nominate/`, {}),
 
     getVettingChecklistItems: () =>
-      apiCall<any[]>('GET', '/governance/vetting-checklist-items/').then(unwrapResults),
+      listRows('/governance/vetting-checklist-items/'),
 
-    createVettingChecklistItem: (data: { label: string; required: boolean }) =>
+    createVettingChecklistItem: (data: { label: string; is_required: boolean; applies_to_election_type: string }) =>
       apiCall<any>('POST', '/governance/vetting-checklist-items/', data),
 
-    submitVettingResponse: (candidateId: string, responses: Array<{ item_id: string; passed: boolean; notes?: string }>) =>
-      apiCall<any>('POST', `/governance/candidates/${uuid(candidateId)}/vetting-responses/`, { responses }),
+    submitVettingResponse: async (candidateId: string, data: { checklist_item_id: number; passed: boolean; notes?: string }) => {
+      const body = z.object({ checklist_item_id: z.number().int().positive(), passed: z.boolean(), notes: z.string().optional() }).parse(data)
+      return validated(z.object({candidate:z.literal(candidateId), checklist_item:z.literal(body.checklist_item_id), passed:z.literal(body.passed)}),
+        await apiCall('POST', `/governance/candidates/${uuid(candidateId)}/vetting-responses/`, body))
+    },
 
     finalizeCandidates: (electionId: string) =>
       apiCall<any>('POST', `/governance/elections/${uuid(electionId)}/finalize-candidates/`),
 
-    openVoting: (electionId: string) =>
-      apiCall<any>('POST', `/governance/elections/${uuid(electionId)}/open-voting/`),
+    openVoting: async (electionId: string, dates: { voting_opens_at?: string; voting_closes_at?: string }) => {
+      const now = Date.now()
+      if (dates.voting_opens_at && !(Date.parse(dates.voting_opens_at) <= now))
+        throw new Error('The scheduled voting window has not started.')
+      if (dates.voting_closes_at && !(Date.parse(dates.voting_closes_at) > now))
+        throw new Error('The voting window has expired.')
+      return apiCall<any>('POST', '/governance/elections/' + uuid(electionId) + '/open-voting/', dates)
+    },
 
-    castVote: (electionId: string, data: { option_codes: string[] }) =>
-      apiCall<any>('POST', `/governance/elections/${uuid(electionId)}/cast-vote/`, data),
+    castVote: async (electionId: string, data: { option_codes: string[] }) => {
+      const codes = data.option_codes.map(code => code.trim())
+      if (!codes.length || new Set(codes).size !== codes.length) throw new Error('Choose each option only once.')
+      if (codes.length !== 1 || !['RECALL','RETAIN'].includes(codes[0])) codes.forEach(uuid)
+      return apiCall<any>('POST', `/governance/elections/${uuid(electionId)}/cast-vote/`, { option_codes: codes })
+    },
 
     castClerkVote: (electionId: string, data: { membership_id: string; option_codes: string[] }) =>
       apiCall<any>('POST', `/governance/elections/${uuid(electionId)}/cast-vote/clerk/`, data),
@@ -4853,7 +4801,7 @@ export const api = {
 
   ufaa: {
     getSurrenderCandidates: () =>
-      apiCall<any[]>('GET', '/management/ufaa/surrender-candidates/').then(unwrapResults),
+      listRows('/management/ufaa/surrender-candidates/'),
 
     surrender: (data: { return_instance_id: string }) =>
       apiCall<any>('POST', '/management/ufaa/surrender/', data),
@@ -4872,30 +4820,39 @@ export const api = {
 
   lending: {
     getAssets: (params?: { asset_class?: string }) =>
-      apiCall<any[]>('GET', '/lending/assets/', undefined, { params }).then(unwrapResults),
+      listRows('/lending/assets/', params),
 
-    createAsset: (data: { asset_class: 'VEHICLE' | 'DEVICE' | 'EQUIPMENT' | 'PROPERTY' | 'OTHER'; identifier: string; acquisition_value: number }) =>
-      apiCall<any>('POST', '/lending/assets/', data),
+    createAsset: (data: z.input<typeof assetInput>) =>
+      apiCall('POST', '/lending/assets/', assetInput.parse(data), {
+        responseSchema: z.object({ id: z.string().uuid(), membership: z.literal(data.membership_id) }).passthrough(),
+      }),
 
     getValuations: (assetId: string) =>
-      apiCall<any[]>('GET', `/lending/assets/${uuid(assetId)}/valuations/`).then(unwrapResults),
+      listRows(`/lending/assets/${uuid(assetId)}/valuations/`),
 
-    addValuation: (assetId: string, data: { valuation_amount: number; valuer_name: string; valuation_date: string }) =>
-      apiCall<any>('POST', `/lending/assets/${uuid(assetId)}/valuations/`, data),
+    addValuation: (assetId: string, data: z.input<typeof valuationInput>) =>
+      apiCall('POST', `/lending/assets/${uuid(assetId)}/valuations/`, valuationInput.parse(data), {
+        responseSchema: z.object({ asset: z.literal(assetId), method: z.literal(data.method),
+          valued_on: z.literal(data.valued_on), value: decimal }).passthrough(),
+      }),
 
     getDocuments: (assetId: string) =>
-      apiCall<any[]>('GET', `/lending/assets/${uuid(assetId)}/documents/`).then(unwrapResults),
+      listRows(`/lending/assets/${uuid(assetId)}/documents/`),
 
-    addDocument: (assetId: string, documentType: string, file: File, expiresOn?: string) => {
+    addDocument: (assetId: string, documentType: string, file: File, expiresOn?: string, issuedOn?: string) => {
+      if (issuedOn && expiresOn && issuedOn > expiresOn) throw new Error('Expiry cannot be before issue.')
       const form = new FormData()
       form.append('document_type', documentType)
       form.append('file', file)
-      if (expiresOn) form.append('expires_on', expiresOn)
-      return apiCall<any>('POST', `/lending/assets/${uuid(assetId)}/documents/`, form)
+      if (issuedOn) form.append('issued_on', z.string().date().parse(issuedOn))
+      if (expiresOn) form.append('expires_on', z.string().date().parse(expiresOn))
+      return apiCall('POST', `/lending/assets/${uuid(assetId)}/documents/`, form, {
+        responseSchema: z.object({id:z.string().uuid(), asset:z.literal(assetId),document_type:z.literal(documentType)}),
+      })
     },
 
     getCollateral: (loanId: string) =>
-      apiCall<any[]>('GET', `/lending/loans/${uuid(loanId)}/collateral/`).then(unwrapResults),
+      listRows(`/lending/loans/${uuid(loanId)}/collateral/`),
 
     pledgeCollateral: (loanId: string, data: { asset_id: string; pledged_value: number }) =>
       apiCall<any>('POST', `/lending/loans/${uuid(loanId)}/collateral/`, data),
@@ -4907,7 +4864,7 @@ export const api = {
       apiCall<any>('POST', `/lending/collateral/${uuid(collateralId)}/release/`, data),
 
     getTranches: (loanId: string) =>
-      apiCall<any[]>('GET', `/lending/loans/${uuid(loanId)}/tranches/`).then(unwrapResults),
+      listRows(`/lending/loans/${uuid(loanId)}/tranches/`),
 
     setTranchePlan: (
       loanId: string,
@@ -4926,47 +4883,91 @@ export const api = {
     retryTranchePayout: (trancheId: string) =>
       apiCall<any>('POST', `/lending/tranches/${uuid(trancheId)}/retry-payout/`),
 
-    getIncomeVerifications: () =>
-      apiCall<any[]>('GET', '/lending/income-verifications/').then(unwrapResults),
+    getIncomeVerifications: async () => validated(z.array(verificationSchema),await listRows('/lending/income-verifications/')),
 
-    submitIncomeVerification: (data: { months_data: Array<{ month: string; net_income: number }> }) =>
-      apiCall<any>('POST', '/lending/me/income-verifications/', data),
-
-    addIncomeVerificationEvidence: (id: string, file: File) => {
-      const form = new FormData()
-      form.append('file', file)
-      return apiCall<any>('POST', `/lending/me/income-verifications/${uuid(id)}/evidence/`, form)
+    getMyIncomeVerifications: async (saccoId: string, membershipId: string) => {
+      const schema = verificationSchema.extend({ membership: z.literal(uuid(membershipId)) })
+      return validated(z.array(schema), await apiCall('GET', '/lending/me/income-verifications/', undefined, { saccoId: uuid(saccoId) }))
     },
 
-    approveIncomeVerification: (id: string, data?: { monthly_adjustments?: Record<string, number>; notes?: string }) =>
-      apiCall<any>('POST', `/lending/income-verifications/${uuid(id)}/approve/`, data),
+    submitIncomeVerification: async (saccoId: string, membershipId: string, data: {
+      months: Array<{month:string;net_income:string}>
+      declared_monthly_obligations: string
+    }) => {
+      const body = z.object({ months: incomeMonths, declared_monthly_obligations: incomeAmount }).parse(data)
+      const schema = verificationSchema.extend({ membership: z.literal(uuid(membershipId)), status: z.literal('PENDING') })
+      return validated(schema, await apiCall('POST', '/lending/me/income-verifications/', body, { saccoId: uuid(saccoId) }))
+    },
 
-    rejectIncomeVerification: (id: string, reason: string) =>
-      apiCall<any>('POST', `/lending/income-verifications/${uuid(id)}/reject/`, { reason }),
+    addIncomeVerificationEvidence: async (saccoId: string, id: string, data: {
+      kind: z.infer<typeof evidenceKind>
+      period_start: string
+      period_end: string
+      file: KycUploadFile
+    }) => {
+      const kind = evidenceKind.parse(data.kind)
+      const start = z.string().date().parse(data.period_start)
+      const end = z.string().date().parse(data.period_end)
+      if (end < start) throw new Error('The evidence end date precedes its start date.')
+      const form = new FormData()
+      form.append('kind', kind)
+      form.append('period_start', start)
+      form.append('period_end', end)
+      appendUpload(form, 'file', data.file)
+      return validated(verificationSchema.shape.evidence.element.extend({
+        kind: z.literal(kind), period_start: z.literal(start), period_end: z.literal(end),
+      }), await apiCall('POST', `/lending/me/income-verifications/${uuid(id)}/evidence/`, form, { saccoId: uuid(saccoId) }))
+    },
+
+    approveIncomeVerification: async (id: string, data?: {
+      months?: Array<{month:string;net_income:string}>; verified_obligations?:string; notes?:string
+    }) => {
+      const body=z.object({months:incomeMonths.optional(),verified_obligations:incomeAmount.optional(),notes:z.string().trim().optional()}).parse(data ?? {})
+      return validated(z.object({id:z.literal(id),status:z.literal('APPROVED')}),
+        await apiCall('POST', `/lending/income-verifications/${uuid(id)}/approve/`, body))
+    },
+
+    rejectIncomeVerification: async (id: string, reason: string) => {
+      const notes=z.string().trim().min(1).parse(reason)
+      return validated(z.object({id:z.literal(id),status:z.literal('REJECTED'),review_notes:z.literal(notes)}),
+        await apiCall('POST', `/lending/income-verifications/${uuid(id)}/reject/`, { notes }))
+    },
 
     getMemberAffordability: (membershipId: string) =>
       apiCall<any>('GET', `/lending/members/${uuid(membershipId)}/affordability/`),
 
     getDataTapes: () =>
-      apiCall<any[]>('GET', '/lending/data-tapes/').then(unwrapResults),
+      listRows('/lending/data-tapes/'),
 
-    getDataTapeCompleteness: (code: string) =>
-      apiCall<any>('GET', `/lending/data-tapes/${code}/completeness/`),
+    getDataTapeCompleteness: async (code: string) => {
+      const count = z.number().int().nonnegative()
+      return validated(z.object({
+        template:z.literal(code),template_status:z.string(),template_version:z.string(),
+        rows:count,complete_rows:count,percent_complete:decimal.nullable(),
+        columns:z.array(z.object({header:z.string(),required:z.boolean(),filled:count,missing:count})),
+        incomplete_rows:z.array(z.object({loan_id:z.string(),missing_required:z.array(z.string())})),
+      }).refine(r=>r.complete_rows<=r.rows && r.columns.every(c=>c.filled+c.missing===r.rows)),
+      await apiCall('GET', `/lending/data-tapes/${encodeURIComponent(code)}/completeness/`))
+    },
 
     exportDataTape: async (code: string, fileFormat: 'csv' | 'xlsx' = 'csv') => {
-      const response = await axiosInstance.get(`/lending/data-tapes/${code}/export/`, {
-        params: { file_format: fileFormat },
-        responseType: 'blob',
+      const scope=getSaccoId()
+      if(!scope) throw new Error('Select a SACCO first.')
+      const response = await axiosInstance.get(`/lending/data-tapes/${encodeURIComponent(code)}/export/`, {
+        params: { file_format: fileFormat }, responseType: 'blob',
       })
+      const expected=fileFormat==='csv'?'text/csv':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      if(scope!==getSaccoId() || !(response.data instanceof Blob) || !response.data.size ||
+        !(response.data.type || String(response.headers['content-type'])).startsWith(expected)) throw new Error('Invalid data tape download.')
       return response.data
     },
   },
 
   agriculture: {
-    getBuyers: () => apiCall<any[]>('GET', '/agriculture/buyers/').then(unwrapResults),
+    getBuyers: () => listRows('/agriculture/buyers/'),
     createBuyer: (data: { name: string; buyer_type: 'COOPERATIVE' | 'PROCESSOR'; contact_name?: string; contact_phone?: string }) =>
       apiCall<any>('POST', '/agriculture/buyers/', data),
-    getProduceTypes: () => apiCall<any[]>('GET', '/agriculture/produce-types/').then(unwrapResults),
+    getProduceTypes: () => listRows('/agriculture/produce-types/'),
     createProduceType: (data: { name: string; unit: string; is_active?: boolean }) =>
       apiCall<any>('POST', '/agriculture/produce-types/', data),
 
@@ -4991,18 +4992,18 @@ export const api = {
     ) => apiCall<any>('POST', '/agriculture/deliveries/', { buyer: buyerId, rows }),
 
     getDeliveries: (params?: { membership?: string; buyer?: string; period?: string }) =>
-      apiCall<any[]>('GET', '/agriculture/deliveries/', undefined, { params }).then(unwrapResults),
+      listRows('/agriculture/deliveries/', params),
 
     getAdvanceLimit: (membershipId: string) =>
       apiCall<any>('GET', `/agriculture/members/${uuid(membershipId)}/advance-limit/`),
 
-    getAdvances: () => apiCall<any[]>('GET', '/agriculture/advances/').then(unwrapResults),
+    getAdvances: () => listRows('/agriculture/advances/'),
     getAdvance: (id: string) => apiCall<any>('GET', `/agriculture/advances/${uuid(id)}/`),
 
     requestAdvance: (data: { membership: string; amount: number; rail: 'FOSA' | 'BOSA' | 'MPESA' }) =>
       apiCall<any>('POST', '/agriculture/advances/', data),
 
-    getPayoutRuns: () => apiCall<any[]>('GET', '/agriculture/payout-runs/').then(unwrapResults),
+    getPayoutRuns: () => listRows('/agriculture/payout-runs/'),
     createPayoutRun: (data: { buyer: string; period_start: string; period_end: string; destination: 'FOSA' | 'BOSA' | 'MPESA' }) =>
       apiCall<any>('POST', '/agriculture/payout-runs/', data),
 
@@ -5011,16 +5012,18 @@ export const api = {
     getPayoutRunStatement: (runId: string, membershipId: string) =>
       apiCall<any>('GET', `/agriculture/payout-runs/${uuid(runId)}/lines/${uuid(membershipId)}/statement/`),
 
-    getBuyerArrears: () => apiCall<any[]>('GET', '/agriculture/buyer-arrears/').then(unwrapResults),
-    settleBuyerArrears: (buyerId: string) => apiCall<any>('POST', `/agriculture/buyer-arrears/${uuid(buyerId)}/settle/`),
+    getBuyerArrears: () => listRows('/agriculture/buyer-arrears/'),
+    settleBuyerArrears: async (buyerId: string, payoutRun: string, eventId: string) =>
+      validated(z.object({id:z.literal(uuid(eventId)),buyer:z.literal(buyerId),payout_run:z.literal(payoutRun),status:z.literal('SETTLED')}),
+        await apiCall('POST', `/agriculture/buyer-arrears/${uuid(buyerId)}/settle/`, {period:uuid(payoutRun)})),
 
     getSeasonalTerms: (loanId: string) => apiCall<any>('GET', `/agriculture/loans/${uuid(loanId)}/seasonal-terms/`),
     setSeasonalTerms: (loanId: string, data: { harvest_date: string; grace_period_days: number; interest_handling: 'PAID_AT_BALLOON' | 'CAPITALIZED' }) =>
       apiCall<any>('POST', `/agriculture/loans/${uuid(loanId)}/seasonal-terms/`, data),
 
-    getSeasonalWatchlist: () => apiCall<any[]>('GET', '/agriculture/seasonal-loans/watchlist/').then(unwrapResults),
+    getSeasonalWatchlist: () => listRows('/agriculture/seasonal-loans/watchlist/'),
 
-    getAgroDealers: () => apiCall<any[]>('GET', '/agriculture/agro-dealers/').then(unwrapResults),
+    getAgroDealers: () => listRows('/agriculture/agro-dealers/'),
     createAgroDealer: (data: {
       name: string
       default_rail: 'BANK' | 'B2C'
@@ -5028,12 +5031,15 @@ export const api = {
       bank_account_number?: string
       phone_number?: string
     }) => apiCall<any>('POST', '/agriculture/agro-dealers/', data),
-    disburseToAgroDealer: (loanId: string, data: { agro_dealer: string; rail: 'BANK' | 'B2C' }) =>
-      apiCall<any>('POST', `/agriculture/loans/${uuid(loanId)}/disburse-to-agro-dealer/`, data),
+    disburseToAgroDealer: async (loanId: string, data: { agro_dealer: string; rail: 'BANK' | 'B2C'; reference?: string }) => {
+      if (data.rail === 'BANK' && !data.reference?.trim()) throw new Error('Enter the bank transfer reference.')
+      return validated(z.object({loan:z.literal(loanId),agro_dealer:z.literal(uuid(data.agro_dealer)),rail:z.literal(data.rail)}),
+        await apiCall('POST', `/agriculture/loans/${uuid(loanId)}/disburse-to-agro-dealer/`, data))
+    },
   },
 
   transport: {
-    getVehicles: () => apiCall<any[]>('GET', '/transport/vehicles/').then(unwrapResults),
+    getVehicles: () => listRows('/transport/vehicles/'),
     registerVehicle: (data: { membership: string; plate: string; vehicle_type?: 'PSV' | 'BODA' | 'OTHER'; make?: string; model?: string; acquisition_value: number }) =>
       apiCall<any>('POST', '/transport/vehicles/', data),
 
@@ -5051,10 +5057,17 @@ export const api = {
     reinstateVehicle: (id: string) => apiCall<any>('POST', `/transport/vehicles/${uuid(id)}/reinstate/`),
 
     getComplianceCalendar: () => apiCall<any>('GET', '/transport/compliance-calendar/'),
-    getOperatorLicences: () => apiCall<any[]>('GET', '/transport/operator-licence/').then(unwrapResults),
-    createOperatorLicence: (data: any) => apiCall<any>('POST', '/transport/operator-licence/', data),
+    getOperatorLicence: async () => {
+      try {
+        return await apiCall<{licence_number:string;issued_on:string|null;expires_on:string|null}>('GET','/transport/operator-licence/')
+      } catch (error) {
+        if ((error as {status?:number}).status === 404) return null
+        throw error
+      }
+    },
+    createOperatorLicence: (data: {licence_number:string;issued_on?:string;expires_on?:string}) => apiCall<any>('POST', '/transport/operator-licence/', data),
 
-    getCrew: () => apiCall<any[]>('GET', '/transport/crew/').then(unwrapResults),
+    getCrew: () => listRows('/transport/crew/'),
     registerCrew: (data: {
       full_name: string
       id_number: string
@@ -5065,21 +5078,22 @@ export const api = {
       driving_licence_expiry?: string
       psv_badge_expiry?: string
     }) => apiCall<any>('POST', '/transport/crew/', data),
-    addCrewDocument: (crewId: string, documentType: string, file: File) => {
+    addCrewDocument: (crewId: string, documentType: string, file: File, expiresOn?: string) => {
       const form = new FormData()
       form.append('document_type', documentType)
       form.append('file', file)
+      if (expiresOn) form.append('expires_on', expiresOn)
       return apiCall<any>('POST', `/transport/crew/${uuid(crewId)}/documents/`, form)
     },
 
-    getVehicleAssignments: (vehicleId: string) => apiCall<any[]>('GET', `/transport/vehicles/${uuid(vehicleId)}/assignments/`).then(unwrapResults),
+    getVehicleAssignments: (vehicleId: string) => listRows(`/transport/vehicles/${uuid(vehicleId)}/assignments/`),
     assignCrew: (vehicleId: string, data: { crew_member: string; role: 'DRIVER' | 'CONDUCTOR'; assigned_from?: string }) =>
       apiCall<any>('POST', `/transport/vehicles/${uuid(vehicleId)}/assignments/`, data),
 
-    getRoutes: () => apiCall<any[]>('GET', '/transport/routes/').then(unwrapResults),
-    createRoute: (data: any) => apiCall<any>('POST', '/transport/routes/', data),
-    getTermini: () => apiCall<any[]>('GET', '/transport/termini/').then(unwrapResults),
-    createTerminus: (data: any) => apiCall<any>('POST', '/transport/termini/', data),
+    getRoutes: () => listRows('/transport/routes/'),
+    createRoute: (data: {name:string;description?:string}) => apiCall<any>('POST', '/transport/routes/', data),
+    getTermini: () => listRows('/transport/termini/'),
+    createTerminus: (data: {route:number;name:string}) => apiCall<any>('POST', '/transport/termini/', data),
 
     setLevyProduct: (data: { savings_type: string }) => apiCall<any>('POST', '/transport/levy-products/', data),
     openLevyAccount: (vehicleId: string) =>
@@ -5091,12 +5105,12 @@ export const api = {
     getShortCycleSchedulePreview: (loanId: string) =>
       apiCall<any>('GET', `/transport/loans/${uuid(loanId)}/schedule-preview/`),
 
-    getBodaRiders: () => apiCall<any[]>('GET', '/transport/boda-riders/').then(unwrapResults),
-    registerBodaRider: (data: any) => apiCall<any>('POST', '/transport/boda-riders/', data),
+    getBodaRiders: () => listRows('/transport/boda-riders/'),
+    registerBodaRider: (data: FormData) => apiCall<any>('POST', '/transport/boda-riders/', data),
   },
 
   education: {
-    getInstitutions: () => apiCall<any[]>('GET', '/education/institutions/').then(unwrapResults),
+    getInstitutions: () => listRows('/education/institutions/'),
     registerInstitution: (data: {
       name: string
       code: string
@@ -5107,7 +5121,7 @@ export const api = {
     }) => apiCall<any>('POST', '/education/institutions/', data),
 
     getAcademicTerms: (institutionId?: string) =>
-      apiCall<any[]>('GET', '/education/academic-terms/', undefined, { params: institutionId ? { institution: institutionId } : undefined }).then(unwrapResults),
+      listRows('/education/academic-terms/', institutionId ? { institution: institutionId } : undefined),
     createAcademicTerm: (data: { institution?: string; year: number; term_number: number; opens: string; closes: string }) =>
       apiCall<any>('POST', '/education/academic-terms/', data),
 
@@ -5125,23 +5139,34 @@ export const api = {
       apiCall<any>('POST', '/education/bursary-fund/contribute/', data),
 
     getBursaryApplications: (membershipId?: string) =>
-      apiCall<any[]>('GET', '/education/bursary-applications/', undefined, { params: membershipId ? { membership: membershipId } : undefined }).then(unwrapResults),
+      listRows('/education/bursary-applications/', membershipId ? { membership: membershipId } : undefined),
     submitBursaryApplication: (data: {
       membership: string
       dependant_name: string
       dependant_relationship: string
       dependant_institution_name?: string
-      household_income_monthly: number
+      household_income_monthly: number | string
       dependents_in_school: number
-      requested_amount: number
-    }) => apiCall<any>('POST', '/education/bursary-applications/', data),
+      requested_amount: number | string
+    }) => {
+      const body = z.object({
+        membership:z.string().uuid(),dependant_name:z.string().trim().min(1).max(200),
+        dependant_relationship:z.string().trim().min(1).max(100),dependant_institution_name:z.string().trim().max(200).optional(),
+        household_income_monthly:z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/),
+        dependents_in_school:z.number().int().min(0).max(32767),
+        requested_amount:z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/).refine(value=>Number(value)>0),
+      }).parse({...data,household_income_monthly:String(data.household_income_monthly),requested_amount:String(data.requested_amount)})
+      return apiCall('POST','/education/bursary-applications/',body,{responseSchema:z.object({
+        id:z.string().uuid(),membership:z.literal(body.membership),status:z.literal('SUBMITTED'),
+      })})
+    },
     reviewBursaryApplication: (id: string, data: { notes?: string; award_amount?: number }) =>
       apiCall<any>('POST', `/education/bursary-applications/${uuid(id)}/review/`, data),
     awardBursaryApplication: (id: string, data?: { award_amount?: number; override_reason?: string }) =>
       apiCall<any>('POST', `/education/bursary-applications/${uuid(id)}/award/`, data),
 
-    getDeviceAssets: () => apiCall<any[]>('GET', '/education/device-assets/').then(unwrapResults),
-    getParentsAssociationGroups: () => apiCall<any[]>('GET', '/education/parents-association/groups/').then(unwrapResults),
+    getDeviceAssets: () => listRows('/education/device-assets/'),
+    getParentsAssociationGroups: () => listRows('/education/parents-association/groups/'),
     createParentsAssociationGroup: (data: { name: string; owner_membership: string; savings_type: string }) =>
       apiCall<any>('POST', '/education/parents-association/groups/', data),
     addParentsAssociationMember: (groupId: string, data: { membership: string }) =>
@@ -5151,7 +5176,7 @@ export const api = {
   // ─── P29 HEALTHCARE SECTOR PACK ─────────────────────────────────────────────
 
   healthcare: {
-    getFacilities: () => apiCall<any[]>('GET', '/healthcare/facilities/'),
+    getFacilities: () => listRows('/healthcare/facilities/'),
     // HealthFacilityListCreateView.post reads name/code straight off
     // request.data to create the underlying checkoff.Employer (same shape
     // as education.registerInstitution) — facility_type is the one field
@@ -5160,9 +5185,9 @@ export const api = {
       apiCall<any>('POST', '/healthcare/facilities/', data),
 
     getFastTrackDisbursements: (params?: { met_sla?: boolean }) =>
-      apiCall<any[]>('GET', '/healthcare/fast-track-disbursements/', undefined, { params }),
+      listRows('/healthcare/fast-track-disbursements/', params),
 
-    getTrainingProviders: () => apiCall<any[]>('GET', '/healthcare/training-providers/'),
+    getTrainingProviders: () => listRows('/healthcare/training-providers/'),
     registerTrainingProvider: (data: { name: string; bank_name?: string; bank_account_number?: string; is_active?: boolean }) =>
       apiCall<any>('POST', '/healthcare/training-providers/', data),
 
@@ -5173,12 +5198,12 @@ export const api = {
     disburseToTrainingProvider: (loanId: string, data?: { reference?: string }) =>
       apiCall<any>('POST', `/healthcare/loans/${uuid(loanId)}/disburse-to-training-provider/`, data),
 
-    getEquipmentAssets: () => apiCall<any[]>('GET', '/healthcare/equipment-assets/'),
+    getEquipmentAssets: () => listRows('/healthcare/equipment-assets/'),
     getLocumIncomeCeiling: (membershipId: string) =>
       apiCall<any>('GET', `/healthcare/locum-income-ceiling/${uuid(membershipId)}/`),
 
     getEmergencyBosaReleases: (params?: { reported?: boolean }) =>
-      apiCall<any[]>('GET', '/healthcare/emergency-bosa-releases/', undefined, { params }),
+      listRows('/healthcare/emergency-bosa-releases/', params),
 
     // evidence (e.g. a hospital admission letter) is a required upload —
     // the backend's FileField has no blank=True, so this must go as
@@ -5193,8 +5218,11 @@ export const api = {
       return apiCall<any>('POST', '/healthcare/emergency-bosa-releases/', form)
     },
 
-    requestApprovalEmergencyBosaRelease: (id: string, verificationCode?: string) =>
-      apiCall<any>('POST', `/healthcare/emergency-bosa-releases/${uuid(id)}/request-approval/`, verificationCode ? { verification_code: verificationCode } : undefined),
+    requestApprovalEmergencyBosaRelease: async (id: string, verificationCode?: string) =>
+      validated(z.union([
+        z.object({status:z.literal('PENDING'),approval_request_id:z.string().uuid()}),
+        z.object({status:z.literal('RELEASED'),release_id:z.literal(id),withdrawal_reference:z.string().nullish()}),
+      ]), await apiCall('POST', `/healthcare/emergency-bosa-releases/${uuid(id)}/request-approval/`, verificationCode ? { verification_code: verificationCode } : undefined)),
 
     reportToBoardEmergencyBosaRelease: (id: string) =>
       apiCall<any>('POST', `/healthcare/emergency-bosa-releases/${uuid(id)}/report-to-board/`),
@@ -5203,7 +5231,7 @@ export const api = {
   // ─── P30 GOVERNMENT SECTOR PACK ─────────────────────────────────────────────
 
   government: {
-    getEmployers: () => apiCall<any[]>('GET', '/government/employers/'),
+    getEmployers: () => listRows('/government/employers/'),
     createEmployer: (data: { name: string; code: string; level: 'NATIONAL' | 'COUNTY' | 'AGENCY' | 'PARASTATAL' | 'OTHER'; payroll_system?: 'IPPD' | 'GPRS' | 'COUNTY' | 'OTHER' }) =>
       apiCall<any>('POST', '/government/employers/', data),
     // GovernmentEmployer's own PK is a plain integer (not a UUID like every
@@ -5218,7 +5246,7 @@ export const api = {
 
     getKycRefreshDue: () => apiCall<Array<{ membership_id: string; member_number: unknown; station: string; effective_date: string }>>('GET', '/government/kyc-refresh-due/'),
 
-    getPensionRecords: (membershipId: string) => apiCall<any[]>('GET', `/government/members/${uuid(membershipId)}/pension-records/`),
+    getPensionRecords: (membershipId: string) => listRows(`/government/members/${uuid(membershipId)}/pension-records/`),
     submitPensionRecord: (membershipId: string, data: { retirement_date: string; document: File }) => {
       const form = new FormData()
       form.append('retirement_date', data.retirement_date)
@@ -5239,7 +5267,7 @@ export const api = {
     getVariableIncomeCeiling: (membershipId: string) => apiCall<any>('GET', `/technology/variable-income-ceiling/${uuid(membershipId)}/`),
 
     getRemoteEmployerVerifications: (membershipId: string) =>
-      apiCall<any[]>('GET', `/technology/members/${uuid(membershipId)}/remote-employer-verifications/`),
+      listRows(`/technology/members/${uuid(membershipId)}/remote-employer-verifications/`),
     createRemoteEmployerVerification: (membershipId: string, data: { employer_name: string; employer_country: string }) =>
       apiCall<any>('POST', `/technology/members/${uuid(membershipId)}/remote-employer-verifications/`, data),
 
@@ -5247,28 +5275,28 @@ export const api = {
       const form = new FormData()
       form.append('kind', kind)
       form.append('file', file)
-      return apiCall<any>('POST', `/technology/remote-employer-verifications/${uuid(verificationId)}/documents/`, form)
+      return apiCall('POST', `/technology/remote-employer-verifications/${uuid(verificationId)}/documents/`, form, { responseSchema:z.object({id:z.string().uuid(),verification:z.literal(verificationId),kind:z.literal(kind)}) })
     },
 
     // 403 REVIEWER_NOT_INDEPENDENT / 400 DOCUMENT_REQUIRED — independent-
     // reviewer four-eyes check enforced in the engine, not /approvals/.
     approveRemoteEmployerVerification: (id: string, notes?: string) =>
-      apiCall<any>('POST', `/technology/remote-employer-verifications/${uuid(id)}/approve/`, { notes }),
+      apiCall('POST', `/technology/remote-employer-verifications/${uuid(id)}/approve/`, { notes: notes?.trim() }, {responseSchema:z.object({id:z.literal(id),status:z.literal('APPROVED')})}),
     rejectRemoteEmployerVerification: (id: string, notes: string) =>
-      apiCall<any>('POST', `/technology/remote-employer-verifications/${uuid(id)}/reject/`, { notes }),
+      apiCall('POST', `/technology/remote-employer-verifications/${uuid(id)}/reject/`, { notes: notes?.trim() }, {responseSchema:z.object({id:z.literal(id),status:z.literal('REJECTED')})}),
 
-    getDeviceAssets: () => apiCall<any[]>('GET', '/technology/device-assets/'),
+    getDeviceAssets: () => listRows('/technology/device-assets/'),
   },
 
   // ─── P32 FINANCE SECTOR PACK ────────────────────────────────────────────────
 
   finance: {
-    getInvestmentProducts: () => apiCall<any[]>('GET', '/finance/investment-products/'),
+    getInvestmentProducts: () => listRows('/finance/investment-products/'),
     createInvestmentProduct: (data: { name: string; lock_in_months: number; preferential_rate: number; early_withdrawal_penalty_percent: number; is_active?: boolean }) =>
       apiCall<any>('POST', '/finance/investment-products/', data),
 
     getInvestmentSubscriptions: (membershipId: string) =>
-      apiCall<any[]>('GET', `/finance/members/${uuid(membershipId)}/investment-subscriptions/`),
+      listRows(`/finance/members/${uuid(membershipId)}/investment-subscriptions/`),
     createInvestmentSubscription: (membershipId: string, data: { investment_product_id: string; principal_amount: number }) =>
       apiCall<any>('POST', `/finance/members/${uuid(membershipId)}/investment-subscriptions/`, { ...data, investment_product_id: uuid(data.investment_product_id) }),
 
@@ -5277,22 +5305,27 @@ export const api = {
     // confirm-withdrawal/ call actually closes it out (not auto-wired to the
     // B2C callback yet).
     withdrawInvestmentSubscription: (id: string) =>
-      apiCall<{ subscription: any; payout: any }>('POST', `/finance/investment-subscriptions/${uuid(id)}/withdraw/`),
+      apiCall('POST', `/finance/investment-subscriptions/${uuid(id)}/withdraw/`, undefined, { responseSchema:z.object({
+        subscription:z.object({id:z.literal(id),status:z.literal('WITHDRAWAL_PENDING')}),payout:z.unknown(),
+      }) }),
     confirmWithdrawInvestmentSubscription: (id: string) =>
-      apiCall<any>('POST', `/finance/investment-subscriptions/${uuid(id)}/confirm-withdrawal/`),
+      apiCall('POST', `/finance/investment-subscriptions/${uuid(id)}/confirm-withdrawal/`, undefined, {responseSchema:z.object({id:z.literal(id),status:z.literal('CLOSED')})}),
 
-    getGroupSubaccounts: () => apiCall<any[]>('GET', '/finance/group-subaccounts/'),
+    getGroupSubaccounts: () => listRows('/finance/group-subaccounts/'),
     createGroupSubaccount: (data: { name: string; signer_membership_ids: string[]; required_signatures: number }) =>
       apiCall<any>('POST', '/finance/group-subaccounts/', data),
     getGroupSubaccount: (id: string) => apiCall<any>('GET', `/finance/group-subaccounts/${uuid(id)}/`),
-    depositGroupSubaccount: (id: string, amount: number) =>
-      apiCall<any>('POST', `/finance/group-subaccounts/${uuid(id)}/deposits/`, { amount }),
+    depositGroupSubaccount: (id: string, amount: string | number) =>
+      apiCall('POST', `/finance/group-subaccounts/${uuid(id)}/deposits/`, { amount:assetAmount.parse(String(amount)) }, {responseSchema:z.object({id:z.literal(id),balance:decimal})}),
     // required_signatures means signatures from signers OTHER than the
     // initiator (the framework's own self-approval block already counts the
     // initiator as signature #1) — fail-closed, ActionType.GROUP_SUBACCOUNT_WITHDRAWAL,
     // decided through the generic /approvals/ endpoints with no platform-staff bypass.
-    withdrawGroupSubaccount: (id: string, amount: number) =>
-      apiCall<any>('POST', `/finance/group-subaccounts/${uuid(id)}/withdrawals/`, { amount }),
+    withdrawGroupSubaccount: (id: string, amount: string | number) =>
+      apiCall<{approval_request_id:string;status:'PENDING'}|{group_subaccount_id:string;amount:number;balance_after:number}>('POST', `/finance/group-subaccounts/${uuid(id)}/withdrawals/`, { amount:assetAmount.parse(String(amount)) }, {responseSchema:z.union([
+        z.object({approval_request_id:z.string().uuid(),status:z.literal('PENDING')}),
+        z.object({group_subaccount_id:z.literal(id),amount:decimal,balance_after:decimal}),
+      ])}),
 
     // sacco_treasury_context is informational only — never blend it into the
     // member's own growth figure. growth_percent and sacco_treasury_context
@@ -5300,7 +5333,7 @@ export const api = {
     getGrowthStatement: (membershipId: string) => apiCall<any>('GET', `/finance/members/${uuid(membershipId)}/growth-statement/`),
 
     getProfessionalVerifications: (membershipId: string) =>
-      apiCall<any[]>('GET', `/finance/members/${uuid(membershipId)}/professional-verifications/`),
+      listRows(`/finance/members/${uuid(membershipId)}/professional-verifications/`),
     createProfessionalVerification: (membershipId: string, data: { employer_name: string; licensed_institution_name?: string }) =>
       apiCall<any>('POST', `/finance/members/${uuid(membershipId)}/professional-verifications/`, data),
     uploadProfessionalVerificationDocument: (id: string, file: File) => {
@@ -5318,15 +5351,15 @@ export const api = {
   // ─── P33 RETAIL SECTOR PACK ─────────────────────────────────────────────────
 
   retail: {
-    getAgents: () => apiCall<any[]>('GET', '/retail/agents/'),
+    getAgents: () => listRows('/retail/agents/'),
     createAgent: (data: { user: string; is_active?: boolean }) => apiCall<any>('POST', '/retail/agents/', data),
 
     getCollections: (agentId: string, businessDate?: string) =>
-      apiCall<any[]>('GET', `/retail/agents/${uuid(agentId)}/collections/`, undefined, { params: businessDate ? { business_date: businessDate } : undefined }),
+      listRows(`/retail/agents/${uuid(agentId)}/collections/`, businessDate ? { business_date: businessDate } : undefined),
     recordCollection: (agentId: string, data: { membership: string; amount: number; business_date?: string }) =>
       apiCall<any>('POST', `/retail/agents/${uuid(agentId)}/collections/`, data),
 
-    getReconciliations: (agentId: string) => apiCall<any[]>('GET', `/retail/agents/${uuid(agentId)}/reconciliations/`),
+    getReconciliations: (agentId: string) => listRows(`/retail/agents/${uuid(agentId)}/reconciliations/`),
     // Always posts a float-clearing journal entry, even on a mismatch — a
     // variance is only ever flagged (status=BREAK), never auto-corrected.
     recordReconciliation: (agentId: string, data: { business_date: string; amount_banked: number; bank_reference?: string }) =>
@@ -5340,7 +5373,7 @@ export const api = {
     setMarketStall: (membershipId: string, data: { market_name: string; county?: string; stall_number?: string }) =>
       apiCall<any>('POST', `/retail/members/${uuid(membershipId)}/market-stall/`, data),
 
-    getTableBankingGroups: () => apiCall<any[]>('GET', '/retail/table-banking-groups/'),
+    getTableBankingGroups: () => listRows('/retail/table-banking-groups/'),
     createTableBankingGroup: (data: { name: string; member_memberships: string[] }) =>
       apiCall<any>('POST', '/retail/table-banking-groups/', data),
     getTableBankingGroup: (id: string) => apiCall<any>('GET', `/retail/table-banking-groups/${uuid(id)}/`),
@@ -5348,7 +5381,7 @@ export const api = {
     // Schedule tracking only — no pooled fund, no payout posting anywhere in
     // this flow. "Whose turn is next" is a deterministic round-robin derivable
     // client-side from each member's rotation_position.
-    getRotationCycles: (groupId: string) => apiCall<any[]>('GET', `/retail/table-banking-groups/${uuid(groupId)}/rotation/`),
+    getRotationCycles: (groupId: string) => listRows(`/retail/table-banking-groups/${uuid(groupId)}/rotation/`),
     createRotationCycle: (groupId: string, scheduledDate: string) =>
       apiCall<any>('POST', `/retail/table-banking-groups/${uuid(groupId)}/rotation/`, { scheduled_date: scheduledDate }),
     completeRotationCycle: (groupId: string, cycleId: string, notes?: string) =>
@@ -5363,26 +5396,28 @@ export const api = {
     getGroupRecoveryCase: (caseId: string) => apiCall<any>('GET', `/retail/group-recovery-cases/${uuid(caseId)}/`),
 
     getSupplierInvoices: (membershipId?: string) =>
-      apiCall<any[]>('GET', '/retail/supplier-invoices/', undefined, { params: membershipId ? { membership: membershipId } : undefined }),
+      listRows('/retail/supplier-invoices/', membershipId ? { membership: membershipId } : undefined),
     createSupplierInvoice: (data: { membership: string; buyer_name: string; invoice_number: string; invoice_amount: number; due_date: string }) =>
       apiCall<any>('POST', '/retail/supplier-invoices/', data),
     // "Verified" is a manual officer sign-off only — no real supplier/buyer integration.
     verifySupplierInvoice: (id: string) => apiCall<any>('POST', `/retail/supplier-invoices/${uuid(id)}/verify/`),
-    advanceSupplierInvoice: (id: string, data: { advance_amount: number; rail: 'FOSA' | 'BOSA' | 'MPESA' }) =>
-      apiCall<any>('POST', `/retail/supplier-invoices/${uuid(id)}/advance/`, data),
-    repayInvoiceAdvance: (id: string, data: { amount: number; reference?: string }) =>
-      apiCall<any>('POST', `/retail/invoice-advances/${uuid(id)}/repayment/`, data),
+    advanceSupplierInvoice: (id: string, data: { advance_amount: string | number; rail: 'FOSA' | 'BOSA' | 'MPESA' }) =>
+      apiCall<z.output<typeof advanceSchema>>('POST', `/retail/supplier-invoices/${uuid(id)}/advance/`, {...data,advance_amount:retailAmount.parse(String(data.advance_amount))},
+        {responseSchema:advanceSchema.refine(a=>a.invoice===id && a.status==='ACTIVE')}),
+    repayInvoiceAdvance: (id: string, data: { amount: string | number; reference?: string }) =>
+      apiCall<z.output<typeof advanceSchema>>('POST', `/retail/invoice-advances/${uuid(id)}/repayment/`, {...data,amount:retailAmount.parse(String(data.amount))},
+        {responseSchema:advanceSchema.refine(a=>a.id===id && a.status!=='WRITTEN_OFF')}),
   },
 
   // ─── P34 TREASURY & INVESTMENTS REGISTER (cross-sector) ────────────────────
 
   treasury: {
-    getCounterparties: () => apiCall<any[]>('GET', '/treasury/counterparties/'),
+    getCounterparties: () => listRows('/treasury/counterparties/'),
     createCounterparty: (data: { name: string; counterparty_type: 'BANK' | 'GOVERNMENT' | 'SACCO_OR_UNION' | 'COMPANY' | 'OTHER'; is_active?: boolean }) =>
       apiCall<any>('POST', '/treasury/counterparties/', data),
 
     getInvestments: (params?: { asset_class?: string; status?: string }) =>
-      apiCall<any[]>('GET', '/treasury/investments/', undefined, { params }),
+      listRows('/treasury/investments/', params),
     getInvestment: (id: string) => apiCall<any>('GET', `/treasury/investments/${uuid(id)}/`),
     // maturity_date is required for every asset class except SHARES/PROPERTY,
     // which must omit it — enforced both server-side and here.
@@ -5410,7 +5445,7 @@ export const api = {
     updateConfig: (data: { mode?: 'DISCRETIONARY' | 'INSURER_BACKED'; is_lendable?: boolean; lendability_by_law_reference?: string; partner_insurer?: string; mandatory_contribution_amount?: number | null }) =>
       apiCall<any>('POST', '/welfare/config/', data),
 
-    getContributions: () => apiCall<any[]>('GET', '/welfare/contributions/'),
+    getContributions: () => listRows('/welfare/contributions/'),
     // Omit `membership` for a SACCO-level top-up, not tied to one member.
     // C2B and check-off contributions post themselves — this is read + manual-transfer only.
     recordContribution: (data: { membership?: string; amount: number; reference?: string }) =>
@@ -5418,11 +5453,11 @@ export const api = {
 
     // Every response includes a computed `disclaimer` field — always render
     // it next to indicative_amount, never show that figure as a promise.
-    getBenefitSchedule: () => apiCall<any[]>('GET', '/welfare/benefit-schedule/'),
+    getBenefitSchedule: () => listRows('/welfare/benefit-schedule/'),
     createBenefitScheduleItem: (data: { beneficiary_category: 'SELF' | 'SPOUSE' | 'CHILD' | 'PARENT' | 'OTHER'; indicative_amount: number; notes?: string }) =>
       apiCall<any>('POST', '/welfare/benefit-schedule/', data),
 
-    getClaims: (status?: string) => apiCall<any[]>('GET', '/welfare/claims/', undefined, { params: status ? { status } : undefined }),
+    getClaims: (status?: string) => listRows('/welfare/claims/', status ? { status } : undefined),
     getClaim: (id: string) => apiCall<any>('GET', `/welfare/claims/${uuid(id)}/`),
     createClaim: (data: { membership: string; beneficiary_name: string; beneficiary_relationship: 'SELF' | 'SPOUSE' | 'CHILD' | 'PARENT' | 'OTHER'; claim_type: string; requested_amount: number }) =>
       apiCall<any>('POST', '/welfare/claims/', data),
@@ -5455,7 +5490,7 @@ export const api = {
     getSolvencyReport: (params?: { as_of?: string; window_months?: number }) =>
       apiCall<any>('GET', '/welfare/solvency-report/', undefined, { params }),
 
-    getPartnerInsurers: () => apiCall<any[]>('GET', '/welfare/partner-insurers/'),
+    getPartnerInsurers: () => listRows('/welfare/partner-insurers/'),
     createPartnerInsurer: (data: { name: string; ira_license_number: string; contact_phone?: string; contact_email?: string; is_active?: boolean }) =>
       apiCall<any>('POST', '/welfare/partner-insurers/', data),
 
@@ -5486,7 +5521,7 @@ export const api = {
 
     // Member self-service (issue/revoke). `token` is re-derived fresh on every
     // read — null whenever the passport is currently invalid (revoked/expired).
-    getRepaymentPassports: () => apiCall<any[]>('GET', '/creditbureau/repayment-passports/'),
+    getRepaymentPassports: () => listRows('/creditbureau/repayment-passports/'),
     // Requires fresh, active per-recipient consent already on file — build the
     // consent-capture screen first, or this 403s with error_code CONSENT_REQUIRED.
     issueRepaymentPassport: (data: { membership_id: string; recipient_sacco_id: string }) =>
@@ -5500,7 +5535,7 @@ export const api = {
     verifyRepaymentPassport: (data: { token: string; recipient_sacco_id?: string }) =>
       apiCall<{ valid: true; claims: any; model_version: string; issued_at: string; expires_at: string }>('POST', '/creditbureau/repayment-passports/verify/', data),
 
-    getSubmissionBatches: () => apiCall<any[]>('GET', '/creditbureau/submission-batches/'),
+    getSubmissionBatches: () => listRows('/creditbureau/submission-batches/'),
     // template_code defaults to the one seeded sample template (metropol_submission_v1).
     createSubmissionBatch: (data: { period: string; template_code?: string }) =>
       apiCall<any>('POST', '/creditbureau/submission-batches/', data),
@@ -5508,7 +5543,7 @@ export const api = {
     exportSubmissionBatch: (id: string) =>
       axiosInstance.get(`/creditbureau/submission-batches/${uuid(id)}/export/`, { responseType: 'blob' }).then((r) => r.data as Blob),
 
-    getListingDisputes: () => apiCall<any[]>('GET', '/creditbureau/listing-disputes/'),
+    getListingDisputes: () => listRows('/creditbureau/listing-disputes/'),
     // Member self-service — the real create path is listing-disputes/raise/,
     // not bare listing-disputes/ (that's the admin GET-only queue).
     raiseListingDispute: (data: { membership_id: string; loan_id?: string; submission_entry_id?: string; member_statement?: string }) =>
@@ -5533,7 +5568,7 @@ export const api = {
         consent_status: 'active' | 'outdated' | 'withdrawn' | 'never_given'
       }>>('GET', '/payments/standing-orders/eligible-targets/'),
 
-    getOrders: () => apiCall<any[]>('GET', '/payments/standing-orders/'),
+    getOrders: () => listRows('/payments/standing-orders/'),
 
     getOrder: (orderId: string) => apiCall<any>('GET', `/payments/standing-orders/${uuid(orderId)}/`),
 
@@ -5605,7 +5640,7 @@ export const api = {
         'GET', '/saccoadmin/permissions/'
       ),
 
-    getRoles: () => apiCall<any[]>('GET', '/saccoadmin/roles/'),
+    getRoles: () => listRows('/saccoadmin/roles/'),
 
     getRole: (id: string) => apiCall<any>('GET', `/saccoadmin/roles/${uuid(id)}/`),
 
@@ -5620,7 +5655,7 @@ export const api = {
     deleteRole: (id: string, force?: boolean) =>
       apiCall<void>('DELETE', `/saccoadmin/roles/${uuid(id)}/`, undefined, { params: force ? { force: 'true' } : undefined }),
 
-    getAssignments: () => apiCall<any[]>('GET', '/saccoadmin/assignments/'),
+    getAssignments: () => listRows('/saccoadmin/assignments/'),
 
     createAssignment: (data: { target_user_id: string; role_id: string }) =>
       apiCall<any>('POST', '/saccoadmin/assignments/', data),
@@ -5636,7 +5671,7 @@ export const api = {
   // onboarded has no staff of its own yet to run this themselves.
 
   migrationToolkit: {
-    getBatches: () => apiCall<any[]>('GET', '/migration-toolkit/batches/'),
+    getBatches: () => listRows('/migration-toolkit/batches/'),
 
     createBatch: (data: { sacco: string; cutover_date: string }) =>
       apiCall<any>('POST', '/migration-toolkit/batches/', data),
@@ -5654,28 +5689,26 @@ export const api = {
 
     runDryRun: (batchId: string) => apiCall<{ status: string; validation_report: any }>('POST', `/migration-toolkit/batches/${uuid(batchId)}/dry-run/`),
 
-    // Maker-checker gated — can come back as a submit_approval_request 202
-    // payload (no `status` key) instead of applying immediately.
-    //
+    // Queued and executed responses both have a status.
     // Backend gap: migration_toolkit/commit.py::submit_onboarding_commit and
     // rollback.py::submit_onboarding_rollback never read `verification_code`
     // off the request or forward it to submit_approval_request, so a 428
     // here cannot actually be cleared by retrying with a code yet — this
     // param is wired for forward-compatibility the moment that's fixed.
-    commitBatch: (batchId: string, verificationCode?: string) =>
-      apiCall<any>('POST', `/migration-toolkit/batches/${uuid(batchId)}/commit/`, {
+    commitBatch: async (batchId: string, verificationCode?: string) =>
+      migrationResult(batchId, 'COMMITTED', await apiCall('POST', `/migration-toolkit/batches/${uuid(batchId)}/commit/`, {
         ...(verificationCode ? { verification_code: verificationCode } : {}),
-      }),
+      })),
 
-    rollbackBatch: (batchId: string, verificationCode?: string) =>
-      apiCall<any>('POST', `/migration-toolkit/batches/${uuid(batchId)}/rollback/`, {
+    rollbackBatch: async (batchId: string, verificationCode?: string) =>
+      migrationResult(batchId, 'ROLLED_BACK', await apiCall('POST', `/migration-toolkit/batches/${uuid(batchId)}/rollback/`, {
         ...(verificationCode ? { verification_code: verificationCode } : {}),
-      }),
+      })),
 
     // totals keys are member_number (not a UUID) — the one place in this
     // migration-only workflow that's looked up by a human-readable code
     // instead of an id, since that's what the legacy source file already has.
-    reconcile: (batchId: string, data: { product: 'SAVINGS_BALANCES' | 'LOANS' | 'DIVIDEND_HISTORY'; totals: Record<string, number> }) =>
+    reconcile: (batchId: string, data: { product: 'SAVINGS_BALANCES' | 'LOANS' | 'DIVIDEND_HISTORY'; totals: Record<string, string | number> }) =>
       apiCall<{ reconciliation_report: any }>('POST', `/migration-toolkit/batches/${uuid(batchId)}/reconcile/`, data),
 
     downloadTemplate: async (product: string, format: 'xlsx' | 'csv' = 'xlsx') => {
@@ -5691,7 +5724,7 @@ export const api = {
 
   suspense: {
     getItems: (params?: { status?: 'UNMATCHED' | 'CLEARED' | 'REFUNDED'; min_age_days?: number }) =>
-      apiCall<any>('GET', '/services/suspense/', undefined, { params }).then(unwrapResults),
+      listRows('/services/suspense/', params),
 
     // Maker-checker gated (SUSPENSE_CLEARING). payment_alias_id is optional —
     // omitted, it runs the member's normal allocation waterfall instead of
@@ -5712,33 +5745,46 @@ export const api = {
     // declaration can be made but not revoked from here once filed
     // (is_active is a model field with no API path to flip it).
     getDeclarations: () =>
-      apiCall<any>('GET', '/services/insider-declarations/').then(unwrapResults),
+      listRows('/services/insider-declarations/'),
 
-    createDeclaration: (data: { membership: string; category: 'BOARD' | 'STAFF' | 'RELATIVE'; related_membership?: string; notes?: string }) =>
-      apiCall<any>('POST', '/services/insider-declarations/', data),
+    createDeclaration: (data: { membership: string; category: 'BOARD' | 'STAFF' | 'RELATIVE'; related_membership?: string; notes?: string }) => {
+      if (data.category === 'RELATIVE' && !data.related_membership) throw new Error('Select the related member.')
+      return apiCall<any>('POST', '/services/insider-declarations/', data)
+    },
 
-    getPayslipInputs: () => apiCall<any[]>('GET', '/services/payslip-inputs/'),
+    getPayslipInputs: async () => validated(z.array(z.object({
+      id: z.string().uuid(), membership: z.string().uuid(), created_at: z.string(),
+      source: z.enum(['OFFICER_ENTERED', 'MEMBER_SUBMITTED']),
+      gross_pay: decimal, basic_salary: decimal, paye: decimal, nssf: decimal, shif: decimal,
+      housing_levy: decimal, existing_loan_deductions: decimal, fosa_sweeps: decimal, other_deductions: decimal,
+    }).passthrough()), await listRows('/services/payslip-inputs/')),
 
     createPayslipInput: (data: {
       membership: string
-      basic_salary: number
-      gross_pay: number
-      paye?: number
-      nssf?: number
-      shif?: number
-      housing_levy?: number
-      existing_loan_deductions?: number
-      fosa_sweeps?: number
-      other_deductions?: number
-    }) => apiCall<any>('POST', '/services/payslip-inputs/', data),
+      basic_salary: string | number
+      gross_pay: string | number
+      paye?: string | number
+      nssf?: string | number
+      shif?: string | number
+      housing_levy?: string | number
+      existing_loan_deductions?: string | number
+      fosa_sweeps?: string | number
+      other_deductions?: string | number
+    }) => {
+      for (const [key, amount] of Object.entries(data)) {
+        if (key !== 'membership' && amount !== undefined && !/^\d{1,10}(?:\.\d{1,2})?$/.test(String(amount))) {
+          throw new Error('Use non-negative amounts with up to ten whole digits and two decimal places.')
+        }
+      }
+      return apiCall<any>('POST', '/services/payslip-inputs/', data)
+    },
 
     // Read-only report: every loan whose member has an active insider
     // declaration, with its latest appraisal recommendation and
     // insider-approval routing status. Paginated like any other
     // ListAPIView — unwrap .results rather than assuming a bare array.
     getLoanReport: async () => {
-      const response = await apiCall<any>('GET', '/management/reports/insider-loans/')
-      return unwrapResults(response) as Array<{
+      return listRows<{
         loan_id: string
         member_name: string
         member_number: string
@@ -5749,7 +5795,7 @@ export const api = {
         appraisal_recommendation: string | null
         appraisal_reason_codes: string[]
         insider_approval_status: string | null
-      }>
+      }>('/management/reports/insider-loans/')
     },
   },
 
@@ -5766,7 +5812,7 @@ export const api = {
       return apiCall<any>('POST', '/management/statement-import/', form)
     },
 
-    getJobs: () => apiCall<any>('GET', '/management/statement-import/list/').then(unwrapResults),
+    getJobs: () => listRows('/management/statement-import/list/'),
 
     getJob: (jobId: string) => apiCall<any>('GET', `/management/statement-import/${uuid(jobId)}/`),
   },
@@ -5801,16 +5847,22 @@ export const api = {
     // error_code NO_APPROVED_MEMBERSHIP or ASSISTANT_DISABLED
     // (sacco_settings.ai_assistant_enabled), 503 ASSISTANT_UNAVAILABLE on
     // an upstream failure, 429 on the per-user chat rate limit.
-    sendMessage: (message: string, conversationId?: string) =>
-      apiCall<{ conversation_id: string; reply: string; created_at: string }>(
-        'POST', '/assistant/chat/', { message, ...(conversationId ? { conversation_id: conversationId } : {}) }
-      ),
+    sendMessage: async (message: string, conversationId?: string) => {
+      const text = z.string().trim().min(1).max(2000).parse(message)
+      return validated(z.object({
+        conversation_id: conversationId ? z.literal(conversationId) : z.string().uuid(),
+        reply: z.string().min(1), created_at: z.string(),
+      }), await apiCall('POST', '/assistant/chat/', {
+        message: text, ...(conversationId ? { conversation_id: uuid(conversationId) } : {}),
+      }))
+    },
 
-    getConversations: () => apiCall<Array<{ id: string; created_at: string; last_active_at: string }>>('GET', '/assistant/conversations/'),
+    getConversations: async () => validated(z.array(z.object({
+      id: z.string().uuid(), created_at: z.string(), last_active_at: z.string(),
+    })), await listRows('/assistant/conversations/')),
 
-    getMessages: (conversationId: string) =>
-      apiCall<Array<{ id: string; role: 'USER' | 'ASSISTANT'; content: string; created_at: string }>>(
-        'GET', `/assistant/conversations/${uuid(conversationId)}/messages/`
-      ),
+    getMessages: async (conversationId: string) => validated(z.array(z.object({
+      id: z.string().uuid(), role: z.enum(['USER', 'ASSISTANT']), content: z.string(), created_at: z.string(),
+    })), await listRows(`/assistant/conversations/${uuid(conversationId)}/messages/`)),
   },
 }

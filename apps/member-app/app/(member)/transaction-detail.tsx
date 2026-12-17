@@ -21,7 +21,7 @@ export default function TransactionDetailScreen() {
   const money = useMoney()
   const insets = useSafeAreaInsets()
   const { id } = useLocalSearchParams<{ id?: string }>()
-  const { data: txn, isLoading } = useTransaction(id ?? '')
+  const { data: txn, isLoading, isError } = useTransaction(id ?? '')
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
@@ -32,13 +32,15 @@ export default function TransactionDetailScreen() {
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Transaction</Text>
       </View>
 
-      {isLoading || !txn ? (
+      {isError || (!txn && !isLoading) ? (
+        <Text style={{ padding: 24, color: c.danger }}>Transaction details unavailable.</Text>
+      ) : isLoading || !txn ? (
         <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={c.accent} /></View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
           <View style={{ alignItems: 'center', marginBottom: 20 }}>
             <Text style={{ color: txn.direction === 'credit' ? c.success : c.danger, fontSize: 30, fontWeight: '800' }}>
-              {txn.direction === 'credit' ? '+' : '-'}{money(txn.amount)}
+              {txn.direction === 'unknown' ? '' : txn.direction === 'credit' ? '+' : '-'}{money(txn.amount)}
             </Text>
             <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 4 }}>{txn.description}</Text>
             <View style={{ marginTop: 8 }}>
@@ -50,10 +52,10 @@ export default function TransactionDetailScreen() {
             <Row label="Type" value={txn.txn_type.replace(/_/g, ' ')} />
             <Row label="SACCO" value={txn.sacco_name || '—'} />
             <Row label="Method" value={txn.payment_method === 'mpesa' ? 'M-Pesa' : txn.payment_method} />
-            {txn.platform_fee > 0 ? <Row label="Platform fee" value={money(txn.platform_fee)} /> : null}
-            {txn.balance_after > 0 ? <Row label="Balance after" value={money(txn.balance_after)} /> : null}
+            {txn.platform_fee != null ? <Row label="Platform fee" value={money(txn.platform_fee)} /> : null}
+            {txn.balance_after != null ? <Row label="Balance after" value={money(txn.balance_after)} /> : null}
             <Row label="Reference" value={txn.ref || '—'} />
-            {txn.payment_ref ? <Row label="M-Pesa ref" value={txn.payment_ref} /> : null}
+            {txn.payment_ref ? <Row label="External reference" value={txn.payment_ref} /> : null}
             <Row
               label="Date"
               value={new Date(txn.date).toLocaleString('en-KE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}

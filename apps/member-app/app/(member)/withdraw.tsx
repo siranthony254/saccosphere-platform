@@ -4,7 +4,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
-import { api } from '@saccosphere/api-client'
+import { api, withdrawalState, withdrawalStop } from '@saccosphere/api-client'
 import { useMembershipBySacco } from '../../hooks/useMembership'
 import { useFeePreview, useWithdrawSavings, useWithdrawalStatus } from '../../hooks/usePayment'
 import { useCurrentUser } from '../../store/useAuthStore'
@@ -52,24 +52,21 @@ export default function WithdrawScreen() {
     [savings, savingId]
   )
   const [amount, setAmount] = useState('')
-  const [phone, setPhone] = useState(user?.phone_number ?? user?.phone ?? '')
+  const phone = user?.phone_number ?? user?.phone ?? ''
+  const [stop, setStop] = useState<string | null>(null)
 
-  const numericAmount = Number(String(amount).replace(/[^0-9.]/g, '')) || 0
-  const { data: fee } = useFeePreview({ type: 'withdrawal', amount: numericAmount, sacco_id: membership?.sacco_id })
+  const numericAmount = /^\d+(?:\.\d{1,2})?$/.test(amount.trim()) ? Number(amount) : 0
+  const { data: fee, isError: feeError } = useFeePreview({ type: 'withdrawal', amount: numericAmount, sacco_id: membership?.sacco_id })
   const withdraw = useWithdrawSavings()
 
-  // Deciding (on 428) needs a fresh step-up code — same requirement as any
-  // other maker-checker-gated action once the SACCO has dual control on.
-  const [stepUpCode, setStepUpCode] = useState<string | null>(null)
-  const [stepUpError, setStepUpError] = useState<string | null>(null)
   const [otpSent, setOtpSent] = useState(false)
   const [otpCode, setOtpCode] = useState('')
 
   const [result, setResult] = useState<Awaited<ReturnType<typeof api.payments.withdrawSavings>> | null>(null)
   const statusQuery = useWithdrawalStatus(result?.transactionId || null)
 
-  const available = Number(selectedSaving?.amount ?? 0)
-  const youReceive = fee ? Math.round(fee.net_amount) : Math.max(0, numericAmount)
+  const available = selectedSaving?.available_balance ?? null
+  const quoteReady = !!fee && !feeError && fee.gross_amount === numericAmount
 
   const doSubmit = (verificationCode?: string) => {
     if (!membership?.sacco_id || !selectedSaving?.id) return
@@ -78,19 +75,14 @@ export default function WithdrawScreen() {
         sacco_id: membership.sacco_id,
         saving_id: selectedSaving.id,
         amount: numericAmount,
-        phone_number: phone,
         verification_code: verificationCode,
       },
       {
-        onSuccess: (res) => {
-          setStepUpCode(null)
-          setStepUpError(null)
-          setResult(res)
-        },
+        onSuccess: setResult,
         onError: (err: any) => {
-          if (err?.status === 428) {
-            setStepUpError(stepUpCode !== null ? (err?.message || 'Incorrect verification code.') : null)
-            setStepUpCode('')
+          const warning = withdrawalStop(err?.status)
+          if (warning) {
+            setStop(warning)
             return
           }
           const code = err?.code
@@ -111,15 +103,20 @@ export default function WithdrawScreen() {
       Alert.alert('Amount too low', 'Enter an amount of at least KES 10.')
       return
     }
-    if (numericAmount > available) {
-      Alert.alert('Insufficient savings', `You can withdraw up to KES ${available.toLocaleString()} from this account.`)
+    if (numericAmount > (available ?? Number(selectedSaving?.amount ?? 0))) {
+      Alert.alert('Insufficient savings', 'The amount exceeds your account balance.')
       return
     }
     if (!phone || phone.replace(/[^0-9]/g, '').length < 9) {
-      Alert.alert('Phone required', 'Enter the M-Pesa number to receive the funds.')
+      Alert.alert('Registered number unavailable', 'Check your SACCO profile before withdrawing.')
       return
     }
-    doSubmit()
+    if (!quoteReady || stop || withdraw.isPending) return
+    if ((otpSent || otpCode) && !/^\d{6}$/.test(otpCode.trim())) {
+      Alert.alert('Verification', 'Enter your six-digit code.')
+      return
+    }
+    doSubmit(otpCode.trim() || undefined)
   }
 
   const requestStepUpOtp = async () => {
@@ -131,72 +128,21 @@ export default function WithdrawScreen() {
     }
   }
 
-  // ─── Step-up panel (shown instead of the form while a code is needed) ───
-  if (stepUpCode !== null) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
-        <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 12 }}>
-          <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Verify to continue</Text>
-          <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 4 }}>
-            Your SACCO requires a verification code for withdrawals. Enter the code from your authenticator app,
-            or request a one-time code by SMS.
-          </Text>
-        </View>
-        <View style={{ padding: 16, gap: 12 }}>
-          {stepUpError ? <Text style={{ color: c.danger, fontSize: 12 }}>{stepUpError}</Text> : null}
-          <TouchableOpacity onPress={requestStepUpOtp} style={{ padding: 12, borderRadius: 10, borderWidth: 1, borderColor: c.accent, alignItems: 'center' }}>
-            <Text style={{ color: c.accent, fontSize: 13, fontWeight: '700' }}>
-              {otpSent ? 'Code sent — resend' : 'Send code by SMS'}
-            </Text>
-          </TouchableOpacity>
-          <TextInput
-            value={otpCode}
-            onChangeText={setOtpCode}
-            keyboardType="number-pad"
-            placeholder="Enter verification code"
-            placeholderTextColor={c.textFaint}
-            style={{ color: c.text, fontSize: 16, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 12, backgroundColor: c.surface }}
-          />
-          <TouchableOpacity
-            onPress={() => { setStepUpCode(otpCode); doSubmit(otpCode) }}
-            disabled={!otpCode.trim() || withdraw.isPending}
-            style={{ backgroundColor: c.accent, borderRadius: 14, padding: 16, alignItems: 'center', opacity: !otpCode.trim() || withdraw.isPending ? 0.6 : 1 }}
-          >
-            {withdraw.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '800' }}>Confirm withdrawal</Text>}
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => { setStepUpCode(null); setStepUpError(null) }}>
-            <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center' }}>Cancel</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    )
-  }
 
   // ─── Status screen (shown after a successful submit, while resolving) ───
   if (result) {
     const s = statusQuery.data
-    const stillWorking = !s || s.is_in_progress || s.is_unknown
-    const headline = s?.is_completed
-      ? 'Withdrawal complete'
-      : s?.is_failed
-        ? 'Withdrawal failed'
-        : s?.is_unknown
-          ? "Status unknown — your funds are safe"
-          : result.kind === 'pending_approval'
-            ? 'Awaiting SACCO approval'
-            : 'Withdrawal initiated'
-
-    const body = s?.is_completed
-      ? `KES ${(s.net_amount ?? (result.kind === 'initiated' ? result.netAmountSent : 0)).toLocaleString()} has been sent to your M-Pesa number.`
-      : s?.is_failed
-        ? s.failure_reason || 'The withdrawal could not be completed. Your funds were not deducted.'
-        : s?.is_unknown
-          ? 'Safaricom took too long to confirm. Your funds remain reserved and this will resolve automatically — no need to retry.'
-          : result.kind === 'pending_approval'
-            ? result.detail
-            : result.kind === 'duplicate'
-              ? result.message
-              : 'Awaiting M-Pesa confirmation...'
+    const state = withdrawalState(result.kind, s?.status, statusQuery.isError)
+    const stillWorking = !!result.transactionId && !['completed', 'failed', 'reversed'].includes(state)
+    const [headline, body] = {
+      completed: ['Withdrawal complete', s?.net_amount == null ? 'Your withdrawal is complete.' : 'KES ' + s.net_amount.toLocaleString() + ' sent to your registered M-Pesa number.'],
+      failed: ['Withdrawal failed', s?.failure_reason || 'Check your account activity before trying again.'],
+      reversed: ['Withdrawal reversed', 'Review your account activity for the reversal.'],
+      pending_approval: ['Awaiting SACCO approval', result.kind === 'pending_approval' ? result.detail : 'Your request is awaiting a decision.'],
+      duplicate: ['Withdrawal already submitted', 'Check your activity before trying again.'],
+      initiated: ['Withdrawal in progress', 'Awaiting payment confirmation.'],
+      unknown: ['Withdrawal status unconfirmed', 'Check your activity or contact your SACCO before trying again.'],
+    }[state]!
 
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
@@ -204,14 +150,14 @@ export default function WithdrawScreen() {
           {stillWorking ? <ActivityIndicator color={c.accent} size="large" /> : null}
           <Text style={{ color: c.text, fontSize: 18, fontWeight: '800', textAlign: 'center' }}>{headline}</Text>
           <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center' }}>{body}</Text>
-          {!stillWorking ? (
+          {(
             <TouchableOpacity
               onPress={() => router.back()}
               style={{ backgroundColor: c.accent, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 28, marginTop: 8 }}
             >
-              <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '800' }}>Done</Text>
+              <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '800' }}>{stillWorking ? 'Back to account' : 'Done'}</Text>
             </TouchableOpacity>
-          ) : null}
+          )}
         </View>
       </SafeAreaView>
     )
@@ -229,6 +175,8 @@ export default function WithdrawScreen() {
 
       {savingsQuery.isLoading ? (
         <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={c.accent} /></View>
+      ) : savingsQuery.isError ? (
+        <Text style={{ color: c.danger, padding: 24 }}>Unable to load your savings accounts.</Text>
       ) : savings.length === 0 ? (
         <View style={{ padding: 24 }}>
           <Text style={{ color: c.textMuted, fontSize: 13 }}>No withdrawable savings account was found for this SACCO.</Text>
@@ -270,30 +218,33 @@ export default function WithdrawScreen() {
             placeholderTextColor={c.textFaint}
             style={{ color: c.text, fontSize: 34, fontWeight: '800', borderBottomWidth: 2, borderBottomColor: c.accent, paddingBottom: 10, marginBottom: 8 }}
           />
-          <Text style={{ color: c.textMuted, fontSize: 11, marginBottom: 20 }}>Available: KES {available.toLocaleString()}</Text>
+          <Text style={{ color: c.textMuted, fontSize: 11, marginBottom: 20 }}>{available === null ? 'Available balance will be checked by your SACCO.' : 'Available KES ' + available.toLocaleString()}</Text>
 
-          <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>M-Pesa number</Text>
-          <TextInput
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-            placeholder="+2547..."
-            placeholderTextColor={c.textFaint}
-            style={{ color: c.text, fontSize: 15, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 12, backgroundColor: c.surface, marginBottom: 20 }}
-          />
+          <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Registered M-Pesa number</Text>
+          <Text style={{ color: c.text, marginBottom: 14 }}>{phone || 'Unavailable'}</Text>
+          <Text style={{ color: c.textMuted }}>If your SACCO requires verification, enter your authenticator or SMS code before submitting.</Text>
+          <TouchableOpacity onPress={requestStepUpOtp} disabled={!!stop || withdraw.isPending}>
+            <Text style={{ color: c.accent, paddingVertical: 10 }}>{otpSent ? 'Resend SMS code' : 'Request SMS code'}</Text>
+          </TouchableOpacity>
+          <TextInput value={otpCode} onChangeText={setOtpCode} secureTextEntry keyboardType="number-pad"
+            placeholder="Verification code" maxLength={6} placeholderTextColor={c.textFaint}
+            style={{ color: c.text, backgroundColor: c.surface, padding: 12, marginBottom: 16 }} />
+          {stop && <Text accessibilityRole="alert" style={{ color: c.danger, marginBottom: 12 }}>{stop}</Text>}
 
-          {numericAmount >= 10 ? (
+          {numericAmount >= 10 && !quoteReady && <Text style={{ color: c.textMuted }}>{feeError ? 'Fee preview unavailable. Please try again later.' : 'Checking withdrawal fees…'}</Text>}
+          {numericAmount >= 10 && quoteReady && fee ? (
             <View style={{ backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border, padding: 14, marginBottom: 20 }}>
               <FeeRow label="Withdrawal amount" value={`KES ${numericAmount.toLocaleString()}`} />
-              <FeeRow label="Platform fee" value={`KES ${(fee ? Math.round(fee.platform_fee) : 0).toLocaleString()}`} />
-              <FeeRow label="You receive" value={`KES ${youReceive.toLocaleString()}`} bold />
+              <FeeRow label="Platform fee" value={`KES ${fee.platform_fee.toLocaleString()}`} />
+              {fee.safaricom_charge > 0 && <FeeRow label="M-Pesa charge" value={'KES ' + fee.safaricom_charge.toLocaleString()} />}
+              <FeeRow label="You receive" value={`KES ${fee.net_amount.toLocaleString()}`} bold />
             </View>
           ) : null}
 
           <TouchableOpacity
             onPress={submit}
-            disabled={withdraw.isPending}
-            style={{ backgroundColor: c.accent, borderRadius: 14, padding: 16, alignItems: 'center', opacity: withdraw.isPending ? 0.6 : 1 }}
+            disabled={withdraw.isPending || !!stop || !quoteReady}
+            style={{ backgroundColor: c.accent, borderRadius: 14, padding: 16, alignItems: 'center', opacity: withdraw.isPending || stop || !quoteReady ? 0.6 : 1 }}
           >
             {withdraw.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '800' }}>Withdraw to M-Pesa</Text>}
           </TouchableOpacity>

@@ -1,3 +1,4 @@
+import { FleetCompliance, FleetRoutes, CrewDocuments, Riders, SchedulePreview } from './TransportWork'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
@@ -230,6 +231,8 @@ export function TransportPack() {
       </div>
 
       {/* TAB 1: VEHICLES */}
+      {activeTab === 'vehicles' && <ModuleGate module="transport.route_register" moduleName="Routes"><FleetRoutes/></ModuleGate>}
+      {activeTab === 'vehicles' && <ModuleGate module="transport.asset_loans_vehicle" moduleName="Vehicle loans"><SchedulePreview/></ModuleGate>}
       {activeTab === 'vehicles' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-3 shadow-sm md:col-span-1 text-xs">
@@ -414,8 +417,10 @@ export function TransportPack() {
       )}
 
       {/* TAB: CREW */}
+      {activeTab === 'crew' && <ModuleGate module="transport.boda_registry" moduleName="Boda registry"><Riders/></ModuleGate>}
       {activeTab === 'crew' && (
         <ModuleGate module={CREW_MANAGEMENT_MODULE} moduleName="Crew management">
+          <CrewDocuments crew={crew}/>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-3 shadow-sm md:col-span-1 text-xs">
               <div className="font-bold text-base text-ink flex items-center gap-1.5">
@@ -640,8 +645,9 @@ export function TransportPack() {
       {activeTab === 'compliance' && (
         <div className="bg-white border border-[#e5ede9] rounded-[10px] p-5 space-y-3 shadow-sm text-xs">
           <div className="font-bold text-base text-ink">Fleet Compliance Calendar &amp; NTSA Minimums</div>
+          <FleetCompliance vehicles={vehicles}/>
           <div className="p-3 bg-surface-2 rounded border font-mono">
-            {JSON.stringify(complianceData ?? { message: 'All 5 compliance document types (Road Service, Inspection, PSV, Insurance, Speed Governor) actively monitored.' }, null, 2)}
+            {JSON.stringify(complianceData ?? { message: 'Compliance data unavailable' }, null, 2)}
           </div>
         </div>
       )}

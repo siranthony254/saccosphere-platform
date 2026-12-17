@@ -1,3 +1,4 @@
+import { retryRead } from '@saccosphere/api-client'
 import ReactDOM from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from 'react-router-dom'
@@ -22,14 +23,9 @@ function registerServiceWorker() {
 
 const queryClient = new QueryClient({
   defaultOptions: {
+    mutations: { retry: false },
     queries: {
-      // Never retry a 4xx (403/404/400 won't fix themselves); retry
-      // 5xx / network once.
-      retry: (failureCount, error) => {
-        const status = (error as { status?: number })?.status
-        if (status && status >= 400 && status < 500) return false
-        return failureCount < 1
-      },
+      retry: retryRead,
       staleTime: 0,
       refetchOnWindowFocus: true,
     },

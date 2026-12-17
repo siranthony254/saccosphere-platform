@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QueryKeys } from '@saccosphere/config'
 import { api } from '@saccosphere/api-client'
 
-interface MemberFilters { status?: string; search?: string; kyc_status?: string }
+interface MemberFilters { page?: number; status?: string; search?: string; kyc_status?: string }
 
-const uiToBackendStatus: Record<string, string> = {
+export const uiToBackendStatus: Record<string, string> = {
   active: 'APPROVED',
   under_review: 'UNDER_REVIEW',
   suspended: 'SUSPENDED',

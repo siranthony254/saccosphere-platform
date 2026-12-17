@@ -6,16 +6,15 @@ import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import { api } from '@saccosphere/api-client'
 import { useQuery } from '@tanstack/react-query'
-import { useTransactions } from '../../hooks/useTransactions'
 import { useMembershipBySacco } from '../../hooks/useMembership'
 import { Icon, type IconName } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
-import type { Transaction } from '@saccosphere/schemas'
+type SavingsRow = Awaited<ReturnType<typeof api.member.getStatement>>['entries'][number]
 import { DeepSpaceBackground } from '../DeepSpaceBackground'
 import { useMoney, useBalanceHidden, MONEY_MASK } from '../../lib/money'
 import { useTheme } from '../../theme/ThemeProvider'
 
-const FILTERS = ['All', 'Contributions', 'Withdrawals', 'Transfers', 'Loans', 'Dividends', 'Fees']
+const FILTERS = ['All', 'Contributions', 'Withdrawals', 'Transfers', 'Dividends', 'Interest']
 
 export default function StatementScreen() {
   const { colors: c } = useTheme()
@@ -27,27 +26,26 @@ export default function StatementScreen() {
   const [isDownloading, setIsDownloading] = useState(false)
   const month = monthDate.toLocaleDateString('en-KE', { month: 'long', year: 'numeric' })
   const statementRange = getMonthRange(monthDate)
-  const { data: transactions, isLoading, isRefetching, refetch } = useTransactions({ sacco: slug, from: statementRange.from, to: statementRange.to })
-  const { data: membership } = useMembershipBySacco(slug)
-
-  const monthTransactions = transactions ?? []
-
-  const filtered = monthTransactions.filter((t) => {
-    const type = t.txn_type.toLowerCase()
-    if (filter === 'Contributions') return type === 'contribution' || type === 'deposit'
-    if (filter === 'Withdrawals') return type === 'withdrawal'
-    if (filter === 'Transfers') return type === 'transfer'
-    if (filter === 'Loans') return type === 'loan_repayment' || type === 'loan_disbursement'
-    if (filter === 'Dividends') return type === 'dividend'
-    if (filter === 'Fees') return type === 'fee' || type === 'registration_fee'
+  const { data: membership, isLoading: loadingMembership, refetch: refreshMembership } = useMembershipBySacco(slug)
+  const { data, isLoading, isError, isRefetching, refetch } = useQuery({
+    queryKey: ['ledgerStatement', membership?.sacco_id, statementRange.from, statementRange.to],
+    queryFn: () =>
+      api.member.getStatement({
+        sacco_id: membership!.sacco_id,
+        from_date: statementRange.from,
+        to_date: statementRange.to,
+      }),
+    enabled: Boolean(membership?.sacco_id),
+  })
+  const statementData = isError ? undefined : data
+  const filtered = (statementData?.entries ?? []).filter(({ category }) => {
+    if (filter === 'Contributions') return category === 'SAVING_DEPOSIT'
+    if (filter === 'Withdrawals') return category === 'SAVING_WITHDRAWAL'
+    if (filter === 'Transfers') return category.startsWith('INTERNAL_TRANSFER_')
+    if (filter === 'Dividends') return category === 'DIVIDEND_PAYOUT'
+    if (filter === 'Interest') return category === 'SAVINGS_INTEREST' || category === 'INTEREST_ON_DEPOSITS_PAYOUT'
     return true
   })
-
-  // Summary totals reflect the whole month regardless of the active category
-  // filter — the labels ("Total contributions", "Loan repayments") describe
-  // fixed categories, not "whatever's currently filtered".
-  const totalCredits = monthTransactions.filter((t) => t.direction === 'credit').reduce((sum, t) => sum + t.amount, 0)
-  const totalDebits = monthTransactions.filter((t) => t.direction === 'debit').reduce((sum, t) => sum + t.amount, 0)
 
   const handleDownload = async () => {
     if (!membership?.sacco_id) {
@@ -94,26 +92,13 @@ export default function StatementScreen() {
     }
   }
 
-  const { data: statementData } = useQuery({
-    queryKey: ['ledgerStatement', membership?.sacco_id, statementRange.from, statementRange.to],
-    queryFn: () =>
-      api.member.getStatement({
-        sacco_id: membership!.sacco_id,
-        from_date: statementRange.from,
-        to_date: statementRange.to,
-      }),
-    enabled: Boolean(membership?.sacco_id),
-  })
-
-  const openingBalance = Number(statementData?.opening_balance ?? 0)
-  const closingBalance = Number(statementData?.closing_balance ?? (openingBalance + totalCredits - totalDebits))
 
   return (
     <DeepSpaceBackground>
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ paddingBottom: insets.bottom + 20, paddingTop: insets.top }}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={c.success} />}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { if (membership?.sacco_id) void refetch(); else void refreshMembership() }} tintColor={c.success} />}
       >
         {/* Header */}
         <View className="flex-row justify-between items-center px-4 py-3" style={{ borderBottomWidth: 1, borderBottomColor: c.border }}>
@@ -122,7 +107,7 @@ export default function StatementScreen() {
               <Text className="text-xs" style={{ color: c.textMuted }}>←</Text>
             </TouchableOpacity>
             <View>
-              <Text className="text-base font-bold" style={{ color: c.text }}>Statement</Text>
+              <Text className="text-base font-bold" style={{ color: c.text }}>Savings statement</Text>
               <Text className="text-[10px] uppercase font-bold tracking-wider" style={{ color: c.textFaint }}>{membership?.sacco_name || 'SACCO'}</Text>
             </View>
           </View>
@@ -162,10 +147,10 @@ export default function StatementScreen() {
         {/* Summary Card */}
         <View className="mx-4 mb-6 rounded-2xl p-4" style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
           {[
-            { label: 'Opening balance', value: money(openingBalance) },
-            { label: 'Total contributions', value: `+${money(statementData?.total_credits ?? totalCredits)}`, color: c.success },
-            { label: 'Loan repayments', value: `-${money(statementData?.total_debits ?? totalDebits)}`, color: c.danger },
-            { label: 'Closing balance', value: money(closingBalance), bold: true },
+            { label: 'Opening balance', value: statementData ? money(statementData.opening_balance) : '—' },
+            { label: 'Total credits', value: statementData ? '+' + money(statementData.total_credits) : '—', color: c.success },
+            { label: 'Total debits', value: statementData ? '-' + money(statementData.total_debits) : '—', color: c.danger },
+            { label: 'Closing balance', value: statementData ? money(statementData.closing_balance) : '—', bold: true },
           ].map((row, i, arr) => (
             <View
               key={row.label}
@@ -210,14 +195,16 @@ export default function StatementScreen() {
 
         {/* Transactions List */}
         <View className="px-4">
-          {isLoading ? (
+          {loadingMembership || isLoading ? (
             [1, 2, 3].map((item) => <Skeleton key={item} height={64} borderRadius={16} style={{ marginBottom: 8 }} />)
+          ) : !statementData ? (
+            <Text style={{ color: c.danger }}>Unable to verify this savings statement. Pull to refresh.</Text>
           ) : filtered.length === 0 ? (
             <View className="py-20 items-center">
               <Text className="text-xs font-medium" style={{ color: c.textFaint }}>No transactions for this period.</Text>
             </View>
           ) : (
-            filtered.map((transaction) => <TxnRow key={transaction.id} txn={transaction} />)
+            filtered.map((transaction, index) => <TxnRow key={transaction.reference + '-' + index} txn={transaction} />)
           )}
         </View>
       </ScrollView>
@@ -225,26 +212,22 @@ export default function StatementScreen() {
   )
 }
 
-function TxnRow({ txn }: { txn: Transaction }) {
+function TxnRow({ txn }: { txn: SavingsRow }) {
   const { colors: c } = useTheme()
   const hidden = useBalanceHidden()
-  const isCredit = txn.direction === 'credit'
-  const type = txn.txn_type.toLowerCase()
+  const isCredit = txn.entry_type === 'CREDIT'
+  const type = txn.category.toLowerCase()
 
   const getIcon = (): IconName => {
-    if (type === 'contribution' || type === 'deposit') return 'cash'
-    if (type === 'loan_repayment') return 'send'
-    if (type === 'loan_disbursement') return 'receive'
-    if (type === 'withdrawal') return 'withdraw'
-    if (type === 'transfer') return 'swap'
-    if (type === 'dividend') return 'dividend'
+    if (type === 'saving_deposit') return 'cash'
+    if (type === 'saving_withdrawal') return 'withdraw'
+    if (type.startsWith('internal_transfer_')) return 'swap'
+    if (type === 'dividend_payout') return 'dividend'
     return isCredit ? 'receive' : 'send'
   }
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.7}
-      onPress={() => router.push({ pathname: '/(member)/transaction-detail', params: { id: txn.id } } as any)}
+    <View
       className="flex-row items-center gap-4 py-3.5 px-4 rounded-2xl mb-2"
       style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}
     >
@@ -254,13 +237,13 @@ function TxnRow({ txn }: { txn: Transaction }) {
       <View className="flex-1">
         <Text className="text-xs font-bold" style={{ color: c.text }}>{txn.description}</Text>
         <Text className="text-[10px] uppercase font-bold mt-0.5" style={{ color: c.textFaint }}>
-          {new Date(txn.date).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })} · {txn.txn_type.replace('_', ' ')}
+          {new Date(txn.created_at).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })} · {txn.category.split('_').join(' ')}
         </Text>
       </View>
       <Text className="text-xs font-bold" style={{ color: isCredit ? c.success : c.danger }}>
-        {isCredit ? '+' : '-'}{hidden ? MONEY_MASK : txn.amount.toLocaleString()}
+        {isCredit ? '+' : '-'}{hidden ? MONEY_MASK : txn.amount.toLocaleString('en-KE', { minimumFractionDigits: 2 })}
       </Text>
-    </TouchableOpacity>
+    </View>
   )
 }
 

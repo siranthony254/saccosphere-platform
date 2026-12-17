@@ -53,19 +53,7 @@ export default function HomeScreen() {
   const activeMemberships = useMemo(() => getActiveMemberships(allMemberships), [allMemberships])
   const pendingMemberships = useMemo(() => getPendingMemberships(allMemberships), [allMemberships])
   const activeSlugs = useMemo(() => new Set(activeMemberships.map((m) => m.sacco_slug)), [activeMemberships])
-  const dashboard = useMemo(() => {
-    if (!dashboardQuery.data) {
-      return {
-        total_balance: 0,
-        total_savings: 0,
-        active_loans_balance: 0,
-        sacco_count: 0,
-        memberships: [],
-        recent_transactions: [],
-      }
-    }
-    return dashboardQuery.data
-  }, [dashboardQuery.data])
+  const dashboard = dashboardQuery.isError ? undefined : dashboardQuery.data
 
   // Show spinner until we have a definitive answer on memberships (the context gate).
   const isLoading = membershipsQuery.isLoading || (membershipsQuery.data === undefined && dashboardQuery.isLoading)
@@ -215,6 +203,10 @@ export default function HomeScreen() {
             <NoSaccoDashboard publicStats={publicStats} />
           ) : activeMemberships.length === 0 ? (
             <PendingOnlyDashboard pendingMemberships={pendingMemberships} />
+          ) : !dashboard ? (
+            <TouchableOpacity onPress={refetch} style={{ padding: 24 }}>
+              <Text style={{ color: c.text }}>{dashboardQuery.isLoading ? 'Loading balances…' : 'Balances unavailable. Tap to retry.'}</Text>
+            </TouchableOpacity>
           ) : activeMemberships.length === 1 ? (
             <SingleSaccoDashboard
               membership={activeMemberships[0]}
@@ -444,15 +436,15 @@ function SingleSaccoDashboard({
   const { colors: c } = useTheme()
   const money = useMoney()
   const { data: loans = [] } = useLoans({ sacco: membership.sacco_slug })
-  const activeLoan = loans.find((l) => l.status === 'active' || l.status === 'disbursed' || l.status === 'approved')
-  const totalSavings = getMembershipSavings(membership)
+  const activeLoan = loans.find((l) => l.status === 'active' || l.status === 'disbursed')
+  const totalSavings = membership.savings_total
 
   return (
     <View>
       {/* ── Balance hero card — tap to view SACCO detail ── */}
       <BalanceHeroCard
         label={`Total savings — ${membership.sacco_name.toUpperCase()}`}
-        value={money(totalSavings + membership.share_capital)}
+        value={money(totalSavings)}
         onPress={onViewDetail}
         stats={[
           { label: 'BOSA', value: money(membership.bosa_balance) },
@@ -588,7 +580,7 @@ function UnifiedDashboard({
     <View>
       {/* ── Total portfolio hero card ── */}
       <BalanceHeroCard
-        label="Total portfolio value"
+        label="Savings including share capital"
         value={money(dashboard.total_balance)}
         stats={[
           { label: 'Savings', value: money(dashboard.total_savings) },
@@ -862,7 +854,7 @@ function TransactionRow({ transaction }: { transaction: Transaction }) {
           color: isCredit ? c.success : '#F87171',
         }}
       >
-        {isCredit ? '+' : '-'}{money(transaction.amount)}
+        {transaction.direction === 'unknown' ? '' : isCredit ? '+' : '-'}{money(transaction.amount)}
       </Text>
     </View>
   )

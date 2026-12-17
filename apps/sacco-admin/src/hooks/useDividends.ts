@@ -96,7 +96,7 @@ export function useDividendBatchStatus(declarationId: string | null, enabled: bo
     enabled: !!declarationId && enabled,
     refetchInterval: (query) => {
       const data = query.state.data as { status?: string } | undefined
-      return data && typeof data === 'object' && !['COMPLETED', 'FAILED', 'NOT_STARTED'].includes(data.status ?? '') ? 2000 : false
+      return data && typeof data === 'object' && !['COMPLETED', 'FAILED'].includes(data.status ?? '') ? 2000 : false
     },
   })
 }

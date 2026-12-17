@@ -1,7 +1,7 @@
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useLoan } from '../../hooks/useLoans'
+import { useLoan, useRepaymentSchedule } from '../../hooks/useLoans'
 import { useAppraisalSummary, useLoanOffer } from '../../hooks/useLoanAppraisal'
 import { Badge } from '../../components/ui/Badge'
 import { useMoney } from '../../lib/money'
@@ -33,6 +33,9 @@ export default function LoanDetailScreen() {
   const insets = useSafeAreaInsets()
   const { id } = useLocalSearchParams<{ id?: string }>()
   const { data: loan, isLoading } = useLoan(id ?? '')
+  const schedule = useRepaymentSchedule(loan && ['active','disbursed','defaulted'].includes(loan.status) ? loan.id : undefined)
+  const next = schedule.data?.next
+  const total = schedule.data?.total ?? loan?.total_repayable
   const { data: appraisal } = useAppraisalSummary(loan?.id ?? null)
   const { data: offer } = useLoanOffer(loan?.id ?? null)
 
@@ -59,12 +62,17 @@ export default function LoanDetailScreen() {
               </View>
               <Badge label={loan.status.replace(/_/g, ' ')} variant={STATUS_VARIANT[loan.status] ?? 'neutral'} />
             </View>
+            {loan.status === 'guarantors_pending' && (
+              <TouchableOpacity onPress={() => router.push({ pathname: '/sacco/[slug]/loans/apply/external-guarantors', params: { slug: loan.sacco_slug, loanId: loan.id } })}>
+                <Text style={{ color: c.accent, paddingVertical: 12 }}>Manage external guarantors</Text>
+              </TouchableOpacity>
+            )}
             <Row label="Amount" value={money(loan.amount_requested)} />
             <Row label="Term" value={`${loan.period_months} months`} />
             <Row label="Interest rate" value={`${loan.interest_rate}% p.a.`} />
-            <Row label="Monthly instalment" value={money(loan.monthly_instalment)} />
-            <Row label="Total repayable" value={money(loan.total_repayable)} />
-            <Row label="Outstanding" value={money(loan.balance_remaining)} />
+            <Row label={next ? 'Next instalment · ' + next.date : 'Next instalment'} value={next ? money(next.amount) : schedule.isLoading ? 'Loading…' : schedule.data?.items.length ? 'None outstanding' : 'Unavailable'} />
+            <Row label="Scheduled total" value={total == null ? 'Unavailable' : money(total)} />
+            <Row label="Outstanding" value={loan.balance_remaining == null ? 'Unavailable' : money(loan.balance_remaining)} />
           </View>
 
           <View style={{ backgroundColor: c.surface, borderRadius: 14, borderWidth: 1, borderColor: c.border, padding: 16, marginBottom: 14 }}>

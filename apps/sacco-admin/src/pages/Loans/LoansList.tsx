@@ -1,7 +1,6 @@
+import { StepUpModal } from '../../components/auth/StepUpModal'
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { api } from '@saccosphere/api-client'
-import { useAdminLoans, useReviewLoan, useDisburseLoan, useRunCRBCheck } from '../../hooks/useLoans'
+import { useAdminLoans, useReviewLoan, useRunCRBCheck } from '../../hooks/useLoans'
 import { InfoTip } from '@saccosphere/ui'
 import { Badge } from '../../components/ui/Badge'
 
@@ -14,69 +13,68 @@ const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'error' | 'violet'>
   BOARD_REVIEW: 'violet',
 }
 
-const INSTALMENT_STATUS_VARIANT: Record<string, 'success' | 'warning' | 'error' | 'violet'> = {
-  paid: 'success',
-  pending: 'warning',
-  overdue: 'error',
-  partial: 'violet',
-}
-
 // Strict backend status transition rules:
 // PENDING_APPROVAL / BOARD_REVIEW -> UNDER_REVIEW or REJECTED
 // UNDER_REVIEW -> APPROVED or REJECTED
-// APPROVED -> DISBURSED
-const VALID_TRANSITIONS: Record<string, { canMoveToReview: boolean; canApprove: boolean; canReject: boolean; canDisburse: boolean }> = {
-  PENDING_APPROVAL: { canMoveToReview: true, canApprove: false, canReject: true, canDisburse: false },
-  BOARD_REVIEW: { canMoveToReview: true, canApprove: false, canReject: true, canDisburse: false },
-  UNDER_REVIEW: { canMoveToReview: false, canApprove: true, canReject: true, canDisburse: false },
-  APPROVED: { canMoveToReview: false, canApprove: false, canReject: false, canDisburse: true },
-  REJECTED: { canMoveToReview: false, canApprove: false, canReject: false, canDisburse: false },
-  DISBURSED: { canMoveToReview: false, canApprove: false, canReject: false, canDisburse: false },
+const VALID_TRANSITIONS: Record<string, { canMoveToReview: boolean; canApprove: boolean; canReject: boolean }> = {
+  PENDING_APPROVAL: { canMoveToReview: true, canApprove: false, canReject: true },
+  BOARD_REVIEW: { canMoveToReview: true, canApprove: false, canReject: true },
+  UNDER_REVIEW: { canMoveToReview: false, canApprove: true, canReject: true },
+  APPROVED: { canMoveToReview: false, canApprove: false, canReject: false },
+  REJECTED: { canMoveToReview: false, canApprove: false, canReject: false },
+  DISBURSED: { canMoveToReview: false, canApprove: false, canReject: false },
 }
 
 export function LoansList() {
   const [statusFilter, setStatusFilter] = useState('all')
-  const { data, isLoading } = useAdminLoans({ status: statusFilter === 'all' ? undefined : statusFilter })
+  const { data, isLoading, isError } = useAdminLoans({ status: statusFilter === 'all' ? undefined : statusFilter })
   const { mutate: reviewLoan, isPending: reviewing } = useReviewLoan()
-  const { mutate: disburseLoan, isPending: disbursing } = useDisburseLoan()
   const { mutate: runCRB, isPending: crbRunning } = useRunCRBCheck()
   const [activeId, setActiveId] = useState<string | null>(null)
   const [notes, setNotes] = useState('')
   const [overrideReason, setOverrideReason] = useState('')
   const [alertInfo, setAlertInfo] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
-  // Amortization Schedule Modal state
-  const [scheduleLoanId, setScheduleLoanId] = useState<string | null>(null)
-  const [scheduleLoanInfo, setScheduleLoanInfo] = useState<any>(null)
-
-  const { data: scheduleItems, isLoading: isScheduleLoading } = useQuery({
-    queryKey: ['loan-schedule', scheduleLoanId],
-    queryFn: () => api.loans.getSchedule(scheduleLoanId!),
-    enabled: Boolean(scheduleLoanId),
-  })
+  const [challenge, setChallenge] = useState<{ loan: any; action: 'under_review' | 'approve' | 'reject'; error?: string } | null>(null)
+  const [queued, setQueued] = useState<Record<string, string>>({})
 
   const showAlert = (type: 'success' | 'error', message: string) => {
     setAlertInfo({ type, message })
     setTimeout(() => setAlertInfo(null), 3000)
   }
 
-  const handleReview = (loan: any, action: 'under_review' | 'approve' | 'reject') => {
+  const handleReview = (loan: any, action: 'under_review' | 'approve' | 'reject', verification_code?: string) => {
+    if (reviewing || queued[loan.loan_id]) return
     if (action === 'approve' && loan.crb_listed_negative && overrideReason.trim().length < 10) {
       showAlert('error', 'CRB check shows negative listing. Override reason (min 10 characters) is required.')
       return
     }
 
     reviewLoan(
-      { id: loan.loan_id, action, notes, override_reason: overrideReason },
+      { id: loan.loan_id, action, notes, override_reason: overrideReason, verification_code },
       {
-        onSuccess: () => {
+        onSuccess: (outcome) => {
+          setChallenge(null)
           setActiveId(null)
           setNotes('')
           setOverrideReason('')
+          if (outcome.kind === 'queued') {
+            setQueued(prev => ({ ...prev, [loan.loan_id]: outcome.reference }))
+            return
+          }
+          if (outcome.kind !== 'confirmed') {
+            showAlert('error', 'Loan update unconfirmed. Refresh the queue before retrying.')
+            return
+          }
           const msg = action === 'under_review' ? 'moved to under review' : action === 'approve' ? 'approved' : 'rejected'
           showAlert('success', `Loan ${msg} successfully`)
         },
         onError: (error: any) => {
+          if (error?.status === 428) {
+            setChallenge({ loan, action, error: verification_code ? error.message : undefined })
+            return
+          }
+          setChallenge(null)
           showAlert('error', error?.response?.data?.detail || error?.message || 'Failed to process loan. Please try again.')
         }
       }
@@ -102,25 +100,13 @@ export function LoansList() {
     )
   }
 
-  const handleDisburse = (loan: any) => {
-    disburseLoan(
-      { loanId: loan.loan_id, notes },
-      {
-        onSuccess: () => {
-          setActiveId(null)
-          setNotes('')
-          setOverrideReason('')
-          showAlert('success', `Loan disbursed successfully`)
-        },
-        onError: (error: any) => {
-          showAlert('error', error?.response?.data?.detail || error?.message || 'Failed to disburse loan. Please try again.')
-        }
-      }
-    )
-  }
 
   return (
     <div className="p-5 relative">
+      {challenge && <StepUpModal isOpen title="Verify loan decision"
+        description="Enter your verification code to submit this decision."
+        error={challenge.error} onClose={() => setChallenge(null)}
+        onSubmitCode={code => handleReview(challenge.loan, challenge.action, code)} />}
       {alertInfo && (
         <div className={`fixed top-4 right-4 px-4 py-2 rounded-lg text-sm font-medium z-50 shadow-lg ${alertInfo.type === 'success' ? 'bg-mint-500 text-white' : 'bg-red-500 text-white'}`}>
           {alertInfo.message}
@@ -147,13 +133,12 @@ export function LoansList() {
             <option value="all">All statuses</option>
             <option value="PENDING_APPROVAL">Pending</option>
             <option value="UNDER_REVIEW">In review</option>
-            <option value="APPROVED">Approved — not disbursed</option>
-            <option value="DISBURSED">Disbursed</option>
           </select>
         </div>
       </div>
 
-      {!isLoading && (data?.results ?? []).length === 0 && (
+      {isError && <p role="alert">Unable to load the loan approval queue.</p>}
+      {!isError && !isLoading && (data?.results ?? []).length === 0 && (
         <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">No loan approvals found.</div>
       )}
 
@@ -163,7 +148,7 @@ export function LoansList() {
         (data?.results ?? []).map((loan: any) => {
           const statusVariant = STATUS_VARIANT[loan.status] ?? STATUS_VARIANT.PENDING_APPROVAL
           const isExpanded = activeId === loan.loan_id
-          const rules = VALID_TRANSITIONS[loan.status] ?? { canMoveToReview: false, canApprove: false, canReject: false, canDisburse: false }
+          const rules = VALID_TRANSITIONS[loan.status] ?? { canMoveToReview: false, canApprove: false, canReject: false }
 
           return (
             <div key={loan.loan_id} className="bg-white border border-[#e5ede9] rounded-[10px] p-4 mb-3">
@@ -190,16 +175,9 @@ export function LoansList() {
                   <Badge variant={statusVariant}>{loan.status}</Badge>
                 </div>
                 <div className="flex gap-1.5">
-                  <button
-                    className="px-2.5 py-1 rounded-[6px] border border-ink-faint bg-white hover:bg-surface-2 text-ink text-xs font-semibold cursor-pointer transition-colors"
-                    onClick={() => {
-                      setScheduleLoanId(loan.loan_id)
-                      setScheduleLoanInfo(loan)
-                    }}
-                  >
-                    Schedule
-                  </button>
-                  {rules.canMoveToReview || rules.canApprove || rules.canDisburse ? (
+                  {queued[loan.loan_id] ? (
+                    <span className="text-xs text-amber-700">Awaiting further approval · {queued[loan.loan_id]}</span>
+                  ) : rules.canMoveToReview || rules.canApprove ? (
                     <button
                       className={`px-3 py-1 rounded-[6px] border-none text-white text-xs font-semibold cursor-pointer transition-colors ${
                         loan.status === 'APPROVED' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-mint-600 hover:bg-mint-700'
@@ -210,7 +188,7 @@ export function LoansList() {
                         setOverrideReason('')
                       }}
                     >
-                      {isExpanded ? 'Close' : loan.status === 'APPROVED' ? 'Disburse' : loan.status === 'UNDER_REVIEW' ? 'Approve/Reject' : 'Review'}
+                      {isExpanded ? 'Close' : loan.status === 'UNDER_REVIEW' ? 'Approve/Reject' : 'Review'}
                     </button>
                   ) : (
                     <span className="text-xs text-ink-faint">—</span>
@@ -269,8 +247,6 @@ export function LoansList() {
                           ? 'Step 1: Move loan to UNDER_REVIEW before approval'
                           : loan.status === 'UNDER_REVIEW'
                           ? 'Step 2: Approve or Reject loan'
-                          : loan.status === 'APPROVED'
-                          ? 'Step 3: Disburse funds to borrower'
                           : 'No valid actions'}
                       </div>
 
@@ -296,15 +272,6 @@ export function LoansList() {
                       )}
 
                       <div className="flex gap-2">
-                        {rules.canDisburse && (
-                          <button
-                            className={`flex-1 py-2 rounded-lg border-none bg-blue-600 text-white text-sm font-semibold cursor-pointer hover:bg-blue-700 transition-colors ${disbursing ? 'opacity-60' : ''}`}
-                            onClick={() => handleDisburse(loan)}
-                            disabled={disbursing}
-                          >
-                            {disbursing ? 'Processing...' : 'Disburse Funds'}
-                          </button>
-                        )}
 
                         {rules.canMoveToReview && (
                           <button
@@ -345,108 +312,6 @@ export function LoansList() {
         })
       )}
 
-      {/* Amortization Repayment Schedule Modal */}
-      {scheduleLoanId && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs">
-          <div className="w-full max-w-2xl bg-white h-full shadow-2xl flex flex-col p-6 overflow-y-auto">
-            <div className="flex justify-between items-center pb-4 border-b border-[#e5ede9]">
-              <div>
-                <div className="text-lg font-bold text-ink">Loan Amortization Schedule</div>
-                <div className="text-xs text-ink-muted">
-                  Borrower: {scheduleLoanInfo?.member_name} ({scheduleLoanInfo?.member_number})
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  setScheduleLoanId(null)
-                  setScheduleLoanInfo(null)
-                }}
-                className="p-1 rounded-lg border border-ink-faint hover:bg-surface-2 text-ink text-xs font-bold cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-
-            <div className="my-4 grid grid-cols-3 gap-3 bg-surface-2 p-3 rounded-lg text-xs">
-              <div>
-                <span className="text-ink-muted block">Principal Amount</span>
-                <span className="font-bold text-sm text-ink">KES {Number(scheduleLoanInfo?.amount ?? 0).toLocaleString()}</span>
-              </div>
-              <div>
-                <span className="text-ink-muted block">Repayment Term</span>
-                <span className="font-bold text-sm text-ink">{scheduleLoanInfo?.term_months} Months</span>
-              </div>
-              <div>
-                <span className="text-ink-muted block">Loan Status</span>
-                <span className="font-bold text-sm text-violet-700">{scheduleLoanInfo?.status}</span>
-              </div>
-            </div>
-
-            <div className="flex-1 space-y-3">
-              <div className="text-xs font-bold text-ink uppercase tracking-wider">Instalment Schedule Breakdown</div>
-              <div className="overflow-x-auto border border-[#e5ede9] rounded-lg">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b border-[#e5ede9] text-ink-muted font-semibold bg-surface-2">
-                      <th className="py-2.5 px-3">#</th>
-                      <th className="py-2.5 px-3">Due Date</th>
-                      <th className="py-2.5 px-3 text-right">Principal</th>
-                      <th className="py-2.5 px-3 text-right">Interest</th>
-                      <th className="py-2.5 px-3 text-right">Amount</th>
-                      <th className="py-2.5 px-3 text-right">Balance After</th>
-                      <th className="py-2.5 px-3 text-center">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#e5ede9]">
-                    {isScheduleLoading ? (
-                      <tr>
-                        <td colSpan={7} className="py-6 text-center text-ink-muted">
-                          Loading schedule breakdown...
-                        </td>
-                      </tr>
-                    ) : (scheduleItems ?? []).length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="py-6 text-center text-ink-muted">
-                          No schedule items generated yet for this loan.
-                        </td>
-                      </tr>
-                    ) : (
-                      (scheduleItems ?? []).map((inst: any) => {
-                        const st = String(inst.status || 'pending').toLowerCase()
-                        return (
-                          <tr key={inst.instalment_number} className="hover:bg-surface-1">
-                            <td className="py-2.5 px-3 font-semibold">{inst.instalment_number}</td>
-                            <td className="py-2.5 px-3 text-ink-muted">
-                              {inst.due_date ? new Date(inst.due_date).toLocaleDateString() : '—'}
-                            </td>
-                            <td className="py-2.5 px-3 text-right font-medium text-ink">
-                              KES {Number(inst.principal ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                            </td>
-                            <td className="py-2.5 px-3 text-right font-medium text-amber-700">
-                              KES {Number(inst.interest ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                            </td>
-                            <td className="py-2.5 px-3 text-right font-bold text-ink">
-                              KES {Number(inst.amount ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                            </td>
-                            <td className="py-2.5 px-3 text-right text-ink-muted font-medium">
-                              KES {Number(inst.balance_after ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                            </td>
-                            <td className="py-2.5 px-3 text-center">
-                              <Badge variant={INSTALMENT_STATUS_VARIANT[st] ?? 'neutral'}>
-                                {inst.status}
-                              </Badge>
-                            </td>
-                          </tr>
-                        )
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

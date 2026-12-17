@@ -2,7 +2,6 @@ import { useMutation } from '@tanstack/react-query'
 import { toast } from 'react-hot-toast'
 import { api } from '@saccosphere/api-client'
 import { useInvoices, useCurrentMonthBilling, useDownloadInvoice } from '../../hooks/useBilling'
-import type { MonthlyInvoice } from '@saccosphere/schemas'
 import { InfoTip } from '@saccosphere/ui'
 
 const statusStyles: Record<string, { bg: string; color: string }> = {
@@ -104,7 +103,7 @@ export function Billing() {
                 </td>
               </tr>
             ) : (
-              (invoiceData?.results ?? []).map((inv: MonthlyInvoice, ri: number) => {
+              (invoiceData?.results ?? []).map((inv, ri) => {
                 const style = statusStyles[inv.status] ?? statusStyles.pending
                 return (
                   <tr key={inv.id} className={`${ri % 2 === 0 ? 'bg-white' : 'bg-surface-2'} border-b border-surface-3`}>

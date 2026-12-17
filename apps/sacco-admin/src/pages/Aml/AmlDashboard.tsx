@@ -95,8 +95,17 @@ export function AmlDashboard() {
   const invalidateCaseDetail = () => queryClient.invalidateQueries({ queryKey: ['aml-case-detail', selectedCaseId] })
 
   // Mutations
+  const [decision, setDecision] = useState<{ id: string; action: 'dismiss' | 'clear' } | null>(null)
+  const [reason, setReason] = useState('')
+  const [decisionError, setDecisionError] = useState('')
+  const openDecision = (id: string, action: 'dismiss' | 'clear') => {
+    setReason('')
+    setDecisionError('')
+    setDecision({ id, action })
+  }
+
   const dismissAlertMutation = useMutation({
-    mutationFn: (id: string) => api.aml.dismissAlert(id),
+    mutationFn: (id: string) => api.aml.dismissAlert(id, reason.trim()),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['aml-alerts'] })
       showMsg('success', 'Alert dismissed as a false positive.')
@@ -199,7 +208,7 @@ export function AmlDashboard() {
   })
 
   const clearSanctionsMutation = useMutation({
-    mutationFn: (id: string) => api.aml.clearSanctionsResult(id),
+    mutationFn: (id: string) => api.aml.clearSanctionsResult(id, reason.trim()),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['aml-sanctions-results'] }),
     onError: (err: any) => showMsg('error', err?.message || 'Failed to clear this match.'),
   })
@@ -216,6 +225,33 @@ export function AmlDashboard() {
 
   return (
     <div className="p-5 space-y-5">
+      {decision && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+          <form role="dialog" aria-modal="true" aria-label="Decision reason" className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl" onSubmit={async event => {
+            event.preventDefault()
+            if (!reason.trim() || dismissAlertMutation.isPending || clearSanctionsMutation.isPending) return
+            try {
+              await (decision.action === 'dismiss' ? dismissAlertMutation : clearSanctionsMutation).mutateAsync(decision.id)
+              setDecision(null)
+            } catch (error) {
+              setDecisionError((error as Error).message || 'Decision could not be confirmed.')
+            }
+          }}>
+            <h2 className="font-semibold">{decision.action === 'dismiss' ? 'Dismiss alert as a false positive' : 'Clear sanctions match'}</h2>
+            <p className="my-2 text-xs text-ink-muted">{decision.id}</p>
+            <fieldset disabled={dismissAlertMutation.isPending || clearSanctionsMutation.isPending}>
+              <label>Reason for this decision
+                <textarea autoFocus required value={reason} onChange={e => setReason(e.target.value)} className="mt-2 w-full rounded border p-2" />
+              </label>
+              {decisionError && <p role="alert" className="text-red-700">{decisionError}</p>}
+              <div className="mt-4 flex justify-end gap-4">
+                <button type="button" onClick={() => setDecision(null)}>Cancel</button>
+                <button disabled={!reason.trim()} className="rounded bg-mint-700 px-3 py-2 text-white disabled:opacity-50">Record decision</button>
+              </div>
+            </fieldset>
+          </form>
+        </div>
+      )}
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
@@ -290,7 +326,7 @@ export function AmlDashboard() {
                     // from the raw alert list would bypass the case that
                     // already exists for it. Only an OPEN/UNDER_REVIEW alert
                     // is still a plain false-positive-or-not decision.
-                    const dismissable = !alt.status || alt.status === 'OPEN' || alt.status === 'UNDER_REVIEW'
+                    const dismissable = alt.status === 'OPEN' || alt.status === 'UNDER_REVIEW'
                     return (
                       <tr key={alt.id} className="hover:bg-surface-1">
                         <td className="py-2.5 px-3 font-semibold text-ink">{alt.rule_code || 'Rule Violation'}</td>
@@ -317,14 +353,14 @@ export function AmlDashboard() {
                         <td className="py-2.5 px-3 text-right">
                           {dismissable ? (
                             <button
-                              onClick={() => dismissAlertMutation.mutate(alt.id)}
+                              onClick={() => openDecision(alt.id, 'dismiss')}
                               disabled={dismissAlertMutation.isPending}
                               className="px-2 py-1 bg-gray-100 hover:bg-gray-200 text-ink-muted rounded text-[10px] font-semibold cursor-pointer"
                             >
                               Dismiss (False Positive)
                             </button>
                           ) : (
-                            <span className="text-[10px] text-ink-faint">Escalated</span>
+                            <span className="text-[10px] text-ink-faint">{alt.status === 'DISMISSED_FALSE_POSITIVE' ? 'Dismissed' : alt.status || 'Unknown'}</span>
                           )}
                         </td>
                       </tr>
@@ -491,10 +527,10 @@ export function AmlDashboard() {
                   </div>
                   <button
                     onClick={() => {
-                      if (!dispositionReason) return
-                      closeDispositionMutation.mutate({ id: caseDetail.id, status: dispositionStatus, reason: dispositionReason })
+                      if (!dispositionReason.trim()) return
+                      closeDispositionMutation.mutate({ id: caseDetail.id, status: dispositionStatus, reason: dispositionReason.trim() })
                     }}
-                    disabled={!dispositionReason || closeDispositionMutation.isPending}
+                    disabled={!dispositionReason.trim() || closeDispositionMutation.isPending}
                     className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded cursor-pointer"
                   >
                     Close Case
@@ -755,17 +791,18 @@ export function AmlDashboard() {
                         <td className="py-2.5 px-3 font-semibold text-ink">{s.matched_entry_name || '—'}</td>
                         <td className="py-2.5 px-3 text-ink-muted uppercase">{s.subject_type || 'MEMBER'}</td>
                         <td className="py-2.5 px-3 font-mono font-bold text-amber-700">{(Number(s.match_score ?? 0) * 100).toFixed(0)}%</td>
-                        <td className="py-2.5 px-3 font-bold text-violet-700">{s.status === 'POTENTIAL_MATCH' ? 'Needs review' : s.status === 'CONFIRMED' ? 'Confirmed match' : 'Cleared'}</td>
+                        <td className="py-2.5 px-3 font-bold text-violet-700">{s.status === 'POTENTIAL_MATCH' ? 'Needs review' : s.status === 'CONFIRMED_MATCH' ? 'Confirmed match' : s.status === 'CLEARED' ? 'Cleared' : 'Unknown'}</td>
                         <td className="py-2.5 px-3 text-right space-x-1">
                           {s.status === 'POTENTIAL_MATCH' && (
                             <>
                               <button
-                                onClick={() => clearSanctionsMutation.mutate(s.id)}
+                                onClick={() => openDecision(s.id, 'clear')}
                                 className="px-2 py-1 bg-gray-100 text-ink-muted rounded text-[10px] font-bold"
                               >
                                 Clear
                               </button>
                               <button
+                                disabled={confirmSanctionsMutation.isPending || clearSanctionsMutation.isPending}
                                 onClick={() => confirmSanctionsMutation.mutate(s.id)}
                                 className="px-2 py-1 bg-red-600 text-white rounded text-[10px] font-bold"
                               >

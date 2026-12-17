@@ -74,7 +74,7 @@ export default function TransferScreen() {
 
   const transfer = useInternalTransfer()
   const numericAmount = Number(String(amount).replace(/[^0-9.]/g, '')) || 0
-  const available = Number(fosaAccount?.amount ?? 0)
+  const available = fosaAccount?.available_balance ?? null
   const selectedLoan = loanId ? repayableLoans.find((l: any) => l.id === loanId) : repayableLoans[0]
 
   const submit = () => {
@@ -86,8 +86,8 @@ export default function TransferScreen() {
       Alert.alert('Enter amount', 'Enter an amount greater than zero.')
       return
     }
-    if (numericAmount > available) {
-      Alert.alert('Insufficient balance', `You can transfer up to KES ${available.toLocaleString()} from FOSA.`)
+    if (numericAmount > (available ?? Number(fosaAccount?.amount ?? 0))) {
+      Alert.alert('Insufficient balance', 'The amount exceeds your account balance.')
       return
     }
     if (destinationKind === 'LOAN_REPAYMENT' && !selectedLoan) {
@@ -177,7 +177,7 @@ export default function TransferScreen() {
           <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>From</Text>
           <View style={{ padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, marginBottom: 20 }}>
             <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>FOSA savings</Text>
-            <Text style={{ color: c.textMuted, fontSize: 12 }}>Available: KES {available.toLocaleString()}</Text>
+            <Text style={{ color: c.textMuted, fontSize: 12 }}>{available === null ? 'Available balance will be checked by your SACCO.' : 'Available KES ' + available.toLocaleString()}</Text>
           </View>
 
           <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>To</Text>

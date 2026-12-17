@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { Icon } from '../../components/ui/Icon'
 import { Skeleton } from '../../components/ui/Skeleton'
@@ -22,64 +22,69 @@ const SUGGESTIONS = [
 export default function AssistantScreen() {
   const insets = useSafeAreaInsets()
   const { colors: c } = useTheme()
-  const [conversationId, setConversationId] = useState<string | null>(null)
-  const [messages, setMessages] = useState<Bubble[]>([])
+  const queryClient = useQueryClient()
+  // Only the initial undefined selection should resume the latest chat.
+  const [selection, setSelection] = useState<string | null | undefined>(undefined)
+  const [localMessages, setMessages] = useState<Bubble[] | null>(null)
+  const [showHistory, setShowHistory] = useState(false)
   const [input, setInput] = useState('')
   const [disabledReason, setDisabledReason] = useState<string | null>(null)
   const scrollRef = useRef<ScrollView>(null)
 
-  const { data: conversations, isLoading: isHistoryLoading } = useQuery({
+  const { data: conversations, isLoading: isHistoryLoading, isError: listError, refetch: reloadList } = useQuery({
     queryKey: ['assistant-conversations'],
     queryFn: () => api.assistant.getConversations(),
   })
 
-  const { data: history, isLoading: isMessagesLoading } = useQuery({
+  const conversationId = selection === undefined ? conversations?.[0]?.id : selection
+  const { data: history, isLoading: isMessagesLoading, isError: messagesError, refetch: reloadMessages } = useQuery({
     queryKey: ['assistant-messages', conversationId],
     queryFn: () => api.assistant.getMessages(conversationId as string),
-    enabled: !!conversationId,
+    enabled: !!conversationId && localMessages === null,
   })
 
-  // Resume the most recent conversation on first load, if one exists.
-  useEffect(() => {
-    if (conversationId === null && conversations && conversations.length > 0) {
-      setConversationId(conversations[0].id)
-    }
-  }, [conversations, conversationId])
-
-  useEffect(() => {
-    if (history) {
-      setMessages(history.map((m) => ({ id: m.id, role: m.role, content: m.content })))
-    }
-  }, [history])
+  const messages: Bubble[] = localMessages ?? history ?? []
+  const loading = (selection === undefined && isHistoryLoading) || isMessagesLoading
+  const historyError = (selection === undefined && listError) || (localMessages === null && !!conversationId && messagesError)
+  const selectChat = (id: string | null) => {
+    setSelection(id)
+    setMessages(null)
+    setDisabledReason(null)
+    setInput('')
+    setShowHistory(false)
+  }
 
   const send = useMutation({
     mutationFn: (text: string) => api.assistant.sendMessage(text, conversationId ?? undefined),
-    onSuccess: (result, text) => {
-      setConversationId(result.conversation_id)
+    onSuccess: result => {
+      setSelection(result.conversation_id)
+      void queryClient.invalidateQueries({ queryKey: ['assistant-conversations'] })
+      void queryClient.invalidateQueries({ queryKey: ['assistant-messages', result.conversation_id] })
       setMessages((prev) => [
-        ...prev.filter((m) => !m.pending),
+        ...(prev ?? []).filter((m) => !m.pending),
         { id: `${Date.now()}-reply`, role: 'ASSISTANT', content: result.reply },
       ])
     },
     onError: (error: any) => {
-      setMessages((prev) => prev.filter((m) => !m.pending))
+      setMessages((prev) => (prev ?? []).filter((m) => !m.pending))
       if (error?.code === 'NO_APPROVED_MEMBERSHIP') {
         setDisabledReason("You'll need an active SACCO membership before you can chat with the assistant.")
       } else if (error?.code === 'ASSISTANT_DISABLED') {
         setDisabledReason("Your SACCO hasn't turned the assistant on yet.")
       } else if (error?.code === 'ASSISTANT_UNAVAILABLE') {
-        setMessages((prev) => [...prev, { id: `${Date.now()}-err`, role: 'ASSISTANT', content: "I'm having trouble replying right now — please try again in a moment." }])
+        setMessages((prev) => [...(prev ?? []), { id: `${Date.now()}-err`, role: 'ASSISTANT', content: "I'm having trouble replying right now — please try again in a moment." }])
       } else {
-        setMessages((prev) => [...prev, { id: `${Date.now()}-err`, role: 'ASSISTANT', content: error?.message || 'Something went wrong. Please try again.' }])
+        setMessages((prev) => [...(prev ?? []), { id: `${Date.now()}-err`, role: 'ASSISTANT', content: error?.message || 'Something went wrong. Please try again.' }])
       }
     },
   })
 
   const handleSend = (text?: string) => {
     const value = (text ?? input).trim()
-    if (!value || send.isPending) return
+    if (!value || send.isPending || historyError || loading) return
+    setSelection(conversationId ?? null)
     setInput('')
-    setMessages((prev) => [...prev, { id: `${Date.now()}-user`, role: 'USER', content: value }, { id: 'pending', role: 'ASSISTANT', content: '', pending: true }])
+    setMessages([...messages, { id: `${Date.now()}-user`, role: 'USER', content: value }, { id: 'pending', role: 'ASSISTANT', content: '', pending: true }])
     send.mutate(value)
   }
 
@@ -98,9 +103,16 @@ export default function AssistantScreen() {
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>SACCO Assistant</Text>
             <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>Answers questions — can't make payments or changes for you</Text>
           </View>
-          {messages.length > 0 && (
+          {!!conversations?.length && (
+            <TouchableOpacity disabled={send.isPending} onPress={() => setShowHistory(!showHistory)}>
+              <Text style={{ color: c.accent }}>History</Text>
+            </TouchableOpacity>
+          )}
+          {(!!conversationId || messages.length > 0 || historyError) && (
             <TouchableOpacity
-              onPress={() => { setConversationId(null); setMessages([]); setDisabledReason(null) }}
+              accessibilityLabel="New chat"
+              disabled={send.isPending}
+              onPress={() => selectChat(null)}
               style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}
             >
               <Icon name="plus" size={16} color={c.text} />
@@ -109,9 +121,24 @@ export default function AssistantScreen() {
         </View>
       </View>
 
+      {showHistory && (
+        <ScrollView style={{ maxHeight: 200 }}>
+          {conversations?.map(chat => (
+            <TouchableOpacity key={chat.id} disabled={send.isPending} onPress={() => selectChat(chat.id)} style={{ padding: 12 }}>
+              <Text style={{ color: chat.id === conversationId ? c.accent : c.text }}>
+                {new Date(chat.last_active_at).toLocaleString()}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 16, gap: 10, flexGrow: 1 }}>
-          {isHistoryLoading || isMessagesLoading ? (
+          {historyError ? (
+            <TouchableOpacity onPress={() => listError && selection === undefined ? reloadList() : reloadMessages()}>
+              <Text style={{ color: c.text }}>Could not load chat history. Tap to retry.</Text>
+            </TouchableOpacity>
+          ) : loading ? (
             <View style={{ gap: 10 }}>
               <Skeleton height={44} borderRadius={14} />
               <Skeleton height={64} borderRadius={14} />
@@ -159,13 +186,14 @@ export default function AssistantScreen() {
           )}
         </ScrollView>
 
-        {!disabledReason && (
+        {!disabledReason && !loading && !historyError && (
           <View style={{ flexDirection: 'row', gap: 8, padding: 12, borderTopWidth: 0.5, borderTopColor: c.border, paddingBottom: insets.bottom + 12 }}>
             <TextInput
               value={input}
               onChangeText={setInput}
               placeholder="Ask a question..."
               placeholderTextColor={c.textFaint}
+              maxLength={2000}
               multiline
               style={{ flex: 1, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, color: c.text, fontSize: 13, maxHeight: 100 }}
             />

@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { QueryKeys, STALE_TIMES } from '@saccosphere/config'
-import { api, generateIdempotencyKey } from '@saccosphere/api-client'
+import { api, generateIdempotencyKey, type WithdrawalInput } from '@saccosphere/api-client'
 import type { STKPushInput } from '@saccosphere/schemas'
 
 export function useInitiatePayment() {
@@ -27,8 +27,12 @@ export function useFeePreview(params: { type: 'deposit' | 'repayment' | 'withdra
 export function useWithdrawSavings() {
   const idempotencyKeyRef = useRef(generateIdempotencyKey())
   return useMutation({
-    mutationFn: (data: { sacco_id: string; saving_id: string; amount: number; phone_number: string; verification_code?: string }) =>
-      api.payments.withdrawSavings(data, idempotencyKeyRef.current),
+    retry: false,
+    mutationFn: (data: WithdrawalInput) => api.payments.withdrawSavings(data, idempotencyKeyRef.current),
+    onError: (error: any) => {
+      // Only a definitive rejection before payout permits correcting the request.
+      if (error.status === 400) idempotencyKeyRef.current = generateIdempotencyKey()
+    },
   })
 }
 

@@ -9,15 +9,17 @@
 
 import axios, { AxiosInstance, AxiosRequestConfig } from 'axios'
 import { getApiUrl, ErrorCode } from '@saccosphere/config'
-import type { ZodType } from 'zod'
+import { z, type ZodType } from 'zod'
 
 // ─── IN-MEMORY TOKEN STORE ────────────────────────────────────────────────────
 
+let sessionVersion = 0
 let _accessToken: string | null = null
 let _refreshToken: string | null = null
 let _saccoId: string | null = null
 
 export const setAccessToken = (token: string | null): void => {
+  if (_accessToken !== token) sessionVersion++
   _accessToken = token
 }
 
@@ -30,16 +32,18 @@ export const setRefreshToken = (token: string | null): void => {
 export const getRefreshToken = (): string | null => _refreshToken
 
 export const setSaccoId = (saccoId: string | null): void => {
+  if (_saccoId !== saccoId) sessionVersion++
   _saccoId = saccoId
 }
 
 export const getSaccoId = (): string | null => _saccoId
 
 export const clearAccessToken = (): void => {
-  _accessToken = null
+  setAccessToken(null)
 }
 
 export const clearTokens = (): void => {
+  sessionVersion++
   _accessToken = null
   _refreshToken = null
   _saccoId = null
@@ -119,17 +123,15 @@ export const axiosInstance: AxiosInstance = axios.create({
 
 axiosInstance.interceptors.request.use(
   (config) => {
-    if (_accessToken) {
+    const request = config as typeof config & { _session?: number }
+    if (request._session != null && request._session !== sessionVersion) throw new Error('Session changed.')
+    request._session = sessionVersion
+    if (_accessToken && config.url !== refreshUrl) {
       config.headers.Authorization = `Bearer ${_accessToken}`
     }
-    // NOTE: we intentionally do NOT send an `X-Sacco-ID` header. The deployed
-    // backend's CORS_ALLOW_HEADERS only whitelists `x-request-id`, so any
-    // `x-sacco-id` header makes the browser's CORS preflight fail and blocks
-    // every admin request. The backend's SaccoScopedMixin already falls back
-    // to the caller's own SACCO_ADMIN role's SACCO when no header is present,
-    // which is what the single-SACCO admin apps need. If multi-SACCO
-    // switching is ever required, add `x-sacco-id` to CORS_ALLOW_HEADERS in
-    // the backend and restore the header here.
+    if (_saccoId && config.url !== refreshUrl && !config.headers.has('X-Sacco-ID')) {
+      config.headers.set('X-Sacco-ID', _saccoId)
+    }
     config.headers['X-Request-ID'] = generateRequestId()
     return config
   },
@@ -139,18 +141,55 @@ axiosInstance.interceptors.request.use(
 
 // ─── RESPONSE INTERCEPTOR ─────────────────────────────────────────────────────
 
-let isRefreshing = false
-let refreshQueue: Array<(token: string) => void> = []
+const refreshUrl = '/accounts/token/refresh/'
+const tokenSchema = z.object({ access: z.string().min(1), refresh: z.string().min(1).optional() })
+type Tokens = z.infer<typeof tokenSchema>
+let refreshing: { version: number; token: string; promise: Promise<Tokens> } | undefined
+
+function forceLogout(reason: string) {
+  clearTokens()
+  _forcedLogoutListener?.(reason)
+  if (canDispatchWindowEvent()) window.dispatchEvent(new CustomEvent('saccosphere:logout', { detail: { reason } }))
+}
+
+// A single promise resolves or rejects every waiter. The refresh URL itself
+// never enters the 401 handler, including during startup.
+export function refreshSession(token = _refreshToken): Promise<Tokens> {
+  if (!token) return Promise.reject(new Error('Missing refresh token.'))
+  const version = sessionVersion
+  if (refreshing?.version === version && refreshing.token === token) return refreshing.promise
+  const promise = apiCall<Tokens>('POST', refreshUrl, { refresh: token }, { responseSchema: tokenSchema })
+    .then(tokens => {
+      if (version !== sessionVersion) throw new Error('Session changed.')
+      _accessToken = tokens.access
+      setRefreshToken(tokens.refresh ?? token)
+      if (tokens.refresh) {
+        _tokenRotatedListener?.(tokens.refresh)
+        if (canDispatchWindowEvent()) window.dispatchEvent(new CustomEvent('saccosphere:token_rotated', {
+          detail: { refreshToken: tokens.refresh },
+        }))
+      }
+      return tokens
+    })
+    .catch(error => {
+      if (version === sessionVersion && _accessToken && [400, 401, 403].includes(error.status))
+        forceLogout('token_refresh_failed')
+      throw error
+    })
+    .finally(() => { if (refreshing?.promise === promise) refreshing = undefined })
+  refreshing = { version, token, promise }
+  return promise
+}
 
 axiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const original = error.config as AxiosRequestConfig & { _retry?: boolean }
+    const original = error.config as AxiosRequestConfig & { _retry?: boolean; _session?: number }
 
     // P24 cross-cutting error codes — checked first, on every failed request,
     // regardless of HTTP status, so no individual screen has to know to look
     // for these. See onSectorModuleDisabled/onActiveSaccoProblem above.
-    const errorCode = error.response?.data?.error_code
+    const errorCode = error.response?.data?.error_code ?? error.response?.data?.error?.code
     if (errorCode === 'SECTOR_MODULE_DISABLED') {
       const module = error.response?.data?.errors?.module
       _sectorModuleDisabledListener?.({ code: module?.code ?? 'unknown', name: module?.name ?? 'This feature' })
@@ -158,78 +197,17 @@ axiosInstance.interceptors.response.use(
       _activeSaccoProblemListener?.(errorCode === 'ACTIVE_SACCO_INVALID' ? 'invalid' : 'required')
     }
 
-    // Handle 401 — attempt silent token refresh, then retry original request
-    if (error.response?.status === 401 && !original._retry) {
-      // If no refresh token, clear tokens & trigger forced logout so host app redirects to login
-      if (!_refreshToken) {
-        clearTokens()
-        _forcedLogoutListener?.('no_refresh_token')
-        if (canDispatchWindowEvent()) {
-          window.dispatchEvent(new CustomEvent('saccosphere:logout', {
-            detail: { reason: 'no_refresh_token' }
-          }))
-        }
-        return Promise.reject(error)
-      }
-
-      if (isRefreshing) {
-        // Another request already triggered refresh — queue this one
-        return new Promise((resolve) => {
-          refreshQueue.push((newToken: string) => {
-            original.headers = original.headers ?? {}
-            original.headers.Authorization = `Bearer ${newToken}`
-            resolve(axiosInstance(original))
-          })
-        })
-      }
-
-      original._retry = true
-      isRefreshing = true
-
-      try {
-        const { data } = await axiosInstance.post('/accounts/token/refresh/', {
-          refresh: _refreshToken,
-        })
-        const payload = data.data !== undefined ? data.data : data
-        const newToken: string = payload.access
-        const newRefreshToken: string | undefined = payload.refresh
-
-        setAccessToken(newToken)
-        if (newRefreshToken) {
-          setRefreshToken(newRefreshToken)
-          // Persist the rotated token via the host callback (native + web),
-          // and keep the window event for existing web listeners.
-          _tokenRotatedListener?.(newRefreshToken)
-          if (canDispatchWindowEvent()) {
-            window.dispatchEvent(new CustomEvent('saccosphere:token_rotated', {
-              detail: { refreshToken: newRefreshToken }
-            }))
-          }
-        }
-
-        refreshQueue.forEach((cb) => cb(newToken))
-        refreshQueue = []
-
-        original.headers = original.headers ?? {}
-        original.headers.Authorization = `Bearer ${newToken}`
-        return axiosInstance(original)
-      } catch (refreshError) {
-        clearTokens()
-        refreshQueue = []
-        _forcedLogoutListener?.('token_refresh_failed')
-        if (canDispatchWindowEvent()) {
-          window.dispatchEvent(new CustomEvent('saccosphere:logout', {
-            detail: { reason: 'token_refresh_failed' }
-          }))
-        }
-
-        return Promise.reject(refreshError)
-      } finally {
-        isRefreshing = false
-      }
+    if (error.response?.status !== 401 || !original || original.url === refreshUrl ||
+        original._retry || original._session !== sessionVersion || !_accessToken) throw error
+    if (!_refreshToken) {
+      forceLogout('no_refresh_token')
+      throw error
     }
-
-    return Promise.reject(error)
+    original._retry = true
+    // A delayed 401 may refer to the token just replaced by another request.
+    if (original.headers?.Authorization === 'Bearer ' + _accessToken) await refreshSession()
+    if (original._session !== sessionVersion) throw error
+    return axiosInstance(original)
   }
 )
 
@@ -247,7 +225,24 @@ export interface ApiError {
   correlationId?: string
 }
 
+// React Query passes the number of failures before this attempt.
+// Only read queries may retry. A 401 is handled separately by the interceptor.
+export function retryRead(failureCount: number, error: unknown): boolean {
+  if (failureCount !== 0 || !error || typeof error !== 'object') return false
+  const { code, status, response, config } = error as ApiError & {
+    response?: { status?: number }
+    config?: { method?: string }
+  }
+  if (config?.method && config.method.toUpperCase() !== 'GET') return false
+  const http = status ?? response?.status
+  return http == null
+    ? code === ErrorCode.NETWORK_ERROR || ['ERR_NETWORK', 'ECONNABORTED', 'ETIMEDOUT'].includes(code)
+    : [500, 502, 503, 504].includes(http)
+}
+
 export interface ApiCallOptions {
+  /** Explicit scope for verifying an admin selection before changing shared state. */
+  saccoId?: string
   params?: Record<string, unknown>
   /**
    * Send an Idempotency-Key header. When `idempotencyKey` is also given, that
@@ -258,21 +253,44 @@ export interface ApiCallOptions {
    */
   idempotent?: boolean
   idempotencyKey?: string
+  /** Retain tenant and date metadata returned alongside data. */
+  preserveEnvelope?: boolean
   responseSchema?: ZodType
 }
 
 const GENERIC_BACKEND_MESSAGES = new Set(['Validation error', 'Request failed', 'Internal server error'])
 
-// custom_exception_handler's `errors` field is either a DRF field-error dict
-// ({field: [msg, ...]}) or {detail: msg} for non-field errors — flatten
-// either into one human-readable string.
-const flattenFieldErrors = (errors: unknown): string | null => {
-  if (!errors || typeof errors !== 'object') return null
-  const parts = Object.entries(errors as Record<string, unknown>).flatMap(([field, messages]) => {
-    const list = Array.isArray(messages) ? messages : [messages]
-    return list.map((m) => (field === 'detail' || field === 'non_field_errors' ? String(m) : `${field}: ${m}`))
-  })
-  return parts.length > 0 ? parts.join(' ') : null
+// Preserve the backend body for workflows that inspect structured details.
+function responseError(raw: unknown, status: number, correlation?: unknown): ApiError {
+  const body = raw && typeof raw === 'object' ? raw as Record<string, any> : {}
+  const nested = body.error && typeof body.error === 'object' ? body.error : {}
+  const fields: Record<string, string[]> = {}
+  function collect(value: unknown, key: string) {
+    if (Array.isArray(value)) value.forEach(item => collect(item, key))
+    else if (value && typeof value === 'object') {
+      for (const [name, child] of Object.entries(value)) collect(child, key ? key + '.' + name : name)
+    } else if (typeof value === 'string') (fields[key || 'detail'] ??= []).push(value)
+  }
+  const errors = body.errors ?? nested.fields ?? nested.errors
+  if (errors) collect(errors, '')
+  else if (Array.isArray(raw)) collect(raw, '')
+  else if (status === 400 || status === 422) {
+    for (const [name, value] of Object.entries(body)) if (Array.isArray(value) || (typeof value === 'string' && !['message','code','error_code','error','correlation_id'].includes(name))) collect(value, name)
+  }
+  const detail = Object.entries(fields).map(([key, values]) =>
+    (['detail', 'non_field_errors'].includes(key) ? '' : key + ': ') + values.join(' ')).join(' ')
+  const message = [body.error, nested.message, nested.detail, body.detail, body.message, raw]
+    .find(value => typeof value === 'string' && value.trim() && !value.trim().startsWith('<'))
+  const code = body.error_code ?? nested.code ?? body.code
+  return {
+    code: typeof code === 'string' ? code : 'HTTP_' + status,
+    status,
+    message: detail && (!message || GENERIC_BACKEND_MESSAGES.has(message)) ? detail : message || 'Request failed.',
+    fields: detail ? fields : undefined,
+    field: nested.field ?? body.field,
+    details: nested.details ?? body,
+    correlationId: correlation ? String(correlation) : body.correlation_id,
+  }
 }
 
 export async function apiCall<T>(
@@ -283,6 +301,7 @@ export async function apiCall<T>(
 ): Promise<T> {
   const config: AxiosRequestConfig = { method, url }
 
+  if (options?.saccoId) config.headers = { 'X-Sacco-ID': options.saccoId }
   if (payload) config.data = payload
   if (options?.params) config.params = options.params
   if (typeof FormData !== 'undefined' && payload instanceof FormData) {
@@ -310,10 +329,12 @@ export async function apiCall<T>(
     // (StandardResponseMixin.ok(None, message)) — treat null the same as
     // undefined so the top-level envelope (with `message`) is returned
     // instead of a bare `null` that fails any responseSchema.
-    const responseData = response.data.data
-    const data = responseData !== undefined && responseData !== null ? responseData : response.data
+    if (response.data?.success === false) throw responseError(response.data, response.status, response.headers['x-correlation-id'])
+    const responseData = response.data?.data
+    const data = !options?.preserveEnvelope && responseData !== undefined && responseData !== null ? responseData : response.data
     return options?.responseSchema ? (options.responseSchema.parse(data) as T) : (data as T)
   } catch (error: unknown) {
+    if (error && typeof error === 'object' && 'code' in error && 'message' in error && !axios.isAxiosError(error)) throw error
     if (error && typeof error === 'object' && 'name' in error && error.name === 'ZodError') {
       const validationError: ApiError = {
         code: ErrorCode.VALIDATION_ERROR,
@@ -323,29 +344,10 @@ export async function apiCall<T>(
       throw validationError
     }
 
+    if (axios.isCancel(error)) throw error
     if (axios.isAxiosError(error) && error.response) {
-      const responseData = error.response.data
-      const fields = responseData?.errors ?? undefined
-      const fieldMessage = flattenFieldErrors(fields)
-      const backendMessage = responseData?.message ?? responseData?.detail
-      // custom_exception_handler always sends a generic placeholder
-      // ('Validation error', 'Request failed', ...) alongside the real,
-      // field-specific reason in `errors` — prefer the specific one so
-      // callers that just show `.message` (most of them) aren't stuck with
-      // "Validation error" for every 400.
-      const apiError: ApiError = responseData?.error ?? {
-        code: responseData?.error_code ?? ErrorCode.NETWORK_ERROR,
-        message:
-          (fieldMessage && (!backendMessage || GENERIC_BACKEND_MESSAGES.has(backendMessage))
-            ? fieldMessage
-            : backendMessage) ?? 'An unexpected error occurred. Please try again.',
-        fields,
-        details: typeof responseData === 'object' ? responseData : undefined,
-      }
-      apiError.status = error.response.status
-      const correlationId = error.response.headers?.['x-correlation-id']
-      if (correlationId) apiError.correlationId = String(correlationId)
-      throw apiError
+      const { data, status, headers } = error.response
+      throw responseError(data, status, headers?.['x-correlation-id'])
     }
     const isTimeout =
       axios.isAxiosError(error) &&

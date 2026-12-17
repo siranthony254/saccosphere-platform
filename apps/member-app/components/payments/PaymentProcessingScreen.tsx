@@ -48,7 +48,7 @@ export default function PaymentProcessingScreen({
   const { colors: c } = useTheme()
   const insets = useSafeAreaInsets()
   const { data: status, isLoading } = usePaymentStatus(checkoutRequestId ?? '')
-  const [pollCount, setPollCount] = useState(0)
+  const [timedOut, setTimedOut] = useState(false)
   const [hasStartedPolling, setHasStartedPolling] = useState(false)
 
   // Start polling when checkoutRequestId is available
@@ -70,24 +70,12 @@ export default function PaymentProcessingScreen({
     }
   }, [status, isLoading, onComplete, checkoutRequestId, hasStartedPolling])
 
-  // Stop polling after 30 attempts (2 minutes with 4-second intervals)
+  // A late callback can still settle this checkout. Keep checking until the member leaves.
   useEffect(() => {
     if (!hasStartedPolling) return
-
-    const interval = setInterval(() => {
-      setPollCount((prev) => {
-        if (prev >= 30) {
-          clearInterval(interval)
-          hapticError()
-          onComplete(false, undefined, 'M-Pesa request timed out. Please check your phone connection and try again.')
-          return prev
-        }
-        return prev + 1
-      })
-    }, 4000)
-
-    return () => clearInterval(interval)
-  }, [onComplete, hasStartedPolling])
+    const timer = setTimeout(() => setTimedOut(true), 120000)
+    return () => clearTimeout(timer)
+  }, [hasStartedPolling])
 
   const purposeLabel = purpose === 'LOAN_REPAYMENT' ? 'Loan repayment' : 'Contribution'
   const feeKnown = platformFee !== null && grossAmount !== null
@@ -237,8 +225,11 @@ export default function PaymentProcessingScreen({
             <ActivityIndicator size="large" color={c.accent} />
           </View>
           <Text style={{ fontSize: 12, color: c.textMuted }}>
-            Polling payment status... ({pollCount}/30)
+            {timedOut ? 'Payment status unconfirmed. Check your activity before trying again.' : 'Checking payment status…'}
           </Text>
+          {timedOut && <TouchableOpacity onPress={onCancel}>
+            <Text style={{ color: c.accent, paddingVertical: 14 }}>Back to account</Text>
+          </TouchableOpacity>}
         </>
       )}
       </ScrollView>

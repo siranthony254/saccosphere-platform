@@ -11,8 +11,9 @@ interface PaymentSuccessScreenProps {
   amount: number
   saccoName: string
   purpose: 'SAVING_DEPOSIT' | 'LOAN_REPAYMENT'
-  mpesaRef: string
-  saccosphereRef: string
+  checkout: string
+  gross: number
+  saccosphereRef?: string
   newBalance?: number
   onBackToDashboard: () => void
   onViewReceipt?: () => void
@@ -22,7 +23,8 @@ export default function PaymentSuccessScreen({
   amount,
   saccoName,
   purpose,
-  mpesaRef,
+  checkout,
+  gross,
   saccosphereRef,
   newBalance,
   onBackToDashboard,
@@ -107,10 +109,10 @@ export default function PaymentSuccessScreen({
             borderColor: c.border,
           }}
         >
-          <SuccessRow label="Amount Paid" value={`KES ${amount.toLocaleString()}`} valueColor={c.success} />
-          <SuccessRow label="M-Pesa Reference" value={mpesaRef} monospace />
-          <SuccessRow label="SaccoSphere Ref" value={saccosphereRef} monospace />
-          <SuccessRow label="Transaction Time" value={new Date().toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' })} />
+          <SuccessRow label="Amount credited" value={'KES ' + amount.toLocaleString()} valueColor={c.success} />
+          <SuccessRow label="Total charged" value={'KES ' + gross.toLocaleString()} />
+          <SuccessRow label="M-Pesa checkout ID" value={checkout} monospace />
+          {saccosphereRef && <SuccessRow label="Transaction ID" value={saccosphereRef} monospace />}
           {newBalance !== undefined && (
             <SuccessRow label={`New ${saccoName} Balance`} value={`KES ${newBalance.toLocaleString()}`} valueColor={c.success} />
           )}
@@ -129,7 +131,7 @@ export default function PaymentSuccessScreen({
           }}
         >
           <Text style={{ fontSize: 12, color: '#4ade80', lineHeight: 18, fontWeight: '500' }}>
-            Your {purposeLabel.toLowerCase()} receipt has been generated and saved to your statements.
+            Your {purposeLabel.toLowerCase()} has been confirmed. Keep the checkout ID for follow-up.
           </Text>
         </View>
 
@@ -154,7 +156,7 @@ export default function PaymentSuccessScreen({
             onPress={onViewReceipt}
             style={{ alignItems: 'center', paddingVertical: 10 }}
           >
-            <Text style={{ color: c.textFaint, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1.5 }}>View Digital Receipt</Text>
+            <Text style={{ color: c.textFaint, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1.5 }}>View transaction</Text>
           </TouchableOpacity>
         )}
 

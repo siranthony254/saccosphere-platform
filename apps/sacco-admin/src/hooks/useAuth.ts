@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, clearTokens, setAccessToken, setRefreshToken, onSectorModuleDisabled, onActiveSaccoProblem } from '@saccosphere/api-client'
+import { api, clearTokens, setAccessToken, onTokenRotated, setRefreshToken, onSectorModuleDisabled, onActiveSaccoProblem } from '@saccosphere/api-client'
 import type { StaffLoginResult } from '@saccosphere/api-client'
 import { toast } from 'react-hot-toast'
 
@@ -48,17 +48,7 @@ export function useAuthBootstrap() {
       }
 
       try {
-        // Clear in-memory refresh token temporarily to prevent interceptor retry loop
-        const { setRefreshToken, axiosInstance } = await import('@saccosphere/api-client')
-        setRefreshToken(null)
-
-        const response = await axiosInstance.post('/accounts/token/refresh/', { refresh: refreshToken })
-
-        const newToken = response.data.data?.access || response.data.access
-        if (!newToken) throw new Error('No access token in refresh response')
-
-        setAccessToken(newToken)
-        setRefreshToken(refreshToken) // Restore it if refresh succeeded
+        const { access: newToken } = await api.auth.refresh(refreshToken)
 
         // /accounts/me/ already resolves sacco_id for a SACCO admin server-side
         // (UserProfileSerializer.get_sacco_id). The /management/roles/ response
@@ -72,6 +62,7 @@ export function useAuthBootstrap() {
         // Invalidate all queries to ensure fresh data on page load
         queryClient.invalidateQueries()
       } catch (error) {
+        if (!isMounted) return
         // A 401 here just means the stored refresh token expired/rotated —
         // that's a normal "please log in again", not an error worth shouting.
         const status = (error as { response?: { status?: number } })?.response?.status
@@ -88,12 +79,14 @@ export function useAuthBootstrap() {
     }
 
     const handleLogout = () => {
+      queryClient.clear()
       clearTokens()
       clearStoredRefreshToken()
       clearAuth()
     }
 
     window.addEventListener('saccosphere:logout', handleLogout)
+    onTokenRotated(saveRefreshToken)
     bootstrap()
 
     // A sector-pack endpoint got turned off for this SACCO mid-session (e.g.
@@ -124,6 +117,7 @@ export function useAuthBootstrap() {
       isMounted = false
       window.removeEventListener('saccosphere:logout', handleLogout)
       onSectorModuleDisabled(null)
+      onTokenRotated(null)
       onActiveSaccoProblem(null)
     }
   }, [setAuth, clearAuth, setAuthReady, queryClient])

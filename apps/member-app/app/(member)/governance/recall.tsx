@@ -34,7 +34,7 @@ export default function DelegateRecall() {
   const [errorText, setErrorText] = useState<string | null>(null)
 
   const startPetition = useMutation({
-    mutationFn: () => api.governance.createRecallMotion(delegateId || '', { reason: 'Member-initiated recall petition' }),
+    mutationFn: () => api.governance.createRecallMotion(delegateId || ''),
     onSuccess: (motion: any) => {
       setErrorText(null)
       setCreatedMotion(motion)
@@ -50,7 +50,7 @@ export default function DelegateRecall() {
     },
     onError: (error: Error) => {
       if (/already signed/i.test(error.message)) {
-        setErrorText(null)
+        setErrorText('You already signed this petition.')
         setSigned(null)
         return
       }
@@ -94,6 +94,7 @@ export default function DelegateRecall() {
         </Text>
       </View>
 
+      <Text selectable style={{color:c.text}}>{recallMotionId || delegateId}</Text>
       {recallMotionId ? (
         signed ? (
           <View style={{ backgroundColor: 'rgba(16,185,129,0.1)', borderWidth: 1, borderColor: c.success, borderRadius: 12, padding: 16, alignItems: 'center' }}>

@@ -1,0 +1,758 @@
+// Run with node --test packages/api-client/infrastructure.test.cjs
+const { test, beforeEach } = require('node:test')
+const assert = require('node:assert/strict')
+const ts = require('typescript')
+const fs = require('node:fs')
+const axios = require('axios')
+
+// Compile local workspace sources in memory. Never make a live request.
+require.extensions['.ts'] = (mod, file) => {
+  const { outputText } = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+    compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
+  })
+  mod._compile(outputText, file)
+}
+let handle
+axios.defaults.adapter = async config => {
+  const [status, data] = await handle(config)
+  const response = { status, data, config, headers: { 'x-correlation-id': 'trace' } }
+  if (status >= 400) throw new axios.AxiosError('Failed', 'ERR_BAD_RESPONSE', config, null, response)
+  return response
+}
+const client = require('./src/index.ts')
+const { api, apiCall } = client
+const id = '00000000-0000-4000-8000-000000000001'
+beforeEach(() => {
+  client.clearTokens()
+  handle = () => { throw new Error('Unexpected request') }
+})
+
+test('array endpoints preserve filters and read all Django pages', async () => {
+  handle = ({params, url}) => {
+    if (url.includes('refunds')) assert.equal(params.status, 'APPROVED')
+    const page = params.page
+    const row = {id:id.slice(0,-1)+page,created_at:'2026-12-01'}
+    if (url.includes('refunds')) Object.assign(row,{status:'APPROVED',payout_method:'BANK',amount:'13.75'})
+    if (url.includes('deceased-claims')) Object.assign(row,{
+      membership:id,status:'DOCUMENTS_PENDING',reported_at:'2026-12-01',documents:[],nominee_shares:[],
+    })
+    if (url.includes('payslip-inputs')) Object.assign(row,{
+      membership:id,source:'OFFICER_ENTERED',gross_pay:100,basic_salary:99,paye:1,nssf:0,
+      shif:0,housing_levy:0,existing_loan_deductions:0,fosa_sweeps:0,other_deductions:0,
+    })
+    if (url.includes('assistant')) Object.assign(row,{last_active_at:'2026-12-01',role:'USER',content:'Hello'})
+    return [200, {success:true, data:{count:2,total_pages:2,current_page:page,
+      next:page === 1 ? '?page=2' : null, results:[row]}}]
+  }
+  for (const rows of await Promise.all([
+    api.migrationToolkit.getBatches(), api.insiderLending.getPayslipInputs(),
+    api.saccoAdmin.getRefundQueue('APPROVED'), api.saccoAdmin.getDeceasedClaims(),
+    api.assistant.getConversations(), api.assistant.getMessages(id),
+    api.saccoAdmin.getKycQueue(), api.aml.getAlerts(), api.governance.getMeetings(),
+  ])) assert.deepEqual(rows.map(row => row.id), [id,id.slice(0,-1)+'2'])
+})
+
+test('flat arrays work, missing pages fail visibly', async () => {
+  const conversation = {id,created_at:'2026-12-01',last_active_at:'2026-12-01'}
+  handle = () => [200,[conversation]]
+  assert.deepEqual(await api.assistant.getConversations(), [conversation])
+  handle = () => [200,{count:2,results:[{id}]}]
+  await assert.rejects(api.assistant.getConversations())
+})
+
+for (const valid of [true, false]) test('concurrent 401s settle after one refresh, valid=' + valid, { timeout: 3000 }, async () => {
+  client.setAccessToken('old')
+  client.setRefreshToken('initial')
+  let refreshes = 0, attempts = 0
+  handle = async config => {
+    if (config.url.includes('token/refresh')) {
+      assert.equal(config.headers.Authorization, undefined)
+      refreshes++
+      await new Promise(resolve => setTimeout(resolve, 10))
+      return valid ? [200,{data:{access:'new',refresh:'rotated'}}] : [401,{detail:'Expired'}]
+    }
+    attempts++
+    return config.headers.Authorization === 'Bearer new' ? [200,'ok'] : [401,{}]
+  }
+  const results = await Promise.allSettled([apiCall('GET','/a'), apiCall('GET','/b')])
+  assert.equal(refreshes, 1)
+  assert.equal(attempts, valid ? 4 : 2)
+  assert.equal(client.getRefreshToken(), valid ? 'rotated' : null)
+  assert.ok(results.every(r => valid ? r.value === 'ok' : r.reason.status === 401))
+})
+
+test('logout while refreshing cannot restore the old session', async () => {
+  handle = () => { client.clearTokens(); return [200,{access:'stale'}] }
+  await assert.rejects(api.auth.refresh('original'))
+  assert.equal(client.getAccessToken(),null)
+})
+
+test('Django, DRF, plain text and nested errors keep status, message and support ID', async () => {
+  for (const [body, message] of [
+    [{error:'Blocked',error_code:'HOLD'},'Blocked'],
+    [{message:'Validation error',errors:{member:{name:['Required']}}},'member.name: Required'],
+    [{amount:['Invalid']},'amount: Invalid'],
+    [{error:{code:'INVALID',message:'Bad input'}},'Bad input'],
+    ['Try later','Try later'],
+  ]) {
+    handle = () => [400,body]
+    await assert.rejects(apiCall('POST','/test'), {message,status:400,correlationId:'trace'})
+  }
+  handle = () => [200,{success:false, error_code:'DECLINED',detail:'Rejected'}]
+  await assert.rejects(apiCall('POST','/test'),{code:'DECLINED'})
+  handle = () => [204,null]
+  assert.equal(await apiCall('DELETE','/test'),null)
+})
+
+test('explicit SACCO selection is verified before use and cleared at logout', async () => {
+  handle = config => {
+    assert.equal(config.headers['X-Sacco-ID'],id)
+    return [200,{sacco_id:id,sacco_name:'A'}]
+  }
+  assert.equal((await api.saccoAdmin.verifyContext(id)).sacco_id,id)
+  assert.equal(client.getSaccoId(),null)
+  client.setSaccoId(id)
+  await apiCall('PATCH','/management/action/',{})
+  client.clearTokens()
+  handle = config => {
+    assert.equal(config.headers['X-Sacco-ID'],undefined)
+    return [200,{sacco_id:id,sacco_name:'A'}]
+  }
+  await api.saccoAdmin.verifyContext()
+  handle = () => [200,{sacco_id:id,sacco_name:'A'}]
+  await assert.rejects(api.saccoAdmin.verifyContext(id.slice(0,-1)+'2'),/could not be verified/)
+})
+
+test('membership status is consistent across the member and admin views', async () => {
+  const statuses = ['APPROVED','PENDING','UNDER_REVIEW','LEFT','REJECTED','SUSPENDED','EXITING','DECEASED','FUTURE']
+  const rows = statuses.map(status => ({id, user:{email:'member@example.org',full_name:'Member'}, sacco:{id,name:'A'},status}))
+  handle = ({url}) => [200,url.includes('members') ? rows : {}]
+  const expected = ['active','applied','under_review','left','rejected','suspended','exiting','deceased','unknown']
+  assert.deepEqual((await api.member.getMemberships()).map(m => m.status),expected)
+  assert.deepEqual((await api.saccoAdmin.getMembers()).results.map(m => m.membership_status),expected)
+})
+
+test('unknown loan and transaction outcomes never imply success', async () => {
+  handle = () => [200,{id,status:'UNDER_REVIEW',amount:100,term_months:6,interest_rate:1,outstanding_balance:'100.00'}]
+  assert.equal((await api.loans.get(id)).status,'under_review')
+  handle = () => [200,{id,status:'FUTURE',amount:100,term_months:6,interest_rate:1,outstanding_balance:'100.00'}]
+  assert.equal((await api.loans.get(id)).status,'unknown')
+  for (const [type, status, expected] of [['transfer','UNKNOWN','unknown'],['c2b_deposit','PENDING_APPROVAL','pending_approval'],['withdrawal',null,'unknown']]) {
+    handle = () => [200,{id,status,transaction_type:type,amount:'12.00',created_at:'2026-01-01T00:00:00Z'}]
+    const row = await api.member.getTransaction(id)
+    assert.equal(row.status,expected)
+    assert.equal(row.txn_type,type === 'c2b_deposit' ? 'contribution' : type)
+  }
+})
+
+test('validate decimals, missing fields, returned identity and Django dates before rendering', async () => {
+  const loan = {id, amount:'100.10', outstanding_balance:'70.25',term_months:6,interest_rate:'8.5',
+    created_at:'2026-01-01T12:00:00+03:00',disbursement_date:'2026-01-02',status:'ACTIVE'}
+  handle = () => [200,loan]
+  assert.equal((await api.loans.get(id)).balance_remaining,70.25)
+  handle = () => [200,{...loan,amount:''}]
+  await assert.rejects(api.loans.get(id),{code:'INVALID_RESPONSE'})
+  handle = () => [200,{}]
+  await assert.rejects(api.saccoAdmin.getDashboard(),{code:'INVALID_RESPONSE'})
+  handle = () => [200,[{id,amount:null}]]
+  await assert.rejects(api.savings.list(),{code:'INVALID_RESPONSE'})
+  handle = () => [200,{...loan,id:id.slice(0,-1)+'2'}]
+  await assert.rejects(api.member.getTransaction(id),/mismatch/)
+  handle = () => [403,{detail:'Denied'}]
+  await assert.rejects(api.loans.get(id),{status:403})
+})
+
+test('portfolio includes share capital once and sums balances instead of counting loans', async () => {
+  const portfolio = {total_saccos:2, total_savings:'300.00',total_share_capital:50,total_active_loans:3,
+    saccos:[{sacco_id:id,savings_total:100,outstanding_loan_balance:'100.15'},
+      {sacco_id:id.slice(0,-1)+'2',savings_total:200,outstanding_loan_balance:'99.85'}],
+    recent_transactions:[]}
+  handle = ({url}) => [200,url.includes('portfolio') ? portfolio : []]
+  const dashboard = await api.member.getDashboard()
+  assert.equal(dashboard.total_balance,300)
+  assert.equal(dashboard.active_loans_balance,200)
+  portfolio.total_savings = '350'
+  await assert.rejects(api.member.getDashboard(),{code:'INVALID_RESPONSE'})
+})
+
+test('missing portfolio and loan eligibility are unavailable while real zeroes survive', async () => {
+  const membership = {id,sacco:{id,name:'A'},status:'APPROVED'}
+  handle = ({url}) => url.includes('memberships') ? [200,[membership]] : [503,{}]
+  const [row] = await api.member.getMemberships()
+  assert.equal(row.bosa_balance,null)
+  assert.equal(row.loan_limit,null)
+  handle = ({url}) => [200,url.includes('memberships') ? [membership] :
+    {saccos:[{sacco_id:id,bosa_total:'0.00'}],max_amount:0}]
+  const [zero] = await api.member.getMemberships()
+  assert.equal(zero.bosa_balance,0)
+  assert.equal(zero.loan_limit,0)
+})
+
+test('SACCO and platform dashboards require real totals and matching tenant IDs', async () => {
+  handle = () => [200,{}]
+  for (const load of [api.saccoAdmin.getLiquidityStatus,api.saccoAdmin.getNPLDashboard,
+    api.saccoAdmin.getDisbursementsDashboard,api.saccoAdmin.getContributionsDashboard,api.superAdmin.getDashboard])
+    await assert.rejects(load(),{code:'INVALID_RESPONSE'})
+  const current = {available_reserves:'0.00',pending_disbursements:0,utilisation_pct:0,at_risk:false}
+  handle = () => [200,{sacco_id:id,current}]
+  assert.equal((await api.saccoAdmin.getLiquidityStatus()).available_reserves,0)
+  client.setSaccoId(id.slice(0,-1)+'2')
+  await assert.rejects(api.saccoAdmin.getLiquidityStatus(),/does not match/)
+})
+
+test('only transient read failures get one query retry', () => {
+  for (const status of [500,502,503,504]) {
+    assert.equal(client.retryRead(0,{status}),true)
+    assert.equal(client.retryRead(1,{status}),false)
+  }
+  for (const status of [400,401,403,404,409,422,428,429,501])
+    assert.equal(client.retryRead(0,{status}),false)
+  assert.equal(client.retryRead(0,{code:'NETWORK_ERROR'}),true)
+  assert.equal(client.retryRead(0,{code:'INVALID_RESPONSE'}),false)
+  assert.equal(client.retryRead(0,{code:'ERR_CANCELED'}),false)
+  assert.equal(client.retryRead(0,{config:{method:'post'},response:{status:503}}),false)
+})
+
+test('an authentication replay preserves the key and cannot recurse', async () => {
+  client.setAccessToken('old')
+  client.setRefreshToken('initial')
+  const keys = []
+  let refreshes = 0
+  handle = config => {
+    if (config.url.includes('token/refresh')) {
+      refreshes++
+      return [200,{access:'fresh'}]
+    }
+    keys.push(config.headers['Idempotency-Key'])
+    return [401,{}]
+  }
+  await assert.rejects(apiCall('POST','/example/',{}, {idempotencyKey:'once'}),{status:401})
+  assert.equal(refreshes,1)
+  assert.deepEqual(keys,['once','once'])
+})
+
+test('application filters use Django membership statuses across pages', async () => {
+  const statuses = []
+  handle = ({params}) => {
+    statuses.push(params.status)
+    return [200,[]]
+  }
+  await api.saccoAdmin.getApplications({status:'ACTIVE'})
+  await api.saccoAdmin.getApplications()
+  assert.deepEqual(statuses,['APPROVED',undefined])
+})
+
+test('ledger entry pagination retains SACCO and category', async () => {
+  handle = ({params}) => {
+    assert.equal(params.sacco_id,id)
+    assert.equal(params.category,'DIVIDEND_PAYOUT')
+    return [200,{count:2,total_pages:2,current_page:params.page,next:params.page===1,results:[params.page]}]
+  }
+  assert.deepEqual(await api.member.getEntries({sacco_id:id,category:'DIVIDEND_PAYOUT'}),[1,2])
+})
+
+test('ledger balance uses current_balance and checks the SACCO', async () => {
+  handle = () => [200,{sacco_id:id,current_balance:'715.20',as_of_date:null}]
+  assert.equal((await api.member.getBalance(id)).total_balance,715.20)
+  await assert.rejects(api.member.getBalance(id.slice(0,-1)+'2'),/mismatch/)
+  handle = () => [200,{sacco_id:id}]
+  await assert.rejects(api.member.getBalance(id),{code:'INVALID_RESPONSE'})
+})
+
+test('KYC requires matching scope and a confirmed decision', async () => {
+  client.setSaccoId(id)
+  handle = () => [200,[{id,status:'PENDING_MANUAL'}]]
+  await assert.rejects(api.saccoAdmin.getKycQueue(),/cannot be verified/)
+  handle = () => [200,[{id,sacco_id:id,status:'PENDING_MANUAL'}]]
+  assert.equal((await api.saccoAdmin.getKycQueue()).length,1)
+  const decision = {status:'APPROVED',manual_verification_reason:'Documents verified'}
+  handle = config => {
+    assert.deepEqual(JSON.parse(config.data),decision)
+    return [200,{id,status:'APPROVED'}]
+  }
+  await api.saccoAdmin.reviewKyc(id,decision)
+  handle = () => [200,{id,status:'PENDING'}]
+  await assert.rejects(api.saccoAdmin.reviewKyc(id,decision),/could not be confirmed/)
+  handle = () => [400,{manual_verification_reason:'Reason required'}]
+  await assert.rejects(api.saccoAdmin.reviewKyc(id,decision),{message:'manual_verification_reason: Reason required'})
+})
+
+test('roles and approval queues reject repeated pages or counts that change mid-fetch', async () => {
+  for (const repeat of [true, false]) {
+    handle = ({params}) => [200, {count:!repeat && params.page===2 ? 3 : 2,
+      next:params.page===1,current_page:repeat ? 1 : params.page,total_pages:2,
+      results:params.page===1 ? [{id}] : [{id}, {id}].slice(0,repeat ? 1 : 2)}]
+    await assert.rejects(api.saccoAdmin.getRoles(id),/Records changed/)
+    await assert.rejects(api.approvals.getPending(),/Records changed/)
+  }
+})
+
+test('dividends use the services routes for AGM, batch, KRA and both simulations', async () => {
+  const base = '/services/dividends/declarations/' + id + '/'
+  const calls = []
+  const payload = { savings_type:id, period_start:'2025-01-01', period_end:'2025-12-31', declared_rate:10, calculation_method:'AVERAGE_MONTH_END' }
+  handle = c => {
+    calls.push([c.method,c.url,c.responseType,c.data && JSON.parse(c.data)])
+    return [200,{...payload, savings_type_id:id, method:payload.calculation_method, eligible_member_count:2,
+      gross_payout:'120',withholding_tax:'6',withholding_tax_configured:true,net_payout:'114',pro_forma_ratios:[]}]
+  }
+  const admin = api.saccoAdmin
+  await admin.recordDividendAgmApproval(id,' AGM-1 ')
+  await admin.getDividendBatchStatus(id)
+  await admin.exportDividendKraWithholdingCsv(id)
+  assert.equal((await admin.simulateDividend(payload)).net_payout,114)
+  await admin.exportDividendSimulationPdf(payload)
+  assert.deepEqual(calls,[
+    ['post',base+'agm-approval/',undefined,{agm_resolution_reference:'AGM-1'}],
+    ['get',base+'batch-status/',undefined,undefined],['get',base+'kra-export/','blob',undefined],
+    ['post','/services/dividends/simulate/',undefined,payload],['post','/services/dividends/simulate/pdf/','blob',payload],
+  ])
+  handle = () => [200,{}]
+  await assert.rejects(admin.simulateDividend(payload))
+})
+
+test('AML decisions require a trimmed reason and a matching result', async () => {
+  for (const [submit,status] of [[api.aml.dismissAlert,'DISMISSED_FALSE_POSITIVE'],[api.aml.clearSanctionsResult,'CLEARED']]) {
+    assert.throws(() => submit(id,'  '))
+    handle = c => {
+      assert.deepEqual(JSON.parse(c.data),{reason:'Checked evidence'})
+      return [200,{id,status}]
+    }
+    await submit(id,' Checked evidence ')
+    handle = () => [200,{id,status:'OPEN'}]
+    await assert.rejects(submit(id,'Checked evidence'))
+  }
+  handle = () => [200,{id,status:'CONFIRMED_MATCH'}]
+  await api.aml.confirmSanctionsResult(id)
+})
+
+test('complaint registration sends the membership FK, channel and supported category', async () => {
+  for (const membership of [null,id]) {
+    const data = {membership,description:'Delayed refund',category:'DELAY_REFUND',channel:'WALK_IN'}
+    handle = c => {
+      assert.deepEqual(JSON.parse(c.data),data)
+      return [201,{...data,id}]
+    }
+    await api.complaints.create({...data,complainant_name:'ignored'})
+    assert.throws(() => api.complaints.create({...data,category:'REFUND'}))
+    assert.throws(() => api.complaints.create({...data,channel:''}))
+  }
+})
+
+test('registration requires a membership and preserves exact asset cost', async () => {
+  const data = { membership_id:id, identifier:'KDA 123A', asset_class:'VEHICLE', acquisition_value:'1200.45' }
+  handle = c => {
+    assert.equal(c.url,'/lending/assets/')
+    assert.deepEqual(JSON.parse(c.data),data)
+    return [201,{id,membership:id}]
+  }
+  await api.lending.createAsset(data)
+  assert.throws(() => api.lending.createAsset({...data,membership_id:undefined}))
+  assert.throws(() => api.lending.createAsset({...data,acquisition_value:'1.234'}))
+  handle = () => [201,{id,membership:'other'}]
+  await assert.rejects(api.lending.createAsset(data))
+})
+
+test('valuation uses Django method, date and amount fields', async () => {
+  const data = {value:'1020.50',valued_on:'2026-01-31',method:'DESKTOP',valuer_name:'Office'}
+  handle = c => {
+    assert.equal(c.url,'/lending/assets/'+id+'/valuations/')
+    assert.deepEqual(JSON.parse(c.data),data)
+    return [201,{...data,asset:id}]
+  }
+  await api.lending.addValuation(id,data)
+  for (const invalid of [{method:''},{valued_on:'2026-02-31'},{value:'0'}])
+    assert.throws(() => api.lending.addValuation(id,{...data,...invalid}))
+})
+
+test('billing grants and removals POST booleans and verify the returned SACCO and state', async () => {
+  for (const admin of [api.superAdmin,api.saccoAdmin]) {
+    assert.throws(() => admin.updateBillingExemption(id,{exempt:true,reason:' '}))
+    for (const exempt of [true,false]) {
+      handle = c => {
+        assert.equal(c.method,'post')
+        assert.equal(c.url,'/billing/saccos/'+id+'/exemption/')
+        assert.deepEqual(JSON.parse(c.data),{exempt,reason:exempt?'Onboarding':''})
+        return [200,{sacco_id:id,billing_exempt:exempt,billing_exempt_reason:exempt?'Onboarding':''}]
+      }
+      await admin.updateBillingExemption(id,{exempt,reason:' Onboarding '})
+    }
+    handle = () => [200,{sacco_id:id,billing_exempt:true,billing_exempt_reason:'Wrong'}]
+    await assert.rejects(admin.updateBillingExemption(id,{exempt:false}))
+  }
+})
+
+test('job health handles keyed jobs on healthy 200 and degraded 503 without hiding real failures', async () => {
+  for (const status of ['ok','missing','stale','errored']) {
+    const ok = status === 'ok'
+    handle = () => [ok?200:503,{status:ok?'ok':'degraded',jobs:{
+      ledger:{status,last_run_at:status==='missing'?null:'2026-01-01T12:00:00+03:00',age_seconds:status==='missing'?null:90,max_age_seconds:100}}}]
+    const result = await api.superAdmin.getJobHealth()
+    assert.equal(result.jobs[0].name,'ledger')
+    assert.equal(result.jobs[0].status,status)
+    assert.equal(result.status,ok?'ok':'degraded')
+  }
+  handle = () => [200,{status:'ok',jobs:{}}]
+  assert.equal((await api.superAdmin.getJobHealth()).status,'unknown')
+  handle = () => [503,'Unavailable']
+  await assert.rejects(api.superAdmin.getJobHealth(),{status:503})
+})
+
+test('bank payouts require a reference and a matching paid refund', async () => {
+  const entry = {id, payout_method:'BANK',status:'APPROVED'}
+  handle = () => [200,[entry]]
+  await assert.rejects(api.saccoAdmin.getRefundQueue())
+  const pay = ref => api.saccoAdmin.markRefundBankPayout(id, ref)
+  await assert.rejects(pay('  '), /reference/)
+  handle = () => [200,entry]
+  await assert.rejects(pay('ABC'))
+  handle = c => {
+    assert.ok(c.url.endsWith('/refunds/'+id+'/bank-payout/'))
+    assert.deepEqual(JSON.parse(c.data), {bank_reference:'ABC'})
+    return [200,{...entry,status:'PAID',payout_reference:'ABC'}]
+  }
+  assert.equal((await pay(' ABC ')).status,'PAID')
+})
+
+test('claims use membership IDs and require real verification flags', async () => {
+  const claim = {id,membership:id,status:'DOCUMENTS_PENDING',reported_at:'2026-12-01',documents:[],nominee_shares:[]}
+  handle = c => {
+    assert.deepEqual(JSON.parse(c.data), {membership_id:id})
+    return [201,claim]
+  }
+  assert.deepEqual(await api.saccoAdmin.createDeceasedClaim(id),claim)
+  handle = () => [200,[{...claim,documents:[{id,document_type:'DEATH_CERTIFICATE',file_name:'f',is_verified:'false'}]}]]
+  await assert.rejects(api.saccoAdmin.getDeceasedClaims())
+})
+
+test('insider report reads all loan pages and checks related member and payslip fields', async () => {
+  const insider = api.insiderLending
+  assert.throws(() => insider.createDeclaration({membership:id,category:'RELATIVE'}), /related member/)
+  assert.throws(() => insider.createPayslipInput({membership:id,basic_salary:'1',gross_pay:'9.999'}), /amounts/)
+  handle = ({params:{page}}) => [200,{count:2,current_page:page,total_pages:2,next:page===1?'?page=2':null,results:[{loan_id:String(page)}]}]
+  assert.deepEqual((await insider.getLoanReport()).map(x => x.loan_id), ['1','2'])
+  handle = () => [200,[{id}]]
+  await assert.rejects(insider.getPayslipInputs())
+})
+
+test('migration distinguishes pending approvals from applied actions for this batch', async () => {
+  const m = api.migrationToolkit
+  for (const [action,status] of [[m.commitBatch,'COMMITTED'],[m.rollbackBatch,'ROLLED_BACK']]) {
+    handle = () => [202,{status:'PENDING',approval_request_id:id}]
+    assert.equal((await action(id)).status,'PENDING')
+    handle = () => [200,{status,batch_id:id}]
+    assert.equal((await action(id)).status,status)
+    handle = () => [200,{status,batch_id:'other'}]
+    await assert.rejects(action(id))
+    handle = () => [200,{status:'COMMIT_FAILED'}]
+    await assert.rejects(action(id))
+  }
+})
+
+test('migration reconciliation preserves member numbers and exact decimal totals', async () => {
+  const {parseTotals} = require('../../apps/super-admin/src/pages/MigrationToolkit/reconciliation.ts')
+  for (const invalid of ['', 'member_number,amount', 'a,0\na,1', 'a,1,000', 'a,5.555', 'a,NaN','a,1000000000000']) {
+    assert.throws(() => parseTotals(invalid))
+  }
+  const totals = parseTotals('member_number,amount\r\n001,999999999999.99\n002,0.00')
+  handle = c => {
+    assert.deepEqual(JSON.parse(c.data), {product:'LOANS',totals:{'001':'999999999999.99','002':'0.00'}})
+    return [200,{reconciliation_report:{LOANS:{}}}]
+  }
+  await api.migrationToolkit.reconcile(id,{product:'LOANS',totals})
+})
+
+test('public directory preserves filters, handles Django pages and distinguishes outages from empty results', async t => {
+  const {searchSaccos} = require('../../apps/website/lib/api.ts')
+  const original = global.fetch
+  t.after(() => { global.fetch = original })
+  global.fetch = async url => {
+    const q = new URL(url).searchParams
+    assert.equal(q.get('search'),'A & B')
+    assert.equal(q.get('sector'),'FINANCE')
+    assert.equal(q.get('page_size'),'9')
+    assert.equal(q.get('page'),'2')
+    return Response.json({success:true,data:{current_page:2,total_pages:3,results:[
+      {id,name:'A & B',member_count:40,is_verified:false,membership_open:true}
+    ]}})
+  }
+  const page = await searchSaccos({search:'A & B',sector:'FINANCE',page:2})
+  assert.equal(page.results[0].name,'A & B')
+  assert.equal(page.hasNext,true)
+  global.fetch = async () => Response.json({data:{total_pages:0,results:[]}})
+  assert.deepEqual(await searchSaccos(), {results:[],hasNext:false})
+  global.fetch = async () => Response.json({}, {status:503})
+  await assert.rejects(searchSaccos())
+})
+
+test('assistant distinguishes a new chat from a reply and rejects mismatched history', async () => {
+  const assistant = api.assistant
+  const response = {conversation_id:id,created_at:'2026-12-01',reply:'Hello'}
+  for (const selected of [undefined,id]) {
+    handle = c => {
+      assert.deepEqual(JSON.parse(c.data), selected ? {message:'Hi',conversation_id:id} : {message:'Hi'})
+      return [200,response]
+    }
+    assert.deepEqual(await assistant.sendMessage(' Hi ',selected),response)
+  }
+  handle = () => [200,{...response,conversation_id:id.slice(0,-1)+'2'}]
+  await assert.rejects(assistant.sendMessage('Hi',id))
+  handle = () => [200,[{id,role:'SYSTEM',content:'wrong',created_at:'2026-12-01'}]]
+  await assert.rejects(assistant.getMessages(id))
+  await assert.rejects(assistant.sendMessage('x'.repeat(2001)))
+})
+
+test('elections use schedule fields, self nomination, single checklist decisions and preserved voting windows', async () => {
+  const g = api.governance
+  const inputs = {election_type:'DELEGATE',seats_available:2,zone:id,voting_closes_at:new Date(Date.now()+86400000).toISOString()}
+  handle = c => {
+    const body=JSON.parse(c.data)
+    if(c.url.endsWith('/nominate/')) {assert.deepEqual(body,{});return [201,{id}]}
+    if(c.url.endsWith('/vetting-responses/')) {
+      assert.deepEqual(body,{checklist_item_id:3,passed:false})
+      return [200,{candidate:id,checklist_item:3,passed:false}]
+    }
+    if(c.url.endsWith('/open-voting/')) {assert.deepEqual(body,{voting_closes_at:inputs.voting_closes_at});return [200,{id}]}
+    assert.deepEqual(body,inputs)
+    return [201,{id,status:'DRAFT'}]
+  }
+  await g.createElection({...inputs,title:'Ignored'})
+  await assert.rejects(g.createElection({...inputs,zone:undefined}),/zone/)
+  await assert.rejects(g.createElection({...inputs,voting_opens_at:new Date(Date.now()+172800000).toISOString()}),/order/)
+  await g.nominateCandidate(id)
+  await g.submitVettingResponse(id,{checklist_item_id:3,passed:false})
+  await g.openVoting(id,{voting_closes_at:inputs.voting_closes_at})
+})
+
+test('meeting agenda and motions include the parent and minutes use POST', async () => {
+  const g=api.governance
+  const requests=[]
+  handle=c=>{requests.push([c.method,c.url,JSON.parse(c.data)]);return [200,{id}]}
+  await g.addAgendaItem(id,{order:1,title:'Review'})
+  await g.createMotion(id,{title:'Budget',motion_type:'GENERIC'})
+  await g.updateMinutes(id,' Minutes ')
+  const base='/governance/meetings/'+id+'/'
+  assert.deepEqual(requests,[
+    ['post',base+'agenda-items/',{order:1,title:'Review',meeting:id}],
+    ['post',base+'motions/',{title:'Budget',motion_type:'GENERIC',meeting:id}],
+    ['post',base+'minutes/',{content:'Minutes'}],
+  ])
+})
+
+test('member ballots reject duplicates and recall petitions only send supported fields',async()=>{
+  const g=api.governance
+  const bodies=[]
+  handle=c=>{bodies.push(JSON.parse(c.data));return [201,{id}]}
+  await assert.rejects(g.castVote(id,{option_codes:[id,id]}))
+  await assert.rejects(g.castVote(id,{option_codes:['RECALL','RETAIN']}))
+  await g.castVote(id,{option_codes:[id]})
+  await g.castVote(id,{option_codes:['RETAIN']})
+  await g.createRecallMotion(id)
+  assert.deepEqual(bodies,[{option_codes:[id]},{option_codes:['RETAIN']},{}])
+})
+
+test('agriculture settlement selects the payout run, verifies the event and protects bank references',async()=>{
+  const a=api.agriculture
+  const period=id.slice(0,-1)+'2'
+  handle=c=>{
+    assert.deepEqual(JSON.parse(c.data),{period})
+    return [200,{buyer:id,payout_run:period,id,status:'SETTLED'}]
+  }
+  await a.settleBuyerArrears(id,period,id)
+  await assert.rejects(a.settleBuyerArrears(id,period,period))
+  await assert.rejects(a.disburseToAgroDealer(id,{agro_dealer:id,rail:'BANK'}),/reference/)
+  handle=c=>{assert.equal(c.data.get('buyer'),id);assert.equal(c.data.get('file').name,'data.csv');return [201,{created:1,skipped:0,errors:[]}]}
+  await a.importDeliveriesCsv(new File(['csv'],'data.csv'),id)
+})
+
+test('transport operator licence is singular, route IDs numeric, rider and crew files multipart',async()=>{
+ const t=api.transport
+ handle=()=>[404,{detail:'No operator licence recorded for this SACCO.'}]
+ assert.equal(await t.getOperatorLicence(),null)
+ handle=()=>[200,{licence_number:'L'}]
+ assert.equal((await t.getOperatorLicence()).licence_number,'L')
+ handle=c=>{assert.deepEqual(JSON.parse(c.data),{route:1,name:'End'});return [201,{id:1}]}
+ await t.createTerminus({route:1,name:'End'})
+ const form=new FormData()
+ form.append('membership',id)
+ handle=c=>{assert.equal(c.data.get('membership'),id);return [201,{}]}
+ await t.registerBodaRider(form)
+ handle=c=>{assert.equal(c.data.get('expires_on'),'2027-02-03');assert.equal(c.data.get('document_type'),'CONTRACT');return [201,{}]}
+ await t.addCrewDocument(id,'CONTRACT',new File(['abc'],'contract.pdf'),'2027-02-03')
+})
+
+test('bursary application preserves exact income and Django dependant field names',async()=>{
+ const app={membership:id,dependant_name:'Kim',dependant_relationship:'Child',household_income_monthly:'0.00',dependents_in_school:1,requested_amount:'12.25'}
+ handle=c=>{assert.deepEqual(JSON.parse(c.data),app);return [201,{id,membership:id,status:'SUBMITTED'}]}
+ await api.education.submitBursaryApplication(app)
+ assert.throws(()=>api.education.submitBursaryApplication({...app,requested_amount:'0'}))
+})
+
+test('emergency release handles step-up, pending approval and executed release',async()=>{
+ const request=api.healthcare.requestApprovalEmergencyBosaRelease
+ handle=()=>[428,{detail:'Verify'}]
+ await assert.rejects(request(id),err=>err.status===428)
+ handle=c=>{assert.deepEqual(JSON.parse(c.data),{verification_code:'123456'});return [202,{status:'PENDING',approval_request_id:id}]}
+ assert.equal((await request(id,'123456')).status,'PENDING')
+ handle=()=>[200,{status:'RELEASED',release_id:id,withdrawal_reference:'R'}]
+ assert.equal((await request(id)).withdrawal_reference,'R')
+ handle=()=>[200,{}]
+ await assert.rejects(request(id))
+})
+
+test('remote employer verification links evidence and review outcomes to the selected verification',async()=>{
+ const t=api.technology
+ handle=c=>{assert.equal(c.data.get('kind'),'PAY_EVIDENCE');return [201,{id,verification:id,kind:'PAY_EVIDENCE'}]}
+ await t.uploadRemoteEmployerVerificationDocument(id,'PAY_EVIDENCE',new File(['doc'],'pay.pdf'))
+ handle=()=>[200,{id,status:'REJECTED'}]
+ await assert.rejects(t.approveRemoteEmployerVerification(id))
+ await t.rejectRemoteEmployerVerification(id,'Missing records')
+})
+
+test('finance validates subscription transitions and exact group amounts',async()=>{
+ const f=api.finance
+ handle=()=>[200,{subscription:{id,status:'WITHDRAWAL_PENDING'},payout:{}}]
+ await f.withdrawInvestmentSubscription(id)
+ await assert.rejects(f.confirmWithdrawInvestmentSubscription(id))
+ handle=()=>[200,{id,status:'CLOSED'}]
+ await f.confirmWithdrawInvestmentSubscription(id)
+ handle=c=>{assert.deepEqual(JSON.parse(c.data),{amount:'9007199254740993.25'});return [202,{approval_request_id:id,status:'PENDING'}]}
+ await f.withdrawGroupSubaccount(id,'9007199254740993.25')
+ assert.throws(()=>f.depositGroupSubaccount(id,'0'))
+})
+
+test('retail repayments use the advance ID and check the returned balance',async()=>{
+ const r=api.retail, invoice=id.slice(0,-1)+'2'
+ handle=c=>{
+   assert.ok(c.url.endsWith('/invoice-advances/'+id+'/repayment/'))
+   assert.deepEqual(JSON.parse(c.data),{amount:'99.25',reference:'Paid'})
+   return [200,{id,invoice,status:'ACTIVE',outstanding_balance:'23.50'}]
+ }
+ assert.equal((await r.repayInvoiceAdvance(id,{amount:'99.25',reference:'Paid'})).outstanding_balance,23.5)
+ handle=()=>[200,{id:invoice,invoice,status:'REPAID',outstanding_balance:0}]
+ await assert.rejects(r.repayInvoiceAdvance(id,{amount:'10'}))
+ assert.throws(()=>r.repayInvoiceAdvance(id,{amount:'-10'}))
+})
+
+test('external guarantor onboarding and review respect Django SMS and approval states', async()=>{
+ const g=api.saccoAdmin, photo=new File(['img'],'front.png')
+ const request={full_name:'Test Person',phone_number:'0712345678',id_number:'00123456',employment_status:'EMPLOYED',monthly_income:'1000',guarantee_amount:'110.50',id_front:photo}
+ handle=c=>{
+   assert.equal(c.data.get('id_front').name,'front.png')
+   assert.equal(c.data.get('id_number'),'00123456')
+   return [201,{id,loan:id,status:'PENDING_SMS'}]
+ }
+ await api.loans.submitExternalGuarantor(id,request)
+ await assert.rejects(api.loans.submitExternalGuarantor(id,{...request,guarantee_amount:99}))
+ handle=()=>[200,['ACCEPTED','UNDER_ADMIN_REVIEW','EXPIRED'].map((status,i)=>({...request,id:id.slice(0,-1)+i,loan:id,status,created_at:'2026-12-17'}))]
+ const rows=(await g.getExternalGuarantors()).results
+ assert.deepEqual(rows.map(r=>r.can_approve),[true,false,false])
+ assert.equal(rows[2].can_reject,false)
+ handle=c=>{assert.equal(c.method,'patch');assert.deepEqual(JSON.parse(c.data),{action:'APPROVE',admin_notes:'OK'});return [200,{id,status:'APPROVED_BY_ADMIN'}]}
+ await g.reviewExternalGuarantor(id,{action:'approve',notes:' OK '})
+ handle=()=>[200,{id,status:'ACCEPTED'}]
+ await assert.rejects(g.reviewExternalGuarantor(id,{action:'reject'}))
+})
+
+test('operational reports preserve Django scope, dates, detailed rows and reject incomplete exports',async()=>{
+ client.setSaccoId(id)
+ const report={success:true,sacco_id:id,type:'contributions',from_date:'2026-01-01',to_date:'2026-02-01',
+  data:{transaction_count:1,total_amount:'123.45',by_month:[{month:'2026-01-01',total_amount:'123.45',transaction_count:1}]}}
+ handle=()=>[200,report]
+ const download=()=>api.saccoAdmin.downloadReport({type:'contributions'})
+ const file=await download()
+ assert.ok(file.filename.includes('2026-01-01_2026-02-01'))
+ assert.match(await file.blob.text(),/2026-01-01,1,123.45/)
+ await assert.rejects(api.saccoAdmin.getReports({type:'contributions',from_date:'2026-01-02'}))
+ handle=()=>[200,{...report,sacco_id:id.slice(0,-1)+'2'}]
+ await assert.rejects(download())
+ handle=()=>[200,{...report,data:{...report.data,by_month:[]}}]
+ await assert.rejects(download())
+})
+
+test('loan data tapes verify completeness and refuse empty or non-file responses',async()=>{
+ client.setSaccoId(id)
+ const report={template:'sample',template_status:'SAMPLE',template_version:'1',rows:2,complete_rows:1,percent_complete:'50.0',
+  columns:[{header:'Grade',required:true,filled:1,missing:1}],incomplete_rows:[{loan_id:id,missing_required:['Grade']}]}
+ handle=()=>[200,report]
+ assert.equal((await api.lending.getDataTapeCompleteness('sample')).percent_complete,50)
+ await assert.rejects(api.lending.getDataTapeCompleteness('other'))
+ await assert.rejects(api.lending.exportDataTape('sample'))
+ handle=c=>[200,new Blob([c.params.file_format],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})]
+ assert.equal(await (await api.lending.exportDataTape('sample','xlsx')).text(),'xlsx')
+})
+
+test('audit summary exports every filtered page, quotes cells and detects repeated rows',async()=>{
+ const filters={action:'UPDATE',user:'member'}
+ let duplicate=false
+ handle=({params})=>{
+   assert.equal(params.user,filters.user)
+   assert.equal(params.action,filters.action)
+   const page=params.page
+   return [200,{success:true,data:{current_page:page,total_pages:2,count:2,next:page===1?'?page=2':null,
+     results:[{id:duplicate?1:page,created_at:'2026-12-17',action:'UPDATE',user_email:'=member,'+page,old_values:{test:'private detail'}}]}}]
+ }
+ const csv=await (await api.saccoAdmin.exportAuditLogs(filters)).text()
+ assert.match(csv,/'=member,2/)
+ assert.doesNotMatch(csv,/private detail/)
+ duplicate=true
+ await assert.rejects(api.saccoAdmin.exportAuditLogs(filters))
+})
+
+test('asset documents submit both dates and verify the asset and document type',async()=>{
+ const upload=()=>api.lending.addDocument(id,'LOGBOOK',new File(['file'],'book.pdf'),'2027-01-01','2026-01-01')
+ handle=c=>{
+   assert.equal(c.data.get('issued_on'),'2026-01-01')
+   assert.equal(c.data.get('expires_on'),'2027-01-01')
+   assert.equal(c.data.get('file').name,'book.pdf')
+   return [201,{id,asset:id,document_type:'LOGBOOK'}]
+ }
+ await upload()
+ handle=()=>[201,{id,asset:id,document_type:'OTHER'}]
+ await assert.rejects(upload())
+})
+
+test('income review posts corrected months, obligations and required rejection notes',async()=>{
+  const review={months:[{month:'2026-11-01',net_income:'2999.45'}],verified_obligations:'40.00',notes:'Adjusted'}
+  handle=c=>{assert.deepEqual(JSON.parse(c.data),review);return [200,{id,status:'APPROVED'}]}
+  await api.lending.approveIncomeVerification(id,review)
+  await assert.rejects(api.lending.rejectIncomeVerification(id,'   '))
+  handle=c=>{assert.deepEqual(JSON.parse(c.data),{notes:'Missing evidence'});return [200,{id,status:'REJECTED',review_notes:'Missing evidence'}]}
+  await api.lending.rejectIncomeVerification(id,' Missing evidence ')
+})
+
+test('income corrections reject negative monthly amounts before posting', async()=>{
+  await assert.rejects(api.lending.approveIncomeVerification(id,{months:[{month:'2026-11-01',net_income:'-1'}]}),/non-negative/)
+})
+
+test('member income history, submission and dated evidence use the selected SACCO',async()=>{
+  const sacco='7db65bf3-b9e9-4920-a501-adb316af4dbb'
+  const path='/lending/me/income-verifications/'
+  const body={months:[{month:'2026-10-01',net_income:'300.00'}],declared_monthly_obligations:'20.00'}
+  const row={id,membership:id,status:'PENDING',...body,evidence:[]}
+  const doc={kind:'INVOICES',period_start:'2026-10-01',period_end:'2026-10-31'}
+  handle=c=>{
+    assert.equal(c.headers.get('X-Sacco-ID'),sacco)
+    if(c.method==='get'){assert.equal(c.url,path);return [200,[row]]}
+    if(c.url===path){assert.deepEqual(JSON.parse(c.data),body);return [201,row]}
+    assert.equal(c.url,path+id+'/evidence/')
+    for(const [k,v] of Object.entries(doc))assert.equal(c.data.get(k),v)
+    assert.ok(c.data.get('file') instanceof Blob)
+    return [201,{id,...doc,file:'/media/file.jpg'}]
+  }
+  await api.lending.getMyIncomeVerifications(sacco,id)
+  await assert.rejects(api.lending.getMyIncomeVerifications(sacco,sacco),/invalid data/)
+  await api.lending.submitIncomeVerification(sacco,id,body)
+  await assert.rejects(api.lending.submitIncomeVerification(sacco,id,{...body,months:[...body.months,...body.months]}),/only once/)
+  const file=new Blob(['a'])
+  await api.lending.addIncomeVerificationEvidence(sacco,id,{...doc,file})
+  await assert.rejects(api.lending.addIncomeVerificationEvidence(sacco,id,{...doc,file,period_end:'2026-09-30'}),/precedes/)
+})
+
+test('voting cannot be opened outside its scheduled window',async()=>{
+  let calls=0
+  handle=()=>{calls++;return [200,{id}]}
+  await assert.rejects(api.governance.openVoting(id,{voting_opens_at:new Date(Date.now()+60000).toISOString()}),/not started/)
+  await assert.rejects(api.governance.openVoting(id,{voting_closes_at:new Date(Date.now()-60000).toISOString()}),/expired/)
+  assert.equal(calls,0)
+})

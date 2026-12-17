@@ -7,10 +7,16 @@ import { searchSaccos } from '@/lib/api'
 // the Next.js server instead, where CORS doesn't apply.
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams
-  const results = await searchSaccos({
-    search: params.get('search') ?? undefined,
-    sector: params.get('sector') ?? undefined,
-    county: params.get('county') ?? undefined,
-  })
-  return NextResponse.json({ results })
+  const page = Number(params.get('page') ?? 1)
+  if (!Number.isSafeInteger(page) || page < 1) return NextResponse.json({ error: 'Invalid page' }, { status: 400 })
+  try {
+    return NextResponse.json(await searchSaccos({
+      page,
+      search: params.get('search') ?? undefined,
+      sector: params.get('sector') ?? undefined,
+      county: params.get('county') ?? undefined,
+    }))
+  } catch {
+    return NextResponse.json({ error: 'Directory unavailable' }, { status: 502 })
+  }
 }

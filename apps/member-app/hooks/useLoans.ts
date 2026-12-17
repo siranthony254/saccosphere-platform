@@ -44,3 +44,12 @@ export function useLoanEligibility(saccoId: string) {
     enabled: isAuthenticated && !!saccoId, // Only fetch when authenticated and has sacco ID
   })
 }
+
+export function useRepaymentSchedule(loanId?: string) {
+  return useQuery({
+    queryKey: ['loan-schedule', loanId],
+    queryFn: () => api.loans.getSchedule(loanId!),
+    enabled: !!loanId,
+    retry: false,
+  })
+}

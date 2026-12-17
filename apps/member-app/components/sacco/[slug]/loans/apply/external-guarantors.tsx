@@ -1,33 +1,49 @@
+import * as ImagePicker from 'expo-image-picker'
 import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert } from 'react-native'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { api } from '@saccosphere/api-client'
-import { useLoanApplicationStore } from '../../../../../store/useLoanApplicationStore'
+import { useLoan } from '../../../../../hooks/useLoans'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { DeepSpaceBackground } from '../../../../DeepSpaceBackground'
 import { useTheme } from '../../../../../theme/ThemeProvider'
 
 export default function ExternalGuarantorsScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>()
+  const { slug, loanId } = useLocalSearchParams<{ slug: string; loanId?: string }>()
   const insets = useSafeAreaInsets()
   const { colors: c } = useTheme()
-  const { loanId } = useLoanApplicationStore()
+  const { data: loan } = useLoan(loanId ?? '')
 
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [idNumber, setIdNumber] = useState('')
   const [employmentStatus, setEmploymentStatus] = useState('')
   const [monthlyIncome, setMonthlyIncome] = useState('')
+  type Photo = {uri:string;name:string;type:string;file?:File}
+  const [photos,setPhotos] = useState<{id_front?:Photo;id_back?:Photo}>({})
+  async function pick(side:'id_front'|'id_back'){
+    try {
+      const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images']})
+      if(result.canceled)return
+      const image=result.assets[0]
+      if(!['image/jpeg','image/png'].includes(image.mimeType || '') || (image.fileSize ?? 0)>=5*1024*1024){
+        Alert.alert('Choose a JPEG or PNG under 5 MB.')
+        return
+      }
+      const photo={uri:image.uri,type:image.mimeType!,name:side+(image.mimeType==='image/png'?'.png':'.jpg'),file:image.file}
+      setPhotos(prev=>({...prev,[side]:photo}))
+    } catch {Alert.alert('Could not read the image.')}
+  }
   const [amount, setAmount] = useState('')
 
   useEffect(() => {
     if (!loanId) {
-      router.replace({ pathname: '/sacco/[slug]/loans/apply', params: { slug } })
+      router.replace({ pathname: '/sacco/[slug]/loans', params: { slug } })
     }
   }, [loanId, slug])
 
-  const { data: existingExternal = [], refetch } = useQuery({
+  const { data: existingExternal = [], isError, refetch } = useQuery({
     queryKey: ['externalGuarantors', loanId],
     queryFn: () => api.loans.getExternalGuarantors(loanId!),
     enabled: !!loanId,
@@ -39,12 +55,12 @@ export default function ExternalGuarantorsScreen() {
         full_name: fullName,
         phone_number: phone,
         id_number: idNumber,
-        employment_status: employmentStatus,
-        monthly_income: monthlyIncome ? parseFloat(monthlyIncome) : undefined,
-        guarantee_amount: amount ? parseFloat(amount) : undefined,
+        employment_status: employmentStatus.trim().toUpperCase().replace(/[ -]+/g, '_'),
+        monthly_income: monthlyIncome, guarantee_amount: amount, ...photos,
       }),
-    onSuccess: () => {
-      Alert.alert('Success', 'External guarantor request submitted!')
+    onSuccess: result => {
+      setPhotos({})
+      Alert.alert('Request recorded', result.status==='PENDING_SMS'?'SMS delivery is pending.':'SMS sent.')
       setFullName('')
       setPhone('')
       setIdNumber('')
@@ -58,7 +74,11 @@ export default function ExternalGuarantorsScreen() {
 
   if (!loanId) return null
 
-  const isValid = fullName.length > 2 && phone.length > 8 && idNumber.length === 8
+  const isValid = loan?.id === loanId && loan?.status === 'guarantors_pending' &&
+    fullName.trim().length > 2 && phone.length > 8 && /^\d{8}$/.test(idNumber) &&
+    ['EMPLOYED','SELF_EMPLOYED','BUSINESS_OWNER','RETIRED','OTHER'].includes(employmentStatus.trim().toUpperCase().replace(/[ -]+/g, '_')) &&
+    /^\d{1,8}(?:\.\d{1,2})?$/.test(monthlyIncome) && /^\d{1,8}(?:\.\d{1,2})?$/.test(amount) &&
+    Number(amount) >= 100 && Number(amount) <= loan.amount_requested
 
   return (
     <DeepSpaceBackground>
@@ -71,8 +91,8 @@ export default function ExternalGuarantorsScreen() {
             <Text className="text-lg" style={{ color: c.textMuted }}>←</Text>
           </TouchableOpacity>
           <View>
-            <Text className="text-xl font-bold" style={{ color: c.text }}>Apply for loan</Text>
-            <Text className="text-[10px] font-bold uppercase tracking-wider" style={{ color: c.textFaint }}>Step 2 of 3 - Guarantors</Text>
+            <Text className="text-xl font-bold" style={{ color: c.text }}>Loan guarantors</Text>
+            <Text className="text-[10px] font-bold uppercase tracking-wider" style={{ color: c.textFaint }}>Ref {loanId}</Text>
           </View>
         </View>
 
@@ -87,6 +107,7 @@ export default function ExternalGuarantorsScreen() {
         Provide details of someone who is not a member of the SACCO but is willing to guarantee your loan. They will be contacted to provide their consent and KYC details.
       </Text>
 
+      {isError && <Text style={{ color: c.danger }}>Unable to load existing requests.</Text>}
       {existingExternal.length > 0 && (
         <View className="mb-6 border rounded-xl p-4" style={{ backgroundColor: c.surfaceAlt, borderColor: c.border }}>
           <Text className="text-xs font-semibold mb-3" style={{ color: c.text }}>Requested External Guarantors ({existingExternal.length})</Text>
@@ -95,10 +116,10 @@ export default function ExternalGuarantorsScreen() {
               <View key={g.id || i} className="flex-row justify-between items-center py-2 border-b" style={{ borderColor: c.border }}>
                 <View>
                   <Text className="text-xs font-medium" style={{ color: c.text }}>{g.full_name || g.guarantor_name}</Text>
-                  <Text className="text-[10px]" style={{ color: c.textMuted }}>{g.phone_number || g.guarantor_phone} · ID: {g.id_number || g.guarantor_national_id}</Text>
+                  <Text className="text-[10px]" style={{ color: c.textMuted }}>{g.phone_number || g.guarantor_phone} · ID: ••••{String(g.id_number || '').slice(-4)} · KES {g.guarantee_amount}</Text>
                 </View>
                 <View className="px-2 py-1 rounded bg-violet-500/10 border border-violet-500/20">
-                  <Text className="text-violet-500 text-[10px] font-bold uppercase">{g.status || 'PENDING'}</Text>
+                  <Text className="text-violet-500 text-[10px] font-bold uppercase">{g.status?.replace(/_/g,' ') || 'Unavailable'}</Text>
                 </View>
               </View>
             ))}
@@ -151,7 +172,7 @@ export default function ExternalGuarantorsScreen() {
           <TextInput
             className="border rounded-xl p-3 text-xs"
             style={{ backgroundColor: c.surfaceAlt, borderColor: c.border, color: c.text }}
-            placeholder="e.g. Employed, Self-employed"
+            placeholder="Employed, self-employed, business owner, retired or other"
             placeholderTextColor={c.textFaint}
             value={employmentStatus}
             onChangeText={setEmploymentStatus}
@@ -172,7 +193,7 @@ export default function ExternalGuarantorsScreen() {
         </View>
 
         <View>
-          <Text className="text-xs font-medium mb-1.5" style={{ color: c.textMuted }}>Amount they are guaranteeing (Optional)</Text>
+          <Text className="text-xs font-medium mb-1.5" style={{ color: c.textMuted }}>Guarantee amount (KES 100 minimum, up to the loan amount)</Text>
           <TextInput
             className="border rounded-xl p-3 text-xs"
             style={{ backgroundColor: c.surfaceAlt, borderColor: c.border, color: c.text }}
@@ -185,6 +206,10 @@ export default function ExternalGuarantorsScreen() {
         </View>
       </View>
 
+      {(['id_front','id_back'] as const).map(side=><TouchableOpacity key={side} disabled={isPending}
+        onPress={()=>photos[side]?setPhotos(prev=>({...prev,[side]:undefined})):pick(side)} style={{paddingVertical:12}}>
+        <Text style={{color:c.accent}}>{photos[side]?'Remove':'Attach'} ID {side==='id_front'?'front':'back'} (optional)</Text>
+      </TouchableOpacity>)}
       <TouchableOpacity
         className={`bg-violet-500 rounded-xl p-3.5 items-center mb-4 ${(!isValid || isPending) ? 'opacity-50' : ''}`}
         onPress={() => submitExternal()}
@@ -198,14 +223,7 @@ export default function ExternalGuarantorsScreen() {
         style={{ backgroundColor: c.surfaceAlt, borderColor: c.border }}
         onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back"
       >
-        <Text className="text-xs font-semibold" style={{ color: c.text }}>Back to Internal Guarantors</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        className="mt-6 items-center"
-        onPress={() => router.replace({ pathname: '/sacco/[slug]/loans/apply/review', params: { slug } })}
-      >
-        <Text className="text-violet-600 text-xs font-semibold">Continue to Review →</Text>
+        <Text className="text-xs font-semibold" style={{ color: c.text }}>Back to loan</Text>
       </TouchableOpacity>
       </ScrollView>
     </DeepSpaceBackground>

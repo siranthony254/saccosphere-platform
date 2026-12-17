@@ -1,3 +1,4 @@
+import { WorkflowForm, field } from '../../components/ui/WorkflowForm'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
@@ -169,9 +170,17 @@ export function RetailPack() {
     onError: (err: any) => notify(err?.message || 'Failed to attach this group.'),
   })
 
+  const [caseId,setCaseId]=useState('')
+  const [advanceId,setAdvanceId]=useState('')
+  const [advanceBalance,setAdvanceBalance]=useState('')
+  const recovery=useQuery({queryKey:['retail-recovery',caseId],enabled:!!caseId && activeTab==='table-banking',queryFn:()=>api.retail.getGroupRecoveryCase(caseId),retry:false})
   const groupRecoveryMutation = useMutation({
     mutationFn: () => api.retail.requestGroupRecovery(recoveryLoanId, Number(recoveryAmount)),
-    onSuccess: () => { setRecoveryLoanId(''); setRecoveryAmount(''); notify('Recovery requested — needs approval, then splits equally across the group\'s other members.') },
+    onSuccess: result => {
+      setRecoveryLoanId('');setRecoveryAmount('')
+      setCaseId(result.case_id || '')
+      notify(result.approval_request_id?'Recovery pending approval · '+result.approval_request_id:result.case_id?'Recovery case · '+result.case_id:'Check the recovery outcome.')
+    },
     onError: (err: any) => notify(err?.message || 'Failed — you need a logged attempt to contact the borrower about this loan first.'),
   })
 
@@ -203,8 +212,13 @@ export function RetailPack() {
   })
 
   const advanceInvoiceMutation = useMutation({
-    mutationFn: (id: string) => api.retail.advanceSupplierInvoice(id, { advance_amount: Number(advanceAmountByInvoice[id]), rail: advanceRailByInvoice[id] ?? 'FOSA' }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['retail-supplier-invoices'] }); notify('Advance disbursed against this invoice.') },
+    mutationFn: (id: string) => api.retail.advanceSupplierInvoice(id, { advance_amount: advanceAmountByInvoice[id], rail: advanceRailByInvoice[id] ?? 'FOSA' }),
+    onSuccess: result => {
+      setAdvanceId(result.id)
+      setAdvanceBalance(result.status+' · KES '+result.outstanding_balance+' outstanding · invoice '+result.invoice)
+      queryClient.invalidateQueries({queryKey:['retail-supplier-invoices']})
+      notify('Advance created · '+result.id)
+    },
     onError: (err: any) => notify(err?.message || 'Failed to advance against this invoice.'),
   })
 
@@ -339,6 +353,19 @@ export function RetailPack() {
 
       {activeTab === 'table-banking' && (
         <ModuleGate module={TABLE_BANKING_GROUPS_MODULE} moduleName="Table banking groups">
+          <WorkflowForm label="Find recovery case" submit={async d=>{
+            const id=field(d,'case')
+            if(!id)throw new Error('Enter a recovery case ID.')
+            if(id===caseId)await recovery.refetch()
+            setCaseId(id)
+          }}>
+            <label>Recovery case ID<input name="case" required/></label>
+          </WorkflowForm>
+          {recovery.isError && <p role="alert">Case unavailable. Use the recovery case ID, distinct from the approval ID.</p>}
+          {recovery.data && <div className="text-xs space-y-1">
+            <p>{recovery.data.id} · {recovery.data.status} · Loan {recovery.data.loan} · KES {recovery.data.recovered_amount} recovered of {recovery.data.requested_amount}</p>
+            {recovery.data.shares.map((s:{id:string;membership:string;collected_amount:string;share_amount:string})=><p key={s.id}>{s.membership} · KES {s.collected_amount} of {s.share_amount}</p>)}
+          </div>}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-3 shadow-sm">
             <div className="font-bold text-base text-ink">Register Group</div>
@@ -408,7 +435,7 @@ export function RetailPack() {
                   <div className="flex gap-2">
                     <input type="text" placeholder="Loan ID (UUID)" value={recoveryLoanId} onChange={(e) => setRecoveryLoanId(e.target.value)} className="flex-1 p-2 border rounded bg-white font-mono" />
                     <input type="number" placeholder="Requested amount" value={recoveryAmount} onChange={(e) => setRecoveryAmount(e.target.value)} className="w-32 p-2 border rounded bg-white" />
-                    <button onClick={() => recoveryLoanId && recoveryAmount && groupRecoveryMutation.mutate()} disabled={!recoveryLoanId || !recoveryAmount} className="px-3 py-2 bg-red-600 text-white font-bold rounded cursor-pointer">Request Recovery</button>
+                    <button onClick={() => recoveryLoanId && recoveryAmount && groupRecoveryMutation.mutate()} disabled={groupRecoveryMutation.isPending || !recoveryLoanId || !(Number(recoveryAmount)>0)} className="px-3 py-2 bg-red-600 text-white font-bold rounded cursor-pointer">Request Recovery</button>
                   </div>
                 </div>
               </>
@@ -420,6 +447,16 @@ export function RetailPack() {
 
       {activeTab === 'invoices' && (
         <ModuleGate module={INVOICE_FINANCING_MODULE} moduleName="Invoice financing">
+          <WorkflowForm label="Record repayment" key={advanceBalance} confirmText="Record this payment against the specified advance?" submit={async d=>{
+            const result=await api.retail.repayInvoiceAdvance(field(d,'advance'),{amount:field(d,'amount'),reference:field(d,'reference')})
+            setAdvanceId(result.id)
+            setAdvanceBalance(result.status+' · KES '+result.outstanding_balance+' outstanding · invoice '+result.invoice)
+          }}>
+            <label>Advance ID (from disbursement)<input name="advance" required defaultValue={advanceId}/></label>
+            <label>Payment (KES)<input type="number" name="amount" min="0.01" step="0.01" required/></label>
+            <label>Reference<input name="reference"/></label>
+          </WorkflowForm>
+          {advanceId && <p className="text-xs">Last advance {advanceId} · {advanceBalance}</p>}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-3 shadow-sm">
             <div className="font-bold text-base text-ink">Register Supplier Invoice</div>
@@ -465,7 +502,7 @@ export function RetailPack() {
                         <option value="BOSA">BOSA</option>
                         <option value="MPESA">MPESA</option>
                       </select>
-                      <button onClick={() => advanceInvoiceMutation.mutate(inv.id)} disabled={!advanceAmountByInvoice[inv.id]} className="px-2 py-1 bg-violet-600 text-white font-bold text-[10px] rounded cursor-pointer">Advance</button>
+                      <button onClick={() => advanceInvoiceMutation.mutate(inv.id)} disabled={advanceInvoiceMutation.isPending || !advanceAmountByInvoice[inv.id]} className="px-2 py-1 bg-violet-600 text-white font-bold text-[10px] rounded cursor-pointer">Advance</button>
                     </div>
                   )}
                 </div>

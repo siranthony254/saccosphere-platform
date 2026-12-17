@@ -277,6 +277,9 @@ export default function SaccoLoanSelectorScreen() {
                   {money(loan.amount_requested)}
                 </Text>
               </View>
+              {loan.status === 'guarantors_pending' && (
+                <Text style={{ color: c.textMuted, fontSize: 11, marginTop: 6 }}>Ref {loan.ref} · {loan.submitted_at?.slice(0, 10)} · Open to manage guarantors</Text>
+              )}
               {(loan.status === 'active' || loan.status === 'disbursed') && (
                 <View style={{ marginTop: 6 }}>
                   <View

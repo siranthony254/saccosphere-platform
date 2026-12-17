@@ -529,9 +529,11 @@ export function Dividends() {
 }
 
 function DisbursementProgress({ declarationId }: { declarationId: string }) {
-  const { data } = useDividendBatchStatus(declarationId, true)
+  const { data, isError } = useDividendBatchStatus(declarationId, true)
+  if (isError) return <span role="alert">Batch status unavailable</span>
+  if (data?.status === 'FAILED') return <span role="alert">{data.error_message || 'Batch failed'}</span>
   if (!data || data.status === 'NOT_STARTED') {
-    return <span className="text-xs text-violet-600 font-medium">Disbursing…</span>
+    return <span className="text-xs text-violet-600 font-medium">Waiting for batch…</span>
   }
   return (
     <div className="flex items-center gap-2 min-w-[140px]">
@@ -585,7 +587,8 @@ function DividendSimulatorPanel({ savingsTypes }: { savingsTypes: Array<{ id: st
     }
   }
 
-  const result = simulateMutation.data as any
+  const result = simulateMutation.isSuccess && JSON.stringify(simulateMutation.variables) === JSON.stringify(payload)
+    ? simulateMutation.data : undefined
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

@@ -1,3 +1,5 @@
+import { MembershipPicker } from '../../components/ui/MembershipPicker'
+import { WorkflowForm, field } from '../../components/ui/WorkflowForm'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
@@ -51,10 +53,11 @@ function MemberPicker({ selected, setSelected }: { selected: PickedMember | null
 
 function LoanPicker({ selected, setSelected }: { selected: PickedLoan | null; setSelected: (v: PickedLoan | null) => void }) {
   const [search, setSearch] = useState('')
-  const { data: loans } = useQuery({
+  const { data: loans, isError } = useQuery({
     queryKey: ['edu-loan-picker'],
-    queryFn: () => api.saccoAdmin.getLoans({ status: 'approved' }),
+    queryFn: () => api.saccoAdmin.getApprovedLoans(),
   })
+  if (isError || loans === null) return <p role="status" className="text-xs text-amber-800">Approved loan records are unavailable for this SACCO.</p>
   const matches = search
     ? (loans?.results ?? []).filter((l: any) => `${l.ref} ${l.loan_product_label} ${l.member_name}`.toLowerCase().includes(search.toLowerCase()))
     : []
@@ -75,7 +78,7 @@ function LoanPicker({ selected, setSelected }: { selected: PickedLoan | null; se
         </div>
       ) : search && matches.length > 0 ? (
         <div className="mt-1 space-y-1 max-h-28 overflow-y-auto">
-          {matches.slice(0, 20).map((l: any) => (
+          {matches.map((l: any) => (
             <button
               type="button"
               key={l.id}
@@ -123,6 +126,8 @@ export function EducationPack() {
   const [contributeReference, setContributeReference] = useState('')
   const [selectedBursaryApp, setSelectedBursaryApp] = useState<any | null>(null)
   const [reviewNotes, setReviewNotes] = useState('')
+  const [applicant,setApplicant] = useState('')
+  const [overrideReason,setOverrideReason] = useState('')
   const [reviewAwardAmount, setReviewAwardAmount] = useState('')
 
   // Parents' association form
@@ -275,20 +280,21 @@ export function EducationPack() {
         notes: reviewNotes || undefined,
         award_amount: reviewAwardAmount ? Number(reviewAwardAmount) : undefined,
       }),
-    onSuccess: () => {
+    onSuccess: result => {
       queryClient.invalidateQueries({ queryKey: ['edu-bursary-apps'] })
-      setMsg('Application reviewed and means-tested.')
+      setSelectedBursaryApp(result)
+      setMsg('Review saved.')
       setTimeout(() => setMsg(null), 4000)
     },
     onError: (err: any) => setMsg(err?.message || 'Failed to review this application.'),
   })
 
   const awardBursaryMutation = useMutation({
-    mutationFn: () => api.education.awardBursaryApplication(selectedBursaryApp.id, { award_amount: reviewAwardAmount ? Number(reviewAwardAmount) : undefined }),
-    onSuccess: () => {
+    mutationFn: () => api.education.awardBursaryApplication(selectedBursaryApp.id, { award_amount: reviewAwardAmount ? Number(reviewAwardAmount) : undefined, override_reason:overrideReason.trim() || undefined }),
+    onSuccess: result => {
       queryClient.invalidateQueries({ queryKey: ['edu-bursary-apps'] })
       setSelectedBursaryApp(null)
-      setMsg('Award requested — sent for committee sign-off.')
+      setMsg(result?.approval_request_id ? 'Award pending approval.' : result?.status==='APPROVED' ? 'Award approved.' : 'Refresh to verify the award status.')
       setTimeout(() => setMsg(null), 4000)
     },
     onError: (err: any) => setMsg(err?.message || 'Failed to request this award.'),
@@ -692,6 +698,20 @@ export function EducationPack() {
       {/* TAB 2: BURSARY — a different sub-module (education.bursary_fund). */}
       {activeTab === 'bursary' && (
         <ModuleGate module={BURSARY_FUND_MODULE} moduleName="Bursary fund">
+        <WorkflowForm label="Submit bursary application" submit={d=>api.education.submitBursaryApplication({
+          membership:applicant,dependant_name:field(d,'name'),dependant_relationship:field(d,'relationship'),
+          dependant_institution_name:field(d,'school'),household_income_monthly:field(d,'income'),
+          dependents_in_school:Number(field(d,'count')),requested_amount:field(d,'amount'),
+        })} refresh={()=>{setApplicant('');return queryClient.invalidateQueries({queryKey:['edu-bursary-apps']})}}>
+          <MembershipPicker value={applicant} onChange={setApplicant} required/>
+          <label>Dependant<input name="name" maxLength={200} required/></label>
+          <label>Relationship<input name="relationship" maxLength={100} required/></label>
+          <label>Institution<input name="school" maxLength={200}/></label>
+          <label>Monthly household income (KES)<input name="income" type="number" step="0.01" min="0" required/></label>
+          <label>Dependants in school<input name="count" type="number" min="0" max="32767" required/></label>
+          <label>Requested (KES)<input name="amount" type="number" step="0.01" min="0.01" required/></label>
+        </WorkflowForm>
+        {bursaryApps.length===500 && <p>Only the first 500 applications are available.</p>}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
           <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-3 shadow-sm md:col-span-1">
             <div className="font-bold text-base text-ink flex items-center gap-1.5">
@@ -764,7 +784,7 @@ export function EducationPack() {
                         <td className="py-2 px-3 font-bold">KES {Number(b.requested_amount ?? 0).toLocaleString()}</td>
                         <td className="py-2 px-3 font-bold text-violet-700">{b.status}</td>
                         <td className="py-2 px-3 text-right">
-                          <button onClick={() => { setSelectedBursaryApp(b); setReviewNotes(b.review_notes ?? ''); setReviewAwardAmount(b.award_amount ? String(b.award_amount) : '') }} className="px-2 py-1 bg-violet-600 text-white rounded text-[10px] font-bold">
+                          <button disabled={!['SUBMITTED','UNDER_REVIEW'].includes(b.status) || reviewBursaryMutation.isPending || awardBursaryMutation.isPending} onClick={() => { setOverrideReason(''); setSelectedBursaryApp(b); setReviewNotes(b.review_notes ?? ''); setReviewAwardAmount(b.award_amount ? String(b.award_amount) : '') }} className="px-2 py-1 bg-violet-600 text-white rounded text-[10px] font-bold">
                             Review
                           </button>
                         </td>
@@ -783,12 +803,13 @@ export function EducationPack() {
                   <div className="text-ink-muted">Means-test result: {JSON.stringify(selectedBursaryApp.eligibility_result)}</div>
                 )}
                 <textarea rows={2} placeholder="Review notes" value={reviewNotes} onChange={(e) => setReviewNotes(e.target.value)} className="w-full p-2 border rounded bg-white" />
-                <input type="number" placeholder="Award amount (KES)" value={reviewAwardAmount} onChange={(e) => setReviewAwardAmount(e.target.value)} className="w-full p-2 border rounded bg-white" />
+                <input className="w-full p-2 border rounded" placeholder="Override reason, if applicable" value={overrideReason} onChange={e=>setOverrideReason(e.target.value)}/>
+                <input type="number" min="0.01" step="0.01" placeholder="Award amount (KES)" value={reviewAwardAmount} onChange={(e) => setReviewAwardAmount(e.target.value)} className="w-full p-2 border rounded bg-white" />
                 <div className="flex gap-2">
-                  <button onClick={() => reviewBursaryMutation.mutate()} disabled={reviewBursaryMutation.isPending} className="flex-1 py-2 bg-blue-600 text-white font-bold rounded">
+                  <button onClick={() => reviewBursaryMutation.mutate()} disabled={selectedBursaryApp.status!=='SUBMITTED' || reviewBursaryMutation.isPending || awardBursaryMutation.isPending} className="flex-1 py-2 bg-blue-600 text-white font-bold rounded">
                     Save Review
                   </button>
-                  <button onClick={() => awardBursaryMutation.mutate()} disabled={awardBursaryMutation.isPending} className="flex-1 py-2 bg-mint-600 text-white font-bold rounded">
+                  <button onClick={() => awardBursaryMutation.mutate()} disabled={awardBursaryMutation.isPending || reviewBursaryMutation.isPending || !(Number(reviewAwardAmount)>0)} className="flex-1 py-2 bg-mint-600 text-white font-bold rounded">
                     Request Award
                   </button>
                 </div>

@@ -16,13 +16,13 @@ function MetricCard({ label, value, delta, deltaColor = 'text-mint-600' }: { lab
 
 export function Dashboard() {
   const { data, isLoading, error } = useSaccoAdminDashboard()
-  const { data: disbursements } = useDisbursementsDashboard()
-  const { data: contributions } = useContributionsDashboard()
+  const { data: disbursements, isError: payoutError } = useDisbursementsDashboard()
+  const { data: contributions, isError: contributionError } = useContributionsDashboard()
   const { data: liquidity } = useLiquidityStatus()
   const { data: npl } = useNPLDashboard()
   const { data: sacco } = useSacco()
-  const { data: kycQueue } = useKycQueue({ status: 'PENDING' })
-  const pendingKyc = Array.isArray(kycQueue) ? kycQueue.length : 0
+  const { data: kycQueue } = useKycQueue()
+  const pendingKyc = kycQueue?.length ?? '—'
 
   if (isLoading) return (
     <div className="p-5">
@@ -45,8 +45,8 @@ export function Dashboard() {
 
   const pendingActions = [
     { bg: 'bg-amber-50', text: `${d.pending_applications} membership applications awaiting review`, borderColor: 'border-l-amber-500', textColor: 'text-amber-700', path: '/applications' },
-    { bg: 'bg-amber-50', text: `${d.pending_loan_approvals} loans awaiting final approval`, borderColor: 'border-l-amber-500', textColor: 'text-amber-700', path: '/loans' },
-    { bg: 'bg-red-50', text: `${d.members_in_arrears} members in arrears — review required`, borderColor: 'border-l-red-500', textColor: 'text-red-700', path: '/members?status=suspended' },
+    { bg: 'bg-amber-50', text: `${d.pending_loan_approvals} loans in the application process`, borderColor: 'border-l-amber-500', textColor: 'text-amber-700', path: '/loans' },
+    { bg: 'bg-red-50', text: `${d.members_in_arrears} defaulted loans`, borderColor: 'border-l-red-500', textColor: 'text-red-700', path: '/collections' },
     { bg: 'bg-blue-50', text: `${pendingKyc} KYC documents pending verification`, borderColor: 'border-l-blue-500', textColor: 'text-blue-700', path: '/kyc' },
   ]
 
@@ -94,11 +94,11 @@ export function Dashboard() {
           <div className="space-y-2">
             <div className="flex justify-between py-1 border-b border-surface-3">
               <span className="text-xs text-ink-muted">Available Reserves</span>
-              <span className="text-xs font-semibold text-ink">{fmt(liquidity?.available_reserves ?? 0)}</span>
+              <span className="text-xs font-semibold text-ink">{liquidity ? fmt(liquidity.available_reserves) : '—'}</span>
             </div>
             <div className="flex justify-between py-1 border-b border-surface-3">
               <span className="text-xs text-ink-muted">Pending Disbursements</span>
-              <span className="text-xs font-semibold text-ink-muted">{fmt(liquidity?.pending_disbursements ?? 0)}</span>
+              <span className="text-xs font-semibold text-ink-muted">{liquidity ? fmt(liquidity.pending_disbursements) : '—'}</span>
             </div>
             <div className="flex justify-between py-1">
               <span className="text-xs text-ink-muted">Reserve Utilisation</span>
@@ -114,25 +114,25 @@ export function Dashboard() {
           <div className="flex justify-between items-center mb-3">
             <div className="font-semibold text-sm text-ink">Non-Performing Loans (NPL)</div>
             <span className="text-xs font-bold text-red-700">
-              NPL Ratio: {npl ? `${npl.npl_ratio_pct.toFixed(2)}%` : '0%'}
+              NPL Ratio: {npl ? `${npl.npl_ratio_pct.toFixed(2)}%` : '—'}
             </span>
           </div>
           <div className="grid grid-cols-4 gap-2 text-center">
             <div className="bg-amber-50 p-2 rounded-lg">
               <div className="text-[10px] text-amber-800 font-medium uppercase">Watch</div>
-              <div className="text-sm font-bold text-amber-900">{npl?.watch.loan_count ?? 0}</div>
+              <div className="text-sm font-bold text-amber-900">{npl?.watch.loan_count ?? '—'}</div>
             </div>
             <div className="bg-orange-50 p-2 rounded-lg">
               <div className="text-[10px] text-orange-800 font-medium uppercase">Substandard</div>
-              <div className="text-sm font-bold text-orange-900">{npl?.substandard.loan_count ?? 0}</div>
+              <div className="text-sm font-bold text-orange-900">{npl?.substandard.loan_count ?? '—'}</div>
             </div>
             <div className="bg-red-50 p-2 rounded-lg">
               <div className="text-[10px] text-red-800 font-medium uppercase">Doubtful</div>
-              <div className="text-sm font-bold text-red-900">{npl?.doubtful.loan_count ?? 0}</div>
+              <div className="text-sm font-bold text-red-900">{npl?.doubtful.loan_count ?? '—'}</div>
             </div>
             <div className="bg-red-100 p-2 rounded-lg">
               <div className="text-[10px] text-red-900 font-medium uppercase">Loss</div>
-              <div className="text-sm font-bold text-red-950">{npl?.loss.loan_count ?? 0}</div>
+              <div className="text-sm font-bold text-red-950">{npl?.loss.loan_count ?? '—'}</div>
             </div>
           </div>
         </div>
@@ -158,7 +158,7 @@ export function Dashboard() {
               </div>
             </div>
           ) : (
-            <div className="text-xs text-ink-muted">Loading disbursement data...</div>
+            <div className="text-xs text-ink-muted">{payoutError ? 'Disbursements unavailable' : 'Loading disbursements…'}</div>
           )}
         </div>
         <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
@@ -185,7 +185,7 @@ export function Dashboard() {
               </div>
             </div>
           ) : (
-            <div className="text-xs text-ink-muted">Loading contribution data...</div>
+            <div className="text-xs text-ink-muted">{contributionError ? 'Contributions unavailable' : 'Loading contributions…'}</div>
           )}
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { parseTotals } from './reconciliation'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
@@ -51,16 +52,21 @@ export function MigrationToolkit() {
   })
   const saccos = saccosData?.results ?? []
 
-  const { data: batches = [], isLoading: isBatchesLoading } = useQuery({
+  const { data: batches = [], isLoading: isBatchesLoading, isError: batchesError } = useQuery({
     queryKey: ['onboarding-batches'],
     queryFn: () => api.migrationToolkit.getBatches(),
   })
 
-  const { data: batch, isLoading: isBatchLoading } = useQuery({
+  const { data: batch, isLoading: isBatchLoading, isError: batchError, isFetching: refreshing } = useQuery({
     queryKey: ['onboarding-batch', selectedBatchId],
     queryFn: () => api.migrationToolkit.getBatch(selectedBatchId as string),
     enabled: !!selectedBatchId,
   })
+
+  const refreshBatch = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['onboarding-batch', selectedBatchId] }),
+    queryClient.invalidateQueries({ queryKey: ['onboarding-batches'] }),
+  ])
 
   const createBatchMutation = useMutation({
     mutationFn: () => api.migrationToolkit.createBatch({ sacco: saccoId, cutover_date: cutoverDate }),
@@ -68,6 +74,7 @@ export function MigrationToolkit() {
       queryClient.invalidateQueries({ queryKey: ['onboarding-batches'] })
       setSaccoId('')
       setCutoverDate('')
+      setReconcileText('')
       setSelectedBatchId(created.id)
       setMsg('Onboarding batch created. Upload each product file next.')
       setTimeout(() => setMsg(null), 5000)
@@ -77,19 +84,25 @@ export function MigrationToolkit() {
 
   const uploadMutation = useMutation({
     mutationFn: (data: { product: string; file: File }) => api.migrationToolkit.uploadFile(selectedBatchId as string, data.product, data.file),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['onboarding-batch', selectedBatchId] })
-      setMsg('File uploaded.')
+    onSuccess: async () => {
+      await refreshBatch()
+      setMsg('File uploaded. Run validation again before committing.')
       setTimeout(() => setMsg(null), 3000)
     },
     onError: (err: any) => setMsg(err?.message || 'Failed to upload this file.'),
   })
 
+  // Django retains VALIDATED on replacement. Require validation of the
+  // current file IDs before offering commit, including after reopening.
+  const fileVersion = JSON.stringify([selectedBatchId, batch?.files?.map((file: { id: string }) => file.id).sort()])
+  const [validatedVersion, setValidatedVersion] = useState<string | null>(null)
   const dryRunMutation = useMutation({
+    onMutate: () => setValidatedVersion(null),
     mutationFn: () => api.migrationToolkit.runDryRun(selectedBatchId as string),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['onboarding-batch', selectedBatchId] })
-      setMsg('Dry run complete — check the validation report below.')
+    onSuccess: async result => {
+      await refreshBatch()
+      if (result.status === 'VALIDATED') setValidatedVersion(fileVersion)
+      setMsg(result.status === 'VALIDATED' ? 'Validation passed.' : 'Validation failed. Check the report below.')
       setTimeout(() => setMsg(null), 5000)
     },
     onError: (err: any) => setMsg(err?.message || 'Dry run failed.'),
@@ -97,50 +110,50 @@ export function MigrationToolkit() {
 
   const commitMutation = useMutation({
     mutationFn: () => api.migrationToolkit.commitBatch(selectedBatchId as string),
-    onSuccess: (result: any) => {
-      queryClient.invalidateQueries({ queryKey: ['onboarding-batch', selectedBatchId] })
-      setMsg(result?.status ? 'Commit complete.' : 'Submitted for a second super admin to approve.')
+    onSettled: refreshBatch,
+    onSuccess: (result) => {
+      setMsg(result.status === 'COMMITTED' ? 'Commit complete.' : 'Submitted for a second super admin to approve.')
       setTimeout(() => setMsg(null), 5000)
     },
     // Backend gap: see api.migrationToolkit.commitBatch's comment — a 428
     // here can't yet be cleared by retrying with a code on this screen.
     onError: (err: any) => setMsg(
       err?.status === 428
-        ? 'This action needs a very recent step-up verification. Approve or confirm another sensitive action first (e.g. the Approvals queue), then retry within a few minutes.'
+        ? 'Verification required. This endpoint cannot accept a verification code yet. Refresh the batch and contact platform support.'
         : err?.message || 'Commit failed.'
     ),
   })
 
   const rollbackMutation = useMutation({
     mutationFn: () => api.migrationToolkit.rollbackBatch(selectedBatchId as string),
-    onSuccess: (result: any) => {
-      queryClient.invalidateQueries({ queryKey: ['onboarding-batch', selectedBatchId] })
-      setMsg(result?.status ? 'Rolled back.' : 'Rollback submitted for a second super admin to approve.')
+    onSuccess: async (result) => {
+      await refreshBatch()
+      setMsg(result.status === 'ROLLED_BACK' ? 'Rolled back.' : 'Rollback submitted for a second super admin to approve.')
       setTimeout(() => setMsg(null), 5000)
     },
     onError: (err: any) => setMsg(
       err?.status === 428
-        ? 'This action needs a very recent step-up verification. Approve or confirm another sensitive action first (e.g. the Approvals queue), then retry within a few minutes.'
+        ? 'Verification required. This endpoint cannot accept a verification code yet. Refresh the batch and contact platform support.'
         : err?.message || 'Rollback failed — a live transaction may already have touched what was committed.'
     ),
   })
 
   const reconcileMutation = useMutation({
     mutationFn: () => {
-      const totals: Record<string, number> = {}
-      for (const line of reconcileText.split('\n')) {
-        const [memberNumber, amount] = line.split(',').map((s) => s.trim())
-        if (memberNumber && amount) totals[memberNumber] = Number(amount)
-      }
+      const totals = parseTotals(reconcileText)
       return api.migrationToolkit.reconcile(selectedBatchId as string, { product: reconcileProduct as any, totals })
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['onboarding-batch', selectedBatchId] })
+    onSuccess: async () => {
+      await refreshBatch()
       setMsg('Reconciliation complete — check the report below.')
       setTimeout(() => setMsg(null), 5000)
     },
     onError: (err: any) => setMsg(err?.message || 'Reconciliation failed.'),
   })
+
+  const editable = ['DRAFT', 'VALIDATION_FAILED', 'VALIDATED', 'COMMIT_FAILED'].includes(batch?.status)
+  const busy = refreshing || uploadMutation.isPending || dryRunMutation.isPending || commitMutation.isPending ||
+    rollbackMutation.isPending || reconcileMutation.isPending || createBatchMutation.isPending
 
   const fileByProduct = (product: string) => (batch?.files ?? []).find((f: any) => f.product === product)
 
@@ -173,7 +186,7 @@ export function MigrationToolkit() {
           </div>
           <button
             onClick={() => saccoId && cutoverDate && createBatchMutation.mutate()}
-            disabled={!saccoId || !cutoverDate || createBatchMutation.isPending}
+            disabled={!saccoId || !cutoverDate || busy}
             className="w-full py-2 bg-violet-600 hover:bg-violet-700 text-white font-bold rounded cursor-pointer disabled:opacity-50"
           >
             Create Batch
@@ -211,6 +224,8 @@ export function MigrationToolkit() {
               <tbody className="divide-y">
                 {isBatchesLoading ? (
                   <tr><td colSpan={5} className="py-4 text-center text-ink-muted">Loading batches...</td></tr>
+                ) : batchesError ? (
+                  <tr><td role="alert" colSpan={5}>Could not load batches. Refresh to retry.</td></tr>
                 ) : batches.length === 0 ? (
                   <tr><td colSpan={5} className="py-4 text-center text-ink-muted">No onboarding batches yet.</td></tr>
                 ) : (
@@ -221,7 +236,7 @@ export function MigrationToolkit() {
                       <td className="py-2 px-3"><Badge variant={STATUS_VARIANT[b.status] ?? 'neutral'}>{b.status}</Badge></td>
                       <td className="py-2 px-3 text-ink-muted">{(b.files ?? []).length}/{PRODUCTS.length}</td>
                       <td className="py-2 px-3 text-right">
-                        <button onClick={() => setSelectedBatchId(b.id)} className="px-2 py-1 bg-violet-600 text-white rounded text-[10px] font-bold">Open</button>
+                        <button disabled={busy} onClick={() => { setSelectedBatchId(b.id); setReconcileText(''); setMsg(null) }} className="px-2 py-1 bg-violet-600 text-white rounded text-[10px] font-bold">Open</button>
                       </td>
                     </tr>
                   ))
@@ -234,17 +249,20 @@ export function MigrationToolkit() {
             <div className="border-t pt-4 mt-4 space-y-4">
               {isBatchLoading ? (
                 <div className="text-ink-muted">Loading batch...</div>
+              ) : batchError ? (
+                <p role="alert">Could not load this batch. Refresh to retry.</p>
               ) : batch ? (
                 <>
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div className="font-bold text-ink">{batch.sacco_name} — <Badge variant={STATUS_VARIANT[batch.status] ?? 'neutral'}>{batch.status}</Badge></div>
                     <div className="flex gap-1.5">
-                      <button onClick={() => dryRunMutation.mutate()} disabled={dryRunMutation.isPending} className="px-2.5 py-1.5 bg-blue-600 text-white rounded font-bold text-[10px]">Run Dry Run</button>
-                      {batch.status === 'VALIDATED' && (
-                        <button onClick={() => commitMutation.mutate()} disabled={commitMutation.isPending} className="px-2.5 py-1.5 bg-mint-600 text-white rounded font-bold text-[10px]">Commit</button>
+                      <button onClick={() => dryRunMutation.mutate()} disabled={!editable || busy} className="px-2.5 py-1.5 bg-blue-600 text-white rounded font-bold text-[10px]">Run Dry Run</button>
+                      {batch.status === 'VALIDATED' && validatedVersion !== fileVersion && <span>Run a dry run to verify these files before committing.</span>}
+                      {batch.status === 'VALIDATED' && validatedVersion === fileVersion && (
+                        <button onClick={() => commitMutation.mutate()} disabled={busy} className="px-2.5 py-1.5 bg-mint-600 text-white rounded font-bold text-[10px]">Commit</button>
                       )}
                       {batch.status === 'COMMITTED' && (
-                        <button onClick={() => confirm('Roll back this committed batch?') && rollbackMutation.mutate()} disabled={rollbackMutation.isPending} className="px-2.5 py-1.5 bg-red-600 text-white rounded font-bold text-[10px]">Rollback</button>
+                        <button onClick={() => confirm('Roll back this committed batch?') && rollbackMutation.mutate()} disabled={busy} className="px-2.5 py-1.5 bg-red-600 text-white rounded font-bold text-[10px]">Rollback</button>
                       )}
                     </div>
                   </div>
@@ -258,12 +276,16 @@ export function MigrationToolkit() {
                           <div key={p.value} className="flex items-center justify-between bg-surface-2 rounded px-2 py-1.5">
                             <span className="text-ink">{p.label}</span>
                             <div className="flex items-center gap-2">
-                              {uploaded && <span className="text-mint-700 font-semibold">{uploaded.row_count} rows</span>}
+                              {uploaded && <span className="text-mint-700 font-semibold">{batch.validation_report?.[p.value]?.uploaded ? batch.validation_report[p.value].row_count + ' rows at last validation' : 'Uploaded'}</span>}
                               <input
-                                type="file"
+                                type="file" disabled={!editable || busy}
                                 onChange={(e) => {
                                   const file = e.target.files?.[0]
-                                  if (file) uploadMutation.mutate({ product: p.value, file })
+                                  if (file) {
+                                    setValidatedVersion(null)
+                                    uploadMutation.mutate({ product: p.value, file })
+                                    e.target.value = ''
+                                  }
                                 }}
                                 className="text-[10px] w-40"
                               />
@@ -287,7 +309,7 @@ export function MigrationToolkit() {
                       <InfoTip text="Paste the legacy system's own totals per member (one 'member_number,amount' per line) — this checks them against what was actually committed." label="How reconciliation works" />
                     </div>
                     <div className="flex gap-2 mb-1.5">
-                      <select value={reconcileProduct} onChange={(e) => setReconcileProduct(e.target.value)} className="p-1.5 border border-ink-faint rounded bg-white">
+                      <select value={reconcileProduct} onChange={(e) => { setReconcileProduct(e.target.value); setReconcileText('') }} className="p-1.5 border border-ink-faint rounded bg-white">
                         {RECONCILABLE_PRODUCTS.map((p) => <option key={p} value={p}>{PRODUCTS.find((pp) => pp.value === p)?.label}</option>)}
                       </select>
                     </div>
@@ -300,7 +322,7 @@ export function MigrationToolkit() {
                     />
                     <button
                       onClick={() => reconcileText && reconcileMutation.mutate()}
-                      disabled={!reconcileText || reconcileMutation.isPending}
+                      disabled={!reconcileText.trim() || batch.status !== 'COMMITTED' || busy}
                       className="px-3 py-1.5 bg-violet-600 text-white rounded font-bold cursor-pointer disabled:opacity-50"
                     >
                       Reconcile

@@ -8,18 +8,20 @@ const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'error' | 'violet' 
   SMS_SENT: 'warning',
   ACCEPTED: 'violet',
   UNDER_ADMIN_REVIEW: 'violet',
+  EXPIRED: 'neutral',
   DECLINED: 'error',
   APPROVED_BY_ADMIN: 'success',
   REJECTED_BY_ADMIN: 'error',
 }
 
 export function ExternalGuarantors() {
-  const { data, isLoading } = useExternalGuarantors()
-  const { mutate: reviewGuarantor, isPending: reviewing } = useReviewExternalGuarantor()
+  const [filter,setFilter]=useState('')
+  const { data, isLoading,isError,refetch } = useExternalGuarantors(filter ? {status:filter}:undefined)
+  const { mutate: reviewGuarantor, isPending: reviewing,error:reviewError,reset } = useReviewExternalGuarantor()
   const [activeId, setActiveId] = useState<string | null>(null)
   const [notes, setNotes] = useState('')
 
-  const rows = data?.results ?? []
+  const rows = isError ? [] : data?.results ?? []
   const pendingReview = rows.filter((g: any) => g.can_approve).length
 
   return (
@@ -36,7 +38,15 @@ export function ExternalGuarantors() {
         </div>
       </div>
 
-      {!isLoading && rows.length === 0 && (
+      <div className="mb-4 flex gap-3">
+        <select aria-label="Guarantor status" disabled={reviewing} value={filter} onChange={e=>{setFilter(e.target.value);setActiveId(null);reset()}}>
+          <option value="">All statuses</option>{Object.keys(STATUS_VARIANT).map(s=><option key={s} value={s}>{s.replace(/_/g,' ')}</option>)}
+        </select>
+        <button onClick={()=>refetch()}>Refresh</button>
+      </div>
+      {isError && <p role="alert">External guarantors unavailable. Refresh to retry.</p>}
+      {reviewError && <p role="alert">{reviewError.message}</p>}
+      {!isError && !isLoading && rows.length === 0 && (
         <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
           No external guarantors found.
         </div>
@@ -61,18 +71,18 @@ export function ExternalGuarantors() {
                     <div className="text-[10px] text-ink-faint font-mono">{guarantor.guarantor_phone}</div>
                   </div>
                 </div>
-                <div className="text-sm">{guarantor.member_name}</div>
+                <div className="text-sm">{guarantor.member_name}<small className="block break-all">{guarantor.loan_id}</small></div>
                 <div className="text-sm font-semibold">KES {guarantor.amount.toLocaleString()}</div>
                 <div className="text-xs text-ink-muted">{guarantor.guarantor_national_id}</div>
                 <div>
                   <Badge variant={statusVariant}>{guarantor.status_label}</Badge>
                 </div>
                 <div className="flex gap-1.5">
-                  {!guarantor.is_final ? (
+                  {guarantor.can_reject ? (
                     <button
                       className="px-3 py-1 rounded-[6px] border-none bg-mint-600 text-white text-xs font-semibold cursor-pointer hover:bg-mint-700 transition-colors"
                       onClick={() => {
-                        setActiveId(isExpanded ? null : guarantor.id)
+                        reset();setActiveId(isExpanded ? null : guarantor.id)
                         setNotes('')
                       }}
                     >
@@ -84,7 +94,7 @@ export function ExternalGuarantors() {
                 </div>
               </div>
 
-              {isExpanded && (
+              {isExpanded && guarantor.can_reject && (
                 <div className="border-t border-surface-3 pt-3.5 mt-3">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="bg-surface-2 rounded-lg p-3">
@@ -123,10 +133,10 @@ export function ExternalGuarantors() {
                     <div>
                       {!guarantor.can_approve && (
                         <div className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mb-2">
-                          The guarantor must accept the SMS request before you can approve.
+                          Only requests with status ACCEPTED can be approved.
                         </div>
                       )}
-                      <textarea
+                      <textarea maxLength={500}
                         className="w-full p-2.5 border border-ink-faint rounded-lg text-sm resize-y min-h-[80px] box-border mb-2.5 focus:outline-none focus:ring-2 focus:ring-violet-500"
                         placeholder="Review notes (optional)..."
                         value={notes}

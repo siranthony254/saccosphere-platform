@@ -51,10 +51,11 @@ function MemberPicker({ selected, setSelected }: { selected: PickedMember | null
 
 function LoanPicker({ selected, setSelected }: { selected: PickedLoan | null; setSelected: (v: PickedLoan | null) => void }) {
   const [search, setSearch] = useState('')
-  const { data: loans } = useQuery({
+  const { data: loans, isError } = useQuery({
     queryKey: ['health-loan-picker'],
-    queryFn: () => api.saccoAdmin.getLoans({ status: 'approved' }),
+    queryFn: () => api.saccoAdmin.getApprovedLoans(),
   })
+  if (isError || loans === null) return <p role="status" className="text-xs text-amber-800">Approved loan records are unavailable for this SACCO.</p>
   const matches = search
     ? (loans?.results ?? []).filter((l: any) => `${l.ref} ${l.loan_product_label} ${l.member_name}`.toLowerCase().includes(search.toLowerCase()))
     : []
@@ -75,7 +76,7 @@ function LoanPicker({ selected, setSelected }: { selected: PickedLoan | null; se
         </div>
       ) : search && matches.length > 0 ? (
         <div className="mt-1 space-y-1 max-h-28 overflow-y-auto">
-          {matches.slice(0, 20).map((l: any) => (
+          {matches.map((l: any) => (
             <button
               type="button"
               key={l.id}
@@ -242,11 +243,11 @@ export function HealthcarePack() {
 
   const requestApprovalMutation = useMutation({
     mutationFn: (data: { id: string; code?: string }) => api.healthcare.requestApprovalEmergencyBosaRelease(data.id, data.code),
-    onSuccess: () => {
+    onSuccess: result => {
       queryClient.invalidateQueries({ queryKey: ['health-emergency-bosa'] })
       setStepUpReleaseId(null)
       setStepUpError(null)
-      setMsg('Approval requested for this release.')
+      setMsg(result.status==='PENDING' ? 'Awaiting approval · '+result.approval_request_id : 'Release completed · '+(result.withdrawal_reference || result.release_id))
       setTimeout(() => setMsg(null), 4000)
     },
     onError: (err: any, vars) => {

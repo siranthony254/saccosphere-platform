@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { formatKES } from '@saccosphere/config'
-import { useMembers } from '../../hooks/useMembers'
+import { MembershipPicker } from '../../components/ui/MembershipPicker'
 import { InfoTip } from '@saccosphere/ui'
 import {
   useRefundQueue,
@@ -24,17 +24,20 @@ const DOCUMENT_TYPES = [
 
 function RefundsTab() {
   const [statusFilter, setStatusFilter] = useState('')
-  const { data: refunds = [], isLoading } = useRefundQueue(statusFilter || undefined)
+  const { data: refunds = [], isLoading, isError } = useRefundQueue(statusFilter || undefined)
   const markPaid = useMarkRefundBankPayout()
-  const [payoutModal, setPayoutModal] = useState<{ id: string } | null>(null)
+  const [payoutId, setPayoutId] = useState<string | null>(null)
+  const canRecord = (row: typeof refunds[number]) =>
+    row.payout_method === 'BANK' && (row.status === 'APPROVED' || row.status === 'LIQUIDITY_HOLD')
+  const payoutModal = refunds.find(row => row.id === payoutId)
   const [bankReference, setBankReference] = useState('')
 
   return (
     <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-3 shadow-sm">
       <div className="text-[11px] text-ink-faint bg-surface-2 p-2.5 rounded-lg">
-        One queue for both voluntary-exit net refunds and deceased-claim nominee payouts. The backend
-        doesn't currently return who each entry belongs to — cross-reference with the member or claim
-        you just processed by amount/date if you need to confirm identity.
+        This queue includes exit refunds and nominee payouts. It does not show the recipient.
+        Confirm the refund ID and recipient against the approved payout record before marking a transfer paid.
+        Amount and date alone cannot identify the recipient.
       </div>
       <div className="flex gap-2">
         <select
@@ -63,12 +66,14 @@ function RefundsTab() {
           <tbody className="divide-y divide-[#e5ede9]">
             {isLoading ? (
               <tr><td colSpan={6} className="py-8 text-center text-ink-muted text-sm">Loading refund queue…</td></tr>
+            ) : isError ? (
+              <tr><td colSpan={6} role="alert">Could not load the refund queue. Refresh to retry.</td></tr>
             ) : refunds.length === 0 ? (
               <tr><td colSpan={6} className="py-8 text-center text-ink-muted text-sm">No refund entries at this filter.</td></tr>
             ) : (
               refunds.map((r) => (
                 <tr key={r.id} className="hover:bg-surface-1">
-                  <td className="py-2.5 px-3 text-xs font-semibold text-ink">{formatCurrency(r.amount)}</td>
+                  <td className="py-2.5 px-3 text-xs font-semibold text-ink">{formatCurrency(r.amount)}<div className="text-[10px] text-ink-muted">{r.id}</div></td>
                   <td className="py-2.5 px-3 text-xs text-ink-muted">{r.payout_method}</td>
                   <td className="py-2.5 px-3 text-xs">
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface-2 text-ink-soft">{r.status}</span>
@@ -76,9 +81,9 @@ function RefundsTab() {
                   <td className="py-2.5 px-3 text-xs text-ink-muted">{r.due_date ? new Date(r.due_date).toLocaleDateString() : '—'}</td>
                   <td className="py-2.5 px-3 text-xs text-ink-muted font-mono">{r.payout_reference || '—'}</td>
                   <td className="py-2.5 px-3 text-right">
-                    {r.payout_method === 'BANK' && r.status !== 'PAID' ? (
+                    {canRecord(r) ? (
                       <button
-                        onClick={() => setPayoutModal({ id: r.id })}
+                        onClick={() => { markPaid.reset(); setBankReference(''); setPayoutId(r.id) }}
                         className="px-2.5 py-1 rounded-[6px] border border-ink-faint bg-white hover:bg-surface-2 text-ink text-[11px] font-semibold cursor-pointer"
                       >
                         Mark paid
@@ -96,6 +101,9 @@ function RefundsTab() {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl space-y-4 border border-[#e5ede9]">
             <div className="font-bold text-base text-ink">Record bank payout</div>
+            <p className="text-xs">Refund {payoutModal.id} · {formatCurrency(payoutModal.amount)}</p>
+            {(isError || !canRecord(payoutModal)) && <p role="alert">The refund status has changed or could not be verified. Refresh the queue.</p>}
+            {markPaid.isError && <p role="alert">Payment could not be confirmed. Refresh the queue before retrying.</p>}
             <p className="text-[11px] text-ink-muted">
               Only record this once you've actually sent the bank transfer outside SaccoSphere — this marks
               state, it doesn't move money.
@@ -107,15 +115,15 @@ function RefundsTab() {
               className="w-full p-2 border border-[#e5ede9] rounded text-xs bg-white"
             />
             <div className="flex gap-2">
-              <button onClick={() => { setPayoutModal(null); setBankReference('') }} className="flex-1 py-2 border border-ink-faint rounded text-xs text-ink-muted font-semibold cursor-pointer">Cancel</button>
+              <button disabled={markPaid.isPending} onClick={() => { setPayoutId(null); setBankReference('') }} className="flex-1 py-2 border border-ink-faint rounded text-xs text-ink-muted font-semibold cursor-pointer">Cancel</button>
               <button
                 onClick={() => {
                   if (!bankReference.trim()) return
                   markPaid.mutate({ id: payoutModal.id, bankReference: bankReference.trim() }, {
-                    onSuccess: () => { setPayoutModal(null); setBankReference('') },
+                    onSuccess: () => { setPayoutId(null); setBankReference('') },
                   })
                 }}
-                disabled={markPaid.isPending || !bankReference.trim()}
+                disabled={markPaid.isPending || isError || !canRecord(payoutModal) || !bankReference.trim()}
                 className="flex-1 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 {markPaid.isPending ? 'Saving…' : 'Confirm'}
@@ -129,14 +137,13 @@ function RefundsTab() {
 }
 
 function DeceasedClaimsTab() {
-  const { data: claims = [], isLoading } = useDeceasedClaims()
+  const { data: claims = [], isLoading, isError } = useDeceasedClaims()
   const createClaim = useCreateDeceasedClaim()
   const uploadDoc = useUploadClaimDocument()
   const verifyDoc = useVerifyClaimDocument()
   const settleClaim = useSettleDeceasedClaim()
 
-  const [memberSearch, setMemberSearch] = useState('')
-  const { data: memberResults } = useMembers({ search: memberSearch || undefined })
+  const [membership, setMembership] = useState('')
   const [reportError, setReportError] = useState<string | null>(null)
 
   const [activeClaimId, setActiveClaimId] = useState<string | null>(null)
@@ -145,6 +152,16 @@ function DeceasedClaimsTab() {
   const [settleMethod, setSettleMethod] = useState<'NONE_OUTSTANDING' | 'WELFARE_FUND' | 'INSURER' | 'ESTATE_OFFSET'>('NONE_OUTSTANDING')
   const [settleReference, setSettleReference] = useState('')
   const [settleError, setSettleError] = useState<string | null>(null)
+
+  const selectClaim = (id: string) => {
+    setActiveClaimId(id)
+    setSettleReference('')
+    setSettleMethod('NONE_OUTSTANDING')
+    setSettleError(null)
+    setDocType(DOCUMENT_TYPES[0].value)
+    uploadDoc.reset()
+    verifyDoc.reset()
+  }
 
   const deathCertVerified = Array.isArray(activeClaim?.documents) && activeClaim.documents.some((d: { document_type: string; is_verified: boolean }) => d.document_type === 'DEATH_CERTIFICATE' && d.is_verified)
   const successionCertVerified = Array.isArray(activeClaim?.documents) && activeClaim.documents.some((d: { document_type: string; is_verified: boolean }) => d.document_type === 'SUCCESSION_CERTIFICATE' && d.is_verified)
@@ -162,41 +179,27 @@ function DeceasedClaimsTab() {
       <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-3 shadow-sm md:col-span-1">
         <div className="font-bold text-sm text-ink">Report a deceased member</div>
         {reportError && <div className="p-2 bg-red-50 text-red-700 text-xs rounded font-semibold">{reportError}</div>}
-        <input
-          value={memberSearch}
-          onChange={(e) => setMemberSearch(e.target.value)}
-          placeholder="Search by email or member number"
-          className="w-full p-2 border border-[#e5ede9] rounded text-xs bg-white"
-        />
-        <div className="space-y-1.5 max-h-60 overflow-y-auto">
-          {(memberResults?.results ?? []).map((m: any) => (
-            <div key={m.id} className="flex items-center justify-between px-2.5 py-1.5 bg-surface-2 rounded text-[11px]">
-              <div>
-                <div className="font-semibold text-ink">{m.first_name} {m.last_name}</div>
-                <div className="text-ink-faint">{m.member_number}</div>
-              </div>
-              <button
-                onClick={() => {
-                  setReportError(null)
-                  createClaim.mutate(m.id, {
-                    onSuccess: (claim) => setActiveClaimId(claim.id),
-                    onError: (err: any) => setReportError(err?.message || 'Failed to report this member.'),
-                  })
-                }}
-                disabled={createClaim.isPending}
-                className="px-2 py-1 rounded bg-violet-600 hover:bg-violet-700 text-white text-[10px] font-semibold cursor-pointer disabled:opacity-50"
-              >
-                Report
-              </button>
-            </div>
-          ))}
-        </div>
+        <MembershipPicker value={membership} onChange={setMembership} required />
+        <button
+          disabled={!membership || createClaim.isPending}
+          className="px-3 py-2 bg-violet-600 text-white rounded disabled:opacity-50"
+          onClick={() => {
+            if (!window.confirm('Report this member as deceased? This changes their membership status immediately.')) return
+            setReportError(null)
+            createClaim.mutate(membership, {
+              onSuccess: claim => { selectClaim(claim.id); setMembership('') },
+              onError: err => setReportError(err.message || 'Failed to report this member.'),
+            })
+          }}
+        >Report deceased member</button>
       </div>
 
       <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-2 shadow-sm md:col-span-2">
         <div className="font-bold text-sm text-ink mb-2">Claims</div>
         {isLoading ? (
           <div className="text-xs text-ink-muted py-4">Loading claims…</div>
+        ) : isError ? (
+          <p role="alert">Could not load claims. Refresh to retry.</p>
         ) : claims.length === 0 ? (
           <div className="text-xs text-ink-muted py-4">No deceased-member claims reported.</div>
         ) : (
@@ -204,7 +207,7 @@ function DeceasedClaimsTab() {
             {claims.map((c) => (
               <button
                 key={c.id}
-                onClick={() => setActiveClaimId(c.id)}
+                onClick={() => selectClaim(c.id)}
                 className={`w-full text-left flex items-center justify-between px-3 py-2 rounded-lg text-xs cursor-pointer ${activeClaimId === c.id ? 'bg-violet-50 border border-violet-200' : 'bg-surface-2'}`}
               >
                 <span className="font-mono text-ink-faint">{c.id.slice(0, 8)}</span>
@@ -215,10 +218,12 @@ function DeceasedClaimsTab() {
           </div>
         )}
 
-        {activeClaim && (
+        {activeClaim?.status === 'UNDER_REVIEW' && <p role="status">Check the approvals queue to confirm receipt before taking further action.</p>}
+        {activeClaim && !isError && (
           <div className="border-t border-[#e5ede9] pt-3 mt-3 space-y-3">
             <div className="text-xs font-semibold text-ink-soft uppercase tracking-wide">Documents</div>
             <div className="space-y-1.5">
+              {(uploadDoc.isError || verifyDoc.isError) && <p role="alert">The document change failed. Refresh the claim and try again.</p>}
               {activeClaim.documents.length === 0 ? (
                 <div className="text-[11px] text-ink-muted">No documents uploaded yet.</div>
               ) : (
@@ -233,7 +238,7 @@ function DeceasedClaimsTab() {
                     ) : (
                       <button
                         onClick={() => verifyDoc.mutate({ claimId: activeClaim.id, documentId: d.id, isVerified: true })}
-                        disabled={verifyDoc.isPending}
+                        disabled={verifyDoc.isPending || activeClaim.status !== 'DOCUMENTS_PENDING'}
                         className="px-2 py-0.5 rounded bg-violet-600 hover:bg-violet-700 text-white text-[10px] font-semibold cursor-pointer disabled:opacity-50"
                       >
                         Verify
@@ -243,7 +248,7 @@ function DeceasedClaimsTab() {
                 ))
               )}
             </div>
-            {activeClaim.status !== 'COMPLETED' && activeClaim.status !== 'REJECTED' && (
+            {activeClaim.status === 'DOCUMENTS_PENDING' && (
               <div className="flex gap-2 items-end">
                 <select value={docType} onChange={(e) => setDocType(e.target.value)} className="p-2 border border-[#e5ede9] rounded text-[11px] bg-white">
                   {DOCUMENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
@@ -255,7 +260,7 @@ function DeceasedClaimsTab() {
               </div>
             )}
 
-            {activeClaim.status !== 'COMPLETED' && activeClaim.status !== 'REJECTED' && (
+            {activeClaim.status === 'DOCUMENTS_PENDING' && (
               <div className="border-t border-[#e5ede9] pt-3 space-y-2">
                 <div className="text-xs font-semibold text-ink-soft uppercase tracking-wide">Settle claim</div>
                 <p className="text-[11px] text-ink-faint">
@@ -281,21 +286,14 @@ function DeceasedClaimsTab() {
                     settleClaim.mutate(
                       { claimId: activeClaim.id, data: { loan_clearance_method: settleMethod, loan_clearance_reference: settleReference.trim() || undefined } },
                       {
-                        // Backend gap: services/deceased_claims.py::submit_claim_settlement
-                        // never accepts/forwards a verification_code to submit_approval_request,
-                        // so a 428 here can't be cleared by entering a code on this screen.
-                        onError: (err: any) => setSettleError(
-                          err?.status === 428
-                            ? 'This action needs a very recent step-up verification. Approve or confirm another sensitive action first (e.g. in the Approvals queue), then retry within a few minutes.'
-                            : err?.message || 'Failed to settle claim.'
-                        ),
+                        onError: err => setSettleError(err.message || 'Failed to submit claim.'),
                       }
                     )
                   }}
                   disabled={!canSettle || settleClaim.isPending}
                   className="w-full py-2 bg-amber-600 hover:bg-amber-700 text-white rounded text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
-                  {settleClaim.isPending ? 'Submitting…' : 'Settle & queue nominee payouts'}
+                  {settleClaim.isPending ? 'Submitting…' : 'Submit settlement for review'}
                 </button>
               </div>
             )}

@@ -6,7 +6,6 @@ import { useSaccoConfig } from '../../../../../hooks/useSaccoConfig'
 import { useMembershipBySacco } from '../../../../../hooks/useMembership'
 import { useLoanApplicationStore } from '../../../../../store/useLoanApplicationStore'
 import { useSubmitLoanApplication } from '../../../../../hooks/useLoanApplication'
-import { useCurrentUser } from '../../../../../store/useAuthStore'
 import { useLoanEligibility } from '../../../../../hooks/useLoans'
 import { DeepSpaceBackground } from '../../../../DeepSpaceBackground'
 import { Icon } from '../../../../ui/Icon'
@@ -18,10 +17,9 @@ export default function LoanStep1() {
   const { colors: c } = useTheme()
   const { data: config } = useSaccoConfig(slug)
   const { data: membership } = useMembershipBySacco(slug)
-  const { setContext, setStep1, setLoanId, step1 } = useLoanApplicationStore()
+  const { reset, step1 } = useLoanApplicationStore()
+  const [submitted, setSubmitted] = useState(false)
   const { mutate: applyLoan, isPending } = useSubmitLoanApplication()
-  const user = useCurrentUser()
-  const phoneNumber = user?.phone_number ?? user?.phone ?? ''
   const { data: eligibility } = useLoanEligibility(membership?.sacco_id ?? '')
 
   const [productKey, setProductKey] = useState(step1?.loan_product_key ?? '')
@@ -46,14 +44,14 @@ export default function LoanStep1() {
   // Use real-time eligibility data for max amount
   const maxAmount = eligibility?.max_amount ?? 0
   const monthlyRate = (selectedProduct?.interest_rate_pct ?? 12) / 100 / 12
-  const n = parseInt(months)
+  const n = Number(months)
   const numericAmount = Number(amount) || 0
   const instalment = monthlyRate > 0
     ? (numericAmount * monthlyRate * Math.pow(1 + monthlyRate, n)) / (Math.pow(1 + monthlyRate, n) - 1)
     : numericAmount / n
 
   const handleNext = () => {
-    if (!membership) {
+    if (submitted || isPending || !membership) {
       return
     }
     if (!selectedProduct?.key) {
@@ -85,15 +83,22 @@ export default function LoanStep1() {
       period_months: n,
       purpose,
     }
-    setContext(membership.id, slug)
-    setStep1(step1Data as any)
-
+    if (!Number.isInteger(n) || n < 1 || !purpose.trim()) {
+      Alert.alert('Check loan details', 'Enter a valid term and purpose.')
+      return
+    }
     applyLoan(
       { membership_id: membership.id, ...step1Data },
       {
         onSuccess: (loan) => {
-          setLoanId(loan.id)
-          router.push({ pathname: '/sacco/[slug]/loans/apply/external-guarantors', params: { slug } })
+          setSubmitted(true)
+          reset()
+          if (loan.id) {
+            router.replace({ pathname: '/(member)/loan-detail', params: { id: loan.id } })
+            return
+          }
+          Alert.alert('Application submitted', 'Open the correct application in Your existing loans to review it or add guarantors. Please do not submit again.')
+          router.replace({ pathname: '/sacco/[slug]/loans', params: { slug } })
         },
 
         onError: (err) => {
@@ -207,7 +212,7 @@ export default function LoanStep1() {
           </TouchableOpacity>
           <View>
             <Text className="text-xl font-bold" style={{ color: c.text }}>Apply for loan</Text>
-            <Text className="text-[10px] font-bold uppercase tracking-wider" style={{ color: c.textFaint }}>Step 1 of 2 - Loan details</Text>
+            <Text className="text-[10px] font-bold uppercase tracking-wider" style={{ color: c.textFaint }}>Loan details</Text>
           </View>
         </View>
 
@@ -280,7 +285,7 @@ export default function LoanStep1() {
 
 
 
-        {/* Summary */}
+        <Text style={{ color: c.textMuted, marginBottom: 8 }}>Illustrative reducing-balance estimate. Check the loan offer for final terms.</Text>
         <View className="border rounded-2xl p-4 mb-8" style={{ backgroundColor: c.surface, borderColor: c.border }}>
           {[
             { label: 'Principal', value: `KES ${numericAmount.toLocaleString()}` },
@@ -302,9 +307,9 @@ export default function LoanStep1() {
         <TouchableOpacity
           className={`bg-violet-600 rounded-2xl p-4 items-center ${(!purpose || !numericAmount || isPending) ? 'opacity-50' : ''}`}
           onPress={handleNext}
-          disabled={!purpose || !numericAmount || isPending}
+          disabled={submitted || !purpose || !numericAmount || isPending}
         >
-          {isPending ? <ActivityIndicator color="#fff" /> : <Text className="text-white text-sm font-bold uppercase tracking-wider">Continue →</Text>}
+          {isPending ? <ActivityIndicator color="#fff" /> : <Text className="text-white text-sm font-bold uppercase tracking-wider">Submit application</Text>}
         </TouchableOpacity>
       </ScrollView>
     </DeepSpaceBackground>
