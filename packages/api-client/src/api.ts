@@ -5766,7 +5766,7 @@ export const api = {
       return apiCall<any>('POST', '/management/statement-import/', form)
     },
 
-    getJobs: () => apiCall<any[]>('GET', '/management/statement-import/list/'),
+    getJobs: () => apiCall<any>('GET', '/management/statement-import/list/').then(unwrapResults),
 
     getJob: (jobId: string) => apiCall<any>('GET', `/management/statement-import/${uuid(jobId)}/`),
   },
