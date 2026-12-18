@@ -166,8 +166,35 @@ export default function CompanyPage() {
           </div>
           <Link href="/pricing" className="mt-6 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-violet">
             See the pricing schedule
-            <IconArrowRight className="h-3 w-3" />
+            <IconArrowRight className="arrow-nudge h-3 w-3" />
           </Link>
+        </div>
+      </section>
+
+      {/* Credits */}
+      <section id="built-by" className="scroll-mt-28 border-b border-rule py-16">
+        <div className="mx-auto max-w-page px-6 sm:px-10">
+          <div className="grid gap-6 rounded-card border border-rule bg-surface p-6 sm:p-8 md:grid-cols-[1fr_auto] md:items-center">
+            <div>
+              <SectionLabel>Built by</SectionLabel>
+              <h2 className="font-serif text-[1.6rem] leading-tight text-ink sm:text-[1.8rem]">
+                Designed, built and managed by Realwinners Digital
+              </h2>
+              <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-ink-soft">
+                The SaccoSphere website, the member app and the SACCO and platform admin dashboards were
+                built and are managed by Realwinners Digital, a Kenyan digital studio.
+              </p>
+            </div>
+            <a
+              href="https://realwinners.co.ke"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 self-start rounded-full border border-rule bg-white px-4 py-2 text-[13.5px] font-semibold text-violet transition-colors hover:border-violet/40 md:self-center"
+            >
+              <IconLink className="h-3.5 w-3.5" />
+              realwinners.co.ke
+            </a>
+          </div>
         </div>
       </section>
 
@@ -189,7 +216,7 @@ export default function CompanyPage() {
               <a
                 key={c.label}
                 href={c.href}
-                className="flex items-start gap-3 rounded-card border border-rule bg-white p-5 transition-colors hover:border-violet/40"
+                className="card-lift flex items-start gap-3 rounded-card border border-rule bg-white p-5 hover:border-violet/40"
               >
                 {c.href.startsWith('tel:') ? (
                   <IconPhoneCall className="mt-0.5 h-4 w-4 flex-shrink-0 text-violet" />

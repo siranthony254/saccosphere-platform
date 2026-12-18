@@ -45,8 +45,8 @@ function FooterColumn({ title, links }: { title: string; links: { href: string; 
 
 export function Footer() {
   return (
-    <footer className="bg-navy pt-16">
-      <div className="mx-auto max-w-page px-6 sm:px-10">
+    <footer className="texture texture-quiet relative overflow-hidden bg-navy pt-16">
+      <div className="relative z-10 mx-auto max-w-page px-6 sm:px-10">
         <div className="grid grid-cols-2 gap-10 border-b border-white/10 pb-12 sm:grid-cols-5">
           <div className="col-span-2">
             <div className="font-serif text-lg text-white">SaccoSphere</div>

@@ -283,7 +283,7 @@ export default function PlatformPage() {
           </p>
           <Link href="/network" className="mt-5 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-violet">
             How the network works
-            <IconArrowRight className="h-3 w-3" />
+            <IconArrowRight className="arrow-nudge h-3 w-3" />
           </Link>
         </div>
       </section>
@@ -299,7 +299,7 @@ export default function PlatformPage() {
           </div>
           <Link href="/security" className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-violet">
             Security and compliance
-            <IconArrowRight className="h-3 w-3" />
+            <IconArrowRight className="arrow-nudge h-3 w-3" />
           </Link>
         </div>
       </section>

@@ -157,7 +157,7 @@ export function SaccoDirectory() {
             className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-navy px-5 py-3 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
           >
             Bring your SACCO onto the network
-            <IconArrowRight className="h-3.5 w-3.5" />
+            <IconArrowRight className="arrow-nudge h-3.5 w-3.5" />
           </a>
         </div>
       </div>

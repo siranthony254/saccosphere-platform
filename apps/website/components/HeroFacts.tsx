@@ -1,4 +1,5 @@
 import { MARKET_CONTEXT } from '@/lib/constants'
+import { CountUp } from './CountUp'
 
 // The hero's fact strip: what SaccoSphere offers, plus the market it
 // serves. (Live network counters were shown here before; they reflected
@@ -17,7 +18,7 @@ export function HeroFacts() {
         {FACTS.map((item) => (
           <div key={item.label}>
             <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-white/35">{item.tag}</div>
-            <div className="text-2xl font-semibold text-white sm:text-[28px]">{item.value}</div>
+            <div className="text-2xl font-semibold text-white sm:text-[28px]"><CountUp value={item.value} /></div>
             <div className="mt-1 text-[12px] leading-snug text-white/45">{item.label}</div>
           </div>
         ))}

@@ -32,3 +32,113 @@ body {
 .text-balance {
   text-wrap: balance;
 }
+
+/* ---------------------------------------------------------------------------
+   Texture — used on the navy "bookend" sections only, never behind body text
+   on light sections. ::before is film grain, ::after a faint dot or line grid
+   that fades out towards the edges. Content sits above both (z-10).
+--------------------------------------------------------------------------- */
+.texture {
+  isolation: isolate;
+}
+
+.texture::before,
+.texture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.texture::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+}
+
+.texture::after {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.11) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 75% 25%, #000 15%, transparent 75%);
+  mask-image: radial-gradient(ellipse 75% 65% at 75% 25%, #000 15%, transparent 75%);
+}
+
+/* A "network" line grid instead of dots — for the AI section. */
+.texture-lines::after {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse 60% 70% at 85% 20%, #000 10%, transparent 70%);
+  mask-image: radial-gradient(ellipse 60% 70% at 85% 20%, #000 10%, transparent 70%);
+}
+
+/* Grain only — for the footer, where a grid would compete with the links. */
+.texture-quiet::after {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Motion — everything plays once and is short. The reduced-motion rule above
+   already collapses durations; ScrollReveal also skips itself entirely.
+--------------------------------------------------------------------------- */
+
+/* Hero entrance: pure CSS so it needs no JavaScript and never flickers. */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.fade-up {
+  animation: fadeUp 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Scroll reveal: elements are hidden only once JavaScript has opted the page
+   in (html.reveal-on) and only if they started below the fold. */
+[data-reveal] {
+  transition:
+    opacity 0.55s ease,
+    transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(var(--reveal-i, 0) * 70ms);
+}
+
+html.reveal-on [data-reveal]:not(.is-visible) {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+@media print {
+  html.reveal-on [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Interactive cards lift slightly; arrows inside links nudge forward. */
+.card-lift {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.card-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px -14px rgba(109, 40, 217, 0.35);
+}
+
+.arrow-nudge {
+  transition: transform 0.2s ease;
+}
+
+a:hover .arrow-nudge,
+.group:hover .arrow-nudge {
+  transform: translateX(3px);
+}

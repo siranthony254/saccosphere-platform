@@ -18,7 +18,7 @@ type CTABandProps = {
 // and rare rather than diluted across every section.
 export function CTABand({ id, title, body, buttons = [], children }: CTABandProps) {
   return (
-    <section id={id} className="relative overflow-hidden bg-navy py-20 sm:py-24">
+    <section id={id} className="texture relative overflow-hidden bg-navy py-20 sm:py-24">
       <div className="glow -top-10 right-[10%] h-[200px] w-[300px] bg-violet/30" />
       <div className="glow bottom-0 left-[20%] h-[150px] w-[200px] bg-mint/20" />
 

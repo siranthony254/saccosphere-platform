@@ -64,7 +64,7 @@ export default function HomePage() {
               <Link
                 key={d.title}
                 href={d.href}
-                className="group rounded-card border border-rule bg-white p-7 transition-colors hover:border-violet/40"
+                className="card-lift group rounded-card border border-rule bg-white p-7 hover:border-violet/40"
               >
                 <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-[10px] bg-violet/10">
                   <d.icon className="h-5 w-5 text-violet" />
@@ -73,7 +73,7 @@ export default function HomePage() {
                 <p className="mb-5 text-[13px] leading-relaxed text-ink-soft">{d.body}</p>
                 <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-violet">
                   {d.cta}
-                  <IconArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                  <IconArrowRight className="arrow-nudge h-3 w-3" />
                 </div>
               </Link>
             ))}
@@ -82,7 +82,7 @@ export default function HomePage() {
       </section>
 
       {/* AI — the main differentiator */}
-      <section className="relative overflow-hidden border-b border-white/5 bg-navy py-20">
+      <section className="texture texture-lines relative overflow-hidden border-b border-white/5 bg-navy py-20">
         <div className="glow -right-20 -top-10 h-[320px] w-[420px] bg-violet/30" />
         <div className="relative z-10 mx-auto max-w-page px-6 sm:px-10">
           <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-mint-light">
@@ -114,7 +114,7 @@ export default function HomePage() {
             className="mt-8 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-mint-light"
           >
             See what the AI does
-            <IconArrowRight className="h-3 w-3" />
+            <IconArrowRight className="arrow-nudge h-3 w-3" />
           </Link>
         </div>
       </section>
@@ -139,7 +139,7 @@ export default function HomePage() {
                 className="mt-6 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-violet"
               >
                 How the network works
-                <IconArrowRight className="h-3 w-3" />
+                <IconArrowRight className="arrow-nudge h-3 w-3" />
               </Link>
             </div>
             <div className="rounded-card border border-rule bg-white p-7">
@@ -182,7 +182,7 @@ export default function HomePage() {
             className="mt-6 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-violet"
           >
             See pricing
-            <IconArrowRight className="h-3 w-3" />
+            <IconArrowRight className="arrow-nudge h-3 w-3" />
           </Link>
         </div>
       </section>
