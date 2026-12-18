@@ -20,7 +20,7 @@ import {
   approvalRows,
 } from './financial'
 
-import { apiCall, axiosInstance, getSaccoId, refreshSession, setAccessToken, setRefreshToken } from './core'
+import { apiCall, axiosInstance, getRefreshToken, getSaccoId, refreshSession, setAccessToken, setRefreshToken, type ApiError } from './core'
 import type {
   LoginInput,
   RegisterInput,
@@ -170,8 +170,13 @@ const isUuid = (value: string) => z.string().uuid().safeParse(value).success
 const requiredString = (value: string) => z.string().min(1).parse(value)
 // Array consumers need every page. Keep explicit page navigation and nested
 // reports separate. Rebuild requests locally so filters survive every page.
+// page_size=100 is SaccoSpherePagination.max_page_size: default 20-row pages
+// made each full walk 5x more sequential requests against the 1000/hour
+// user throttle. Paginators without page_size_query_param simply ignore it;
+// callers may still override it explicitly.
+const LIST_PAGE_SIZE = 100
 function listRows<T = any>(url: string, params?: Record<string, unknown>) {
-  return collectPages<T>(page => apiCall('GET', url, undefined, { params: { ...params, page } }))
+  return collectPages<T>(page => apiCall('GET', url, undefined, { params: { page_size: LIST_PAGE_SIZE, ...params, page } }))
 }
 
 const unwrapResults = <T = any>(value: any): T[] => {
@@ -847,6 +852,18 @@ export const api = {
         password: data.password,
       })
 
+      // Staff accounts (is_staff / SACCO_ADMIN / SUPER_ADMIN) get an MFA
+      // challenge or enrolment step instead of tokens. The member app has no
+      // MFA flow, so fail with a clear error rather than storing an
+      // undefined access token and crashing in schema parsing.
+      if (payload?.mfa_required || payload?.mfa_enrollment_required || !payload?.access) {
+        const error: ApiError = {
+          code: 'STAFF_ACCOUNT_MFA_REQUIRED',
+          message: 'This is a staff account and must sign in through the admin portal.',
+        }
+        throw error
+      }
+
       setAccessToken(payload.access)
 
       // Fetch the authoritative profile after the access token is set. The login
@@ -1006,8 +1023,14 @@ export const api = {
 
     refresh: refreshSession,
 
-    logout: (refreshToken?: string) =>
-      apiCall<void>('POST', '/accounts/logout/', refreshToken ? { refresh: refreshToken } : undefined),
+    // LogoutView requires `refresh` (400 otherwise) — without it the refresh
+    // token is never blacklisted and stays usable for its full 7-day life.
+    // Fall back to the in-memory token so no caller can silently skip it.
+    logout: (refreshToken?: string | null) => {
+      const refresh = refreshToken || getRefreshToken()
+      if (!refresh) return Promise.resolve()
+      return apiCall<void>('POST', '/accounts/logout/', { refresh })
+    },
 
     sendOTP: (phone: string, options?: { purpose?: 'PHONE_VERIFY' | 'PASSWORD_RESET' | 'LOGIN'; channel?: 'PHONE' | 'EMAIL' }) => {
       const normalizedPhone = normalizeKenyanPhoneNumber(phone)
@@ -1138,15 +1161,26 @@ export const api = {
       apiCall<{ message?: string; detail?: string }>('POST', '/accounts/step-up/request-otp/'),
 
     // P24 Capabilities & Sector Gating
-    getCapabilities: () =>
+    // `saccoId` scopes the payload to one SACCO via X-Sacco-ID (needed by a
+    // multi-SACCO member, who otherwise gets a null/no-tenant payload).
+    getCapabilities: (saccoId?: string) =>
       apiCall<{
         active_sacco: { id: string; name: string } | null
         requires_active_sacco: boolean
-        licence_category: string
-        capabilities: Record<string, boolean>
-        sector: { code: string; label: string; confirmed: boolean; confirmed_at: string | null; effective_code: string }
+        // DT / NWDT / COMMISSIONER_ONLY; null when there is no active SACCO.
+        licence_category: string | null
+        // null when there is no active SACCO (build_capability_payload).
+        capabilities: {
+          withdrawable_savings_allowed: boolean
+          b2c_ready: boolean
+          c2b_ready: boolean
+          payment_ready: boolean
+        } | null
+        sector: { code: string; label: string; confirmed: boolean; confirmed_at: string | null; effective_code: string } | null
         modules: Array<{ code: string; name: string; enabled: boolean; source: string }>
-      }>('GET', '/accounts/me/capabilities/'),
+        // P40: effective delegated admin-permission codes for the active SACCO.
+        admin_permissions: string[]
+      }>('GET', '/accounts/me/capabilities/', undefined, saccoId ? { saccoId: uuid(saccoId) } : undefined),
 
     // P24: switching active SACCO blacklists the OLD refresh token server-side
     // and returns a brand-new {access, refresh, capabilities} triple — the
@@ -1684,20 +1718,49 @@ export const api = {
         return normalizeSacco(await apiCall<any>('GET', `/accounts/saccos/${key}/`))
       }
 
-      const saccos = await api.saccos.list({ search: key.replace(/-/g, ' ') })
-      const sacco = saccos.find((item) => item.slug === key) ?? saccos[0]
-      if (!sacco) throw { code: 'NOT_FOUND', message: 'SACCO not found.' }
-      return sacco
+      // The backend has no slug field or slug lookup; slugs are derived from
+      // the name in normalizeSacco. Resolve by EXACT slug only — the old
+      // `?? saccos[0]` fallback could open a different SACCO whose name
+      // merely matched the search. Search first (cheap); if punctuation in
+      // the real name defeats the icontains search, scan the full list.
+      const searched = await api.saccos.list({ search: key.replace(/-/g, ' ') })
+      let matches = searched.filter((item) => item.slug === key)
+      if (matches.length === 0) matches = (await api.saccos.list()).filter((item) => item.slug === key)
+      if (matches.length === 0) {
+        const error: ApiError = { code: 'NOT_FOUND', status: 404, message: 'SACCO not found.' }
+        throw error
+      }
+      if (matches.length > 1) {
+        const error: ApiError = {
+          code: 'AMBIGUOUS_SACCO',
+          message: 'More than one SACCO matches this link. Open it from the SACCO list instead.',
+        }
+        throw error
+      }
+      // List rows come from SaccoListSerializer, which lacks description,
+      // interest rate, loan multiplier and contact fields — load the detail.
+      return normalizeSacco(await apiCall<any>('GET', `/accounts/saccos/${uuid(matches[0].id)}/`))
     },
 
     getConfig: async (slug: string) => {
       const sacco = await api.saccos.get(slug)
       const [fields, loanTypes] = await Promise.all([
-        listRows(`/members/saccos/${sacco.id}/fields/`).catch(() => []),
+        // Public (AllowAny) endpoint. Do NOT swallow errors: an empty list
+        // looks like "this SACCO has no required custom fields", so the
+        // member submits an application the backend then rejects.
+        listRows(`/members/saccos/${sacco.id}/fields/`),
+        // Loan products are not needed for a membership application, so a
+        // failure here degrades to "no products" instead of blocking it.
         listRows('/services/loan-types/', { sacco_id: sacco.id }).catch(() => []),
       ])
       const fieldItems = unwrapResults(fields)
-      const loanTypeItems = unwrapResults(loanTypes)
+      // Non-admin callers get LoanTypePublicSerializer, which has NO `id`
+      // (nor min_guarantors/requires_guarantors), yet loan apply/what-if need
+      // the id. Mapping id-less rows produced key: undefined and made
+      // SaccoConfigSchema.parse throw, breaking membership AND loan
+      // application screens. Keep only applicable products until the backend
+      // exposes ids to members (see backend gap list).
+      const loanTypeItems = unwrapResults(loanTypes).filter((loanType) => typeof loanType?.id === 'string')
 
       return SaccoConfigSchema.parse({
         membership: {
@@ -1732,6 +1795,8 @@ export const api = {
           max_multiplier: Number(loanType.max_multiplier ?? 1),
           min_months: Number(loanType.min_term_months ?? 1),
           max_months: Number(loanType.max_term_months ?? 1),
+          min_amount: loanType.min_amount != null ? Number(loanType.min_amount) : undefined,
+          max_amount: loanType.max_amount != null ? Number(loanType.max_amount) : undefined,
           min_guarantors: Number(loanType.min_guarantors ?? 0),
           requires_guarantors: Boolean(loanType.requires_guarantors ?? false),
           processing_fee_pct: Number(loanType.processing_fee_pct ?? 0),

@@ -13,33 +13,31 @@ export function formatKES(value: number | null | undefined, placeholder = '—')
   return `KES ${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
+// Top-level `error_code` values the backend actually emits
+// (config/exception_handler.py ERROR_CODE_BY_STATUS + exceptions that set
+// their own error_code). The previous list (AUTH_TOKEN_EXPIRED,
+// KYC_NOT_VERIFIED, LOAN_LIMIT_EXCEEDED, ...) named codes the backend never
+// sends, so any branch on them could never match. Endpoint-specific codes
+// (e.g. withdrawal B2C_* codes) stay local to the screens that handle them.
 export const ErrorCode = {
-  // Auth
-  AUTH_TOKEN_EXPIRED: 'AUTH_TOKEN_EXPIRED',
-  AUTH_TOKEN_INVALID: 'AUTH_TOKEN_INVALID',
-  AUTH_INSUFFICIENT_ROLE: 'AUTH_INSUFFICIENT_ROLE',
-  AUTH_SACCO_SUSPENDED: 'AUTH_SACCO_SUSPENDED',
-
-  // KYC
-  KYC_NOT_VERIFIED: 'KYC_NOT_VERIFIED',
-
-  // Membership
-  MEMBERSHIP_NOT_ACTIVE: 'MEMBERSHIP_NOT_ACTIVE',
-  MEMBERSHIP_ALREADY_EXISTS: 'MEMBERSHIP_ALREADY_EXISTS',
-
-  // Loans
-  LOAN_LIMIT_EXCEEDED: 'LOAN_LIMIT_EXCEEDED',
-  LOAN_GUARANTORS_INSUFFICIENT: 'LOAN_GUARANTORS_INSUFFICIENT',
-
-  // Payments
-  PAYMENT_INITIATION_FAILED: 'PAYMENT_INITIATION_FAILED',
-  PAYMENT_TIMEOUT: 'PAYMENT_TIMEOUT',
-
-  // Generic
+  // Generic (exception_handler.ERROR_CODE_BY_STATUS)
   VALIDATION_ERROR: 'VALIDATION_ERROR',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  PERMISSION_DENIED: 'PERMISSION_DENIED',
+  NOT_FOUND: 'NOT_FOUND',
+  METHOD_NOT_ALLOWED: 'METHOD_NOT_ALLOWED',
   RATE_LIMIT_EXCEEDED: 'RATE_LIMIT_EXCEEDED',
-  MAINTENANCE_MODE: 'MAINTENANCE_MODE',
+  SERVER_ERROR: 'SERVER_ERROR',
+
+  // Tenant / access (P24, P40)
+  SECTOR_MODULE_DISABLED: 'SECTOR_MODULE_DISABLED',
+  ACTIVE_SACCO_INVALID: 'ACTIVE_SACCO_INVALID',
+  ACTIVE_SACCO_REQUIRED: 'ACTIVE_SACCO_REQUIRED',
+  ADMIN_PERMISSION_DENIED: 'ADMIN_PERMISSION_DENIED',
+
+  // Client-side only (never sent by the backend)
   NETWORK_ERROR: 'NETWORK_ERROR',
+  STAFF_ACCOUNT_MFA_REQUIRED: 'STAFF_ACCOUNT_MFA_REQUIRED',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]

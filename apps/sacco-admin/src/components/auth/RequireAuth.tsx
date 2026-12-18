@@ -69,7 +69,9 @@ function AdminContext({ primary, children }: { primary: string; children: ReactN
         </label>
         <button className="rounded bg-mint-700 px-4 py-2 text-white" disabled={!input.trim()}>Verify and continue</button>
       </form>
-      <button className="mt-5" onClick={() => {
+      <button className="mt-5" onClick={async () => {
+        // Revoke server-side too; LogoutView needs the refresh token.
+        await api.auth.logout(sessionStorage.getItem('sacco-admin-refresh-token')).catch(() => undefined)
         sessionStorage.removeItem('sacco-admin-refresh-token')
         cache.clear()
         clearAuth()

@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { useMembershipBySacco } from '../../hooks/useMembership'
+import { useSaccoCapabilities, transferBlockedReason } from '../../hooks/useSaccoCapabilities'
 import { useLoans } from '../../hooks/useLoans'
 import { useInternalTransfer } from '../../hooks/usePayment'
 import { useTheme } from '../../theme/ThemeProvider'
@@ -36,6 +37,8 @@ export default function TransferScreen() {
   const insets = useSafeAreaInsets()
   const { slug } = useLocalSearchParams<{ slug?: string }>()
   const { data: membership } = useMembershipBySacco(slug ?? '')
+  const { capabilities } = useSaccoCapabilities(membership?.sacco_id)
+  const blockedReason = transferBlockedReason(capabilities)
 
   const savingsQuery = useQuery({
     queryKey: ['savings', slug, membership?.sacco_id],
@@ -161,6 +164,10 @@ export default function TransferScreen() {
 
       {savingsQuery.isLoading ? (
         <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={c.accent} /></View>
+      ) : blockedReason ? (
+        <View style={{ padding: 24 }}>
+          <Text accessibilityRole="alert" style={{ color: c.textMuted, fontSize: 13 }}>{blockedReason}</Text>
+        </View>
       ) : !fosaAccount ? (
         <View style={{ padding: 24 }}>
           <Text style={{ color: c.textMuted, fontSize: 13 }}>

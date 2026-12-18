@@ -10,28 +10,30 @@ import { AdminThemeProvider } from '@saccosphere/ui'
 import { ErrorBoundary } from './components/error/ErrorBoundary'
 import './index.css'
 
-function registerServiceWorker() {
-  // Temporarily disable service worker to debug 404 errors
-  if (typeof window === 'undefined') return
-  if (!('serviceWorker' in navigator)) return
-
-  window.addEventListener('load', () => {
-    // Commented out to debug routing issues
-    // navigator.serviceWorker
-    //   .register('/sw.js')
-    //   .catch((error) => {
-    //     console.warn('Service worker registration failed:', error)
-    //   })
-  })
+// A previously shipped cache-first service worker pinned browsers to stale
+// code. Remove any registration and its caches on every load; public/sw.js
+// is now a kill-switch for browsers that fetch it before this runs.
+function unregisterStaleServiceWorkers() {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return
+  void navigator.serviceWorker.getRegistrations()
+    .then((registrations) => Promise.all(registrations.map((r) => r.unregister())))
+    .catch(() => undefined)
+  if ('caches' in window) {
+    void caches.keys()
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      .catch(() => undefined)
+  }
 }
 
+unregisterStaleServiceWorkers()
 
 const queryClient = new QueryClient({
   defaultOptions: {
     mutations: { retry: false },
     queries: {
       retry: retryRead,
-      staleTime: 0,
+      // 0 refetched every list (all pages) on each window focus.
+      staleTime: 30_000,
       refetchOnWindowFocus: true,
     },
   },
@@ -39,7 +41,6 @@ const queryClient = new QueryClient({
 
 function App() {
   useAuthBootstrap()
-  registerServiceWorker()
   return <RouterProvider router={router} />
 }
 

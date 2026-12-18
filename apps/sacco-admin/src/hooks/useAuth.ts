@@ -63,14 +63,13 @@ export function useAuthBootstrap() {
         queryClient.invalidateQueries()
       } catch (error) {
         if (!isMounted) return
-        // A 401 here just means the stored refresh token expired/rotated —
-        // that's a normal "please log in again", not an error worth shouting.
-        const status = (error as { response?: { status?: number } })?.response?.status
-        if (status !== 401) {
-          // Keep a runtime record for debugging without exposing a user-facing stack trace.
-        }
+        // ApiError carries `status` (not axios' response.status). Only an
+        // actual auth rejection means the stored refresh token is dead. A
+        // network error/timeout (Railway cold start can take 15-25s) must
+        // NOT delete it, or a sleeping backend logs every admin out.
+        const status = (error as { status?: number })?.status
         clearTokens()
-        await clearStoredRefreshToken()
+        if (status === 400 || status === 401 || status === 403) await clearStoredRefreshToken()
         clearAuth()
       } finally {
         // Always set authReady to true, even on failure
@@ -180,7 +179,8 @@ export function useLogout() {
 
   return async () => {
     try {
-      await api.auth.logout()
+      // The backend only revokes the session when given the refresh token.
+      await api.auth.logout(await loadRefreshToken())
     } catch {
       // Still clear local state when the logout request is no longer available.
     }

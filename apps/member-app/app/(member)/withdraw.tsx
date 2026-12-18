@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { api, withdrawalState, withdrawalStop } from '@saccosphere/api-client'
 import { useMembershipBySacco } from '../../hooks/useMembership'
+import { useSaccoCapabilities, withdrawBlockedReason } from '../../hooks/useSaccoCapabilities'
 import { useFeePreview, useWithdrawSavings, useWithdrawalStatus } from '../../hooks/usePayment'
 import { useCurrentUser } from '../../store/useAuthStore'
 import { useTheme } from '../../theme/ThemeProvider'
@@ -35,6 +36,8 @@ export default function WithdrawScreen() {
   const { slug } = useLocalSearchParams<{ slug?: string }>()
   const { data: membership } = useMembershipBySacco(slug ?? '')
   const user = useCurrentUser()
+  const { capabilities } = useSaccoCapabilities(membership?.sacco_id)
+  const blockedReason = withdrawBlockedReason(capabilities)
 
   const savingsQuery = useQuery({
     queryKey: ['savings', slug, membership?.sacco_id],
@@ -177,6 +180,10 @@ export default function WithdrawScreen() {
         <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={c.accent} /></View>
       ) : savingsQuery.isError ? (
         <Text style={{ color: c.danger, padding: 24 }}>Unable to load your savings accounts.</Text>
+      ) : blockedReason ? (
+        <View style={{ padding: 24 }}>
+          <Text accessibilityRole="alert" style={{ color: c.textMuted, fontSize: 13 }}>{blockedReason}</Text>
+        </View>
       ) : savings.length === 0 ? (
         <View style={{ padding: 24 }}>
           <Text style={{ color: c.textMuted, fontSize: 13 }}>No withdrawable savings account was found for this SACCO.</Text>

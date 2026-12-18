@@ -3,7 +3,8 @@ import { Icon, type IconName, AdminBackground, InfoTip } from '@saccosphere/ui'
 import { useLayoutStore } from '../../store/useLayoutStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useSacco } from '../../hooks/useSacco'
-import { clearTokens, getSaccoId } from '@saccosphere/api-client'
+import { getSaccoId } from '@saccosphere/api-client'
+import { useLogout } from '../../hooks/useAuth'
 import { useApplications } from '../../hooks/useApplications'
 import { useAdminLoans } from '../../hooks/useLoans'
 import { useKycQueue } from '../../hooks/useKyc'
@@ -11,18 +12,20 @@ import { useCapabilities } from '../../hooks/useCapabilities'
 
 export function AppShell() {
   const { sidebarCollapsed } = useLayoutStore()
-  const { user, clearAuth } = useAuthStore()
+  const { user } = useAuthStore()
+  const logout = useLogout()
   const navigate = useNavigate()
   const { data: sacco } = useSacco()
   const { data: applications } = useApplications({ status: 'PENDING' })
   const { data: loans } = useAdminLoans()
   const { data: kycQueue } = useKycQueue()
-  const { isModuleEnabled } = useCapabilities()
+  const { isModuleEnabled, hasAdminPermission } = useCapabilities()
 
-  const handleLogout = () => {
-    clearAuth()
-    clearTokens()
-    window.sessionStorage.removeItem('sacco-admin-refresh-token')
+  // Shared logout: revokes the refresh token server-side and clears the
+  // React Query cache (the previous inline version did neither, so the next
+  // admin on this browser could briefly see the last one's cached data).
+  const handleLogout = async () => {
+    await logout()
     navigate('/login')
   }
 
@@ -30,6 +33,28 @@ export function AppShell() {
   const pendingLoansCount = loans?.count ?? 0
   const pendingKycCount = kycQueue?.length ?? 0
 
+
+  // P40: nav item -> the backend admin-permission code its main view
+  // enforces (adminroles/catalog.py). Only unambiguous mappings are listed;
+  // unlisted pages stay visible. UI convenience only — every endpoint is
+  // enforced server-side and answers ADMIN_PERMISSION_DENIED otherwise.
+  const NAV_PERMISSIONS: Record<string, string> = {
+    '/approvals': 'APPROVAL_PENDING_VIEW',
+    '/applications': 'MEMBERSHIP_APPLICATION_REVIEW',
+    '/loans': 'LOAN_APPROVAL_QUEUE_VIEW',
+    '/collections': 'COLLECTIONS_QUEUE_VIEW',
+    '/exits': 'MEMBER_EXIT_REFUND_QUEUE_VIEW',
+    '/checkoff': 'CHECKOFF_DASHBOARD_VIEW',
+    '/sms': 'BULK_SMS_CAMPAIGN_LIST_VIEW',
+    '/bill-manager': 'BILL_MANAGER_INVOICE_LIST_VIEW',
+    '/insider-lending': 'INSIDER_LOAN_REPORT_VIEW',
+    '/aml': 'AML_ALERT_LIST_VIEW',
+    '/analytics/liquidity-npl': 'NPL_DASHBOARD_VIEW',
+    '/kyc': 'KYC_QUEUE_VIEW',
+    '/roles': 'ADMIN_ACCESS_MANAGE',
+    '/import': 'MEMBER_IMPORT_CREATE',
+    '/external-guarantors': 'GUARANTOR_EXTERNAL_REVIEW_LIST',
+  }
 
   const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | null; description: string }[] = [
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard', badge: null, description: "A snapshot of your SACCO right now — members, savings, loans and what needs your attention today." },
@@ -107,7 +132,7 @@ export function AppShell() {
 
         {/* Nav */}
         <nav className="min-h-0 flex-1 overflow-y-auto pt-2 pb-2">
-          {NAV_ITEMS.map(item => (
+          {NAV_ITEMS.filter(item => !NAV_PERMISSIONS[item.path] || hasAdminPermission(NAV_PERMISSIONS[item.path])).map(item => (
             <NavLink
               key={item.path}
               to={item.path}

@@ -114,8 +114,14 @@ export default function RootLayout() {
         }
       } catch (error) {
         console.warn('Auth initialization failed:', error)
+        // Only delete the stored refresh token when the server actually
+        // rejected it (or the account isn't a member). Opening the app with
+        // no signal, or during a backend cold start, used to wipe it and
+        // force a full re-login.
+        const status = (error as { status?: number })?.status
+        const authRejected = status === 400 || status === 401 || status === 403 || !(error && typeof error === 'object' && 'code' in error)
         clearTokens()
-        await clearStoredRefreshToken()
+        if (authRejected) await clearStoredRefreshToken()
         clearAuth()
         setAuthReady(true)
         if (!isAuthPath(startupPathname)) {

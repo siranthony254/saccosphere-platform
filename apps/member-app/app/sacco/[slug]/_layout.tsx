@@ -12,8 +12,14 @@ export default function SaccoSlugLayout() {
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'bottom']}>
       <Stack
         screenOptions={{
+          // Every screen in this stack draws its own back-button header.
           headerShown: false,
           contentStyle: { backgroundColor: 'transparent' },
+          // Consistent step-forward transition, most visibly in the loan
+          // application wizard. (Previously only set in a dead duplicate of
+          // this file under components/sacco/[slug]/, which Expo Router
+          // never loads.)
+          animation: 'slide_from_right',
         }}
       />
     </SafeAreaView>

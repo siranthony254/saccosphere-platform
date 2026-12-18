@@ -57,11 +57,14 @@ export function useAuthBootstrap() {
         
         // Invalidate all queries to ensure fresh data on page load
         queryClient.invalidateQueries()
-      } catch {
+      } catch (error) {
         if (!isMounted) return
-        // Clear tokens on any error; the user will be redirected back to login.
+        // Only an actual auth rejection means the stored refresh token is
+        // dead. A network error/timeout (Railway cold start can take
+        // 15-25s) must NOT delete it, or a sleeping backend logs the admin out.
+        const status = (error as { status?: number })?.status
         clearTokens()
-        await clearStoredRefreshToken()
+        if (status === 400 || status === 401 || status === 403) await clearStoredRefreshToken()
         clearAuth()
       } finally {
         // Always set authReady to true, even on failure
@@ -159,7 +162,8 @@ export function useLogout() {
 
   return async () => {
     try {
-      await api.auth.logout()
+      // The backend only revokes the session when given the refresh token.
+      await api.auth.logout(await loadRefreshToken())
     } catch {
       // Ignore 401 errors; the token may already be expired.
     }

@@ -37,6 +37,10 @@ export const LoanProductSchema = z.object({
   min_months: z.number(),
   max_months: z.number(),
   min_guarantors: z.number(),
+  // Previously mapped by getConfig but stripped here (undeclared key).
+  requires_guarantors: z.boolean().optional(),
+  min_amount: z.number().optional(),
+  max_amount: z.number().optional(),
   processing_fee_pct: z.number(),
   disbursement_options: z.array(z.enum(['mpesa', 'fosa', 'bank'])),
 })
@@ -102,7 +106,14 @@ export const SaccoSchema = z.object({
   status: SaccoStatusSchema,
   sasra_reg_no: z.string(),
   description: z.string().optional(),
-  logo_url: z.string().url().optional(),
+  // Not .url(): in dev the backend serves relative /media/... paths, and a
+  // failed parse here broke the entire SACCO list, not just one logo.
+  logo_url: z.string().optional(),
+  // From SaccoListSerializer. WARNING: the backend currently hardcodes
+  // can_apply = False (get_can_apply stub) — do not gate the Apply button on
+  // it until the backend computes it per user.
+  can_apply: z.boolean().optional(),
+  is_verified: z.boolean().optional(),
   // Discovery stats
   member_count: z.number(),
   default_interest_rate: z.number(),
