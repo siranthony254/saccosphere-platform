@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Hero } from '@/components/Hero'
 import { CTABand } from '@/components/CTABand'
 import { SectionLabel } from '@/components/SectionLabel'
-import { IconPortfolio, IconBuilding, IconScale, IconArrowRight } from '@/components/icons'
+import { IconPortfolio, IconBuilding, IconScale, IconArrowRight, IconSparkle } from '@/components/icons'
 import { PRICING_PILLARS } from '@/lib/pricing'
 
 const DOORS = [
@@ -26,6 +26,24 @@ const DOORS = [
     body: 'How we keep records correct and private, and why we never hold members’ money.',
     href: '/security',
     cta: 'Security & compliance',
+  },
+]
+
+const AI_FEATURES = [
+  {
+    tag: 'For members · Free',
+    title: 'An assistant in every pocket',
+    body: 'Members ask about their savings, loans and dividends in plain words and get an answer from their own records, any time of day.',
+  },
+  {
+    tag: 'Admin dashboards · Add-on',
+    title: 'Reports explained, documents read',
+    body: 'On your admin dashboard, AI helps your team read documents and explains reports in plain language, so less time goes into paperwork.',
+  },
+  {
+    tag: 'Admin dashboards · Add-on',
+    title: 'Early warnings and forecasts',
+    body: 'Spot members likely to fall behind, see which loans carry the most risk, and forecast how much cash you will have.',
   },
 ]
 
@@ -60,6 +78,44 @@ export default function HomePage() {
               </Link>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* AI — the main differentiator */}
+      <section className="relative overflow-hidden border-b border-white/5 bg-navy py-20">
+        <div className="glow -right-20 -top-10 h-[320px] w-[420px] bg-violet/30" />
+        <div className="relative z-10 mx-auto max-w-page px-6 sm:px-10">
+          <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-mint-light">
+            <IconSparkle className="h-4 w-4" />
+            SaccoSphere AI
+          </div>
+          <h2 className="mt-4 max-w-2xl font-serif text-[2.2rem] leading-tight text-white sm:text-[2.8rem]">
+            The <em className="italic text-violet-light">AI-powered</em> platform for SACCOs
+          </h2>
+          <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-white/60">
+            Older SACCO systems record what happened. SaccoSphere uses AI to help you understand it,
+            answer your members, and act before small problems become bad loans.
+          </p>
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
+            {AI_FEATURES.map((f) => (
+              <div key={f.title} className="rounded-card border border-white/10 bg-white/[0.04] p-6">
+                <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-mint-light">{f.tag}</div>
+                <div className="text-[16px] font-semibold text-white">{f.title}</div>
+                <p className="mt-2 text-[13.5px] leading-relaxed text-white/55">{f.body}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-6 max-w-2xl text-[13px] leading-relaxed text-white/50">
+            The members&rsquo; assistant is free. AI on admin dashboards is an optional add-on for SACCOs.
+            Coming later: optional AI plans for members who want deeper analysis of their money.
+          </p>
+          <Link
+            href="/platform#intelligence"
+            className="mt-8 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-mint-light"
+          >
+            See what the AI does
+            <IconArrowRight className="h-3 w-3" />
+          </Link>
         </div>
       </section>
 

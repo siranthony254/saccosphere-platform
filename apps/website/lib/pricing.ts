@@ -199,9 +199,9 @@ export const CONNECT_SERVICES = [
   },
   {
     name: 'Connect AI',
-    provides: 'AI-powered assistance and processing',
+    provides: 'AI on your SACCO admin dashboards',
     basis: 'Monthly package or metered consumption',
-    detail: 'Administrative assistance, document processing, report interpretation and data analysis.',
+    detail: 'Helps your staff read documents, explains reports in plain language, answers admin questions and analyses your data. The members’ AI assistant in the app is free and is never billed.',
   },
 ] as const
 

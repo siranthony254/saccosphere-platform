@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { HeroFacts } from './HeroFacts'
+import { IconSparkle } from './icons'
 
 export function Hero() {
   return (
@@ -9,9 +10,9 @@ export function Hero() {
       <div className="glow right-[28%] bottom-0 h-[220px] w-[300px] bg-violet/20" />
 
       <div className="relative z-10 mx-auto max-w-wide px-6 sm:px-10">
-        <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-mint-light">
-          <span className="relative flex h-1.5 w-1.5 rounded-full bg-mint" />
-          The operating platform for modern SACCOs
+        <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-mint/30 bg-mint/10 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-mint-light">
+          <IconSparkle className="h-3.5 w-3.5" />
+          AI-powered platform for SACCOs
         </div>
 
         <h1 className="max-w-3xl font-serif text-[2.6rem] leading-[1.05] text-white sm:text-[3.6rem] md:text-[4.4rem]">
@@ -19,8 +20,8 @@ export function Hero() {
         </h1>
 
         <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-white/55 sm:text-[18px]">
-          Members, savings, loans, accounts and reports in one place, plus an app your members will
-          actually use.
+          Members, savings, loans, accounts and reports in one place, with AI that explains your
+          numbers and warns you early, plus an app your members will actually use.
         </p>
 
         <div className="mt-9 flex flex-wrap gap-3">

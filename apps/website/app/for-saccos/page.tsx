@@ -39,7 +39,7 @@ export default async function ForSaccosPage() {
       <PageHero
         eyebrow="For SACCOs"
         title="Everything your SACCO does, on one platform"
-        subtitle="Members, loans, savings, dividends and SASRA reports in one place, with accounts that stay up to date on their own."
+        subtitle="Members, loans, savings, dividends and SASRA reports in one AI-powered platform, with accounts that stay up to date on their own and early warnings before loans go bad."
       />
 
       {/* Outcomes */}

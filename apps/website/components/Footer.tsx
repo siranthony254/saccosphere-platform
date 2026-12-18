@@ -15,7 +15,7 @@ const AUDIENCE_LINKS = [
 
 const COMPANY_LINKS = [
   { href: '/company', label: 'About' },
-  { href: '/company#careers', label: 'Careers' },
+  { href: '/company#leadership', label: 'Leadership' },
   { href: '/company#contact', label: 'Contact' },
 ]
 
@@ -51,7 +51,7 @@ export function Footer() {
           <div className="col-span-2">
             <div className="font-serif text-lg text-white">SaccoSphere</div>
             <p className="mt-3 max-w-xs text-[12.5px] leading-relaxed text-white/40">
-              A technology and infrastructure provider to SACCOs — not a deposit-taking
+              The AI-powered platform for SACCOs. A technology provider, not a deposit-taking
               institution. Member funds move directly between members and their own SACCO.
             </p>
           </div>

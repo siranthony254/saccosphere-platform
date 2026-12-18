@@ -52,7 +52,7 @@ export default function PlatformPage() {
       <PageHero
         eyebrow="The platform"
         title="Everything your SACCO does, in one place"
-        subtitle="Your members use an app, your staff use an admin portal, and both see the same records. Nothing to copy between systems, and nothing to reconcile at month-end."
+        subtitle="One AI-powered platform: your members use an app, your staff use an admin portal, and both see the same records. Nothing to copy between systems, and nothing to reconcile at month-end."
       />
 
       <InPageNav items={NAV_ITEMS} />
@@ -232,7 +232,7 @@ export default function PlatformPage() {
           'A USSD menu that works on any phone',
           'Pay in through your SACCO’s Paybill from the M-Pesa menu',
           'SMS receipts and reminders',
-          'An in-app assistant that answers members’ questions',
+          'A free AI assistant in the app that answers members’ questions from their own records',
         ]}
       />
 
@@ -249,16 +249,16 @@ export default function PlatformPage() {
           'USSD: SACCO services on any phone',
           'ID checks: confirm a member’s national ID with the government register (IPRS)',
           'Credit checks: check a borrower with a credit bureau (CRB)',
-          'AI: help reading documents, explaining reports and answering questions',
+          'AI for admin dashboards: reading documents, explaining reports and answering staff questions (the members’ assistant stays free)',
         ]}
       />
 
       <FeatureSection
         id="intelligence"
         icon={IconTarget}
-        eyebrow="SaccoSphere Intelligence"
+        eyebrow="SaccoSphere Intelligence · AI"
         title="See problems coming, not just what happened"
-        intro="Optional reports and forecasts for your board and managers, on top of the standard reports every SACCO gets."
+        intro="Optional AI-powered reports and forecasts for your board and managers, on top of the standard reports every SACCO gets."
         features={[
           'Portfolio: which kinds of loans carry the most risk',
           'Risk: early warning of members likely to fall behind',

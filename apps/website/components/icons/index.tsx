@@ -360,3 +360,14 @@ export function IconSplit({ className }: IconProps) {
     </svg>
   )
 }
+
+export function IconSparkle({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} strokeWidth={1.5}>
+      <g className={base} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 3.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5Z" />
+        <path d="M18.5 15.5c.3 1.6 1 2.3 2.5 2.5-1.5.2-2.2.9-2.5 2.5-.3-1.6-1-2.3-2.5-2.5 1.5-.2 2.2-.9 2.5-2.5Z" />
+      </g>
+    </svg>
+  )
+}

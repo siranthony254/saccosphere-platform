@@ -21,11 +21,11 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: 'SaccoSphere — The network Kenya’s cooperatives run on',
+    default: 'SaccoSphere — The AI-powered platform for SACCOs',
     template: '%s — SaccoSphere',
   },
   description:
-    'SaccoSphere is the shared infrastructure behind Kenya’s SACCOs — one account for members across every cooperative they belong to, bank-grade ledger and compliance underneath every SACCO that runs one.',
+    'SaccoSphere is the AI-powered platform for Kenyan SACCOs: members, savings, loans, accounts and SASRA reports in one place, an app and AI assistant for members, and early warnings before loans go bad.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

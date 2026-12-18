@@ -83,6 +83,10 @@ const SYSTEM_RULES = [
 
 const PRICING_FAQ = [
   {
+    q: 'Is AI included?',
+    a: 'Your members’ AI assistant in the app is free and never billed. AI on your SACCO admin dashboards (Connect AI and the Intelligence modules) is an optional paid add-on, quoted before it is switched on. Later we plan to offer members optional paid AI plans for deeper analysis.',
+  },
+  {
     q: 'How do we know which package applies?',
     a: 'Your package is set by your SACCO’s registered membership capacity under your subscription agreement. If your membership grows past your tier, you move to the next one.',
   },

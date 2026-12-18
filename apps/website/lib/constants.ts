@@ -17,8 +17,8 @@ export const CONTACT = {
   email: env(process.env.NEXT_PUBLIC_CONTACT_EMAIL) ?? DEFAULT_EMAIL,
   salesEmail: env(process.env.NEXT_PUBLIC_SALES_EMAIL) ?? env(process.env.NEXT_PUBLIC_CONTACT_EMAIL) ?? DEFAULT_EMAIL,
   privacyEmail: env(process.env.NEXT_PUBLIC_PRIVACY_EMAIL) ?? env(process.env.NEXT_PUBLIC_CONTACT_EMAIL) ?? DEFAULT_EMAIL,
-  /** Shown only when set, e.g. "+254 700 000 000". */
-  phone: env(process.env.NEXT_PUBLIC_CONTACT_PHONE),
+  /** Company line. NEXT_PUBLIC_CONTACT_PHONE overrides it. */
+  phone: env(process.env.NEXT_PUBLIC_CONTACT_PHONE) ?? '+254 712 526 489',
   /** WhatsApp number in international format without "+", e.g. "254700000000". */
   whatsapp: env(process.env.NEXT_PUBLIC_CONTACT_WHATSAPP),
 }
@@ -89,6 +89,10 @@ export const SACCO_FAQ = [
     a: 'Yes. SaccoSphere works for SACCOs licensed to take deposits, SACCOs that are not, and SACCOs registered only with the Commissioner for Cooperatives. Features for withdrawable savings switch on only for SACCOs licensed to offer them.',
   },
   {
+    q: 'Is AI included in our package?',
+    a: 'Your members’ AI assistant is free for them. AI on your admin dashboards, which reads documents, explains reports and analyses your data, is an optional paid add-on, priced before you switch it on.',
+  },
+  {
     q: 'How long does setup take?',
     a: 'A single-branch SACCO with clean records is usually live in two to four weeks. Larger SACCOs with several branches take longer, and we agree the timeline on the first call.',
   },
@@ -114,6 +118,10 @@ export const MEMBER_FAQ = [
   {
     q: 'Will I pay any fees?',
     a: 'The app is free. A small fee may apply when you pay or receive money through it, and you always see the exact amount before you confirm.',
+  },
+  {
+    q: 'Is the AI assistant free?',
+    a: 'Yes. Asking the AI assistant about your savings, loans and dividends costs you nothing. Later we plan to add optional paid AI plans for deeper analysis of your money; the basic assistant will stay free.',
   },
 ] as const
 

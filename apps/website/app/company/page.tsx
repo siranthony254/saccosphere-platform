@@ -3,14 +3,57 @@ import { PageHero } from '@/components/PageHero'
 import { SectionLabel } from '@/components/SectionLabel'
 import { CTABand } from '@/components/CTABand'
 import Link from 'next/link'
-import { IconTarget, IconMail, IconBriefcase, IconArrowRight } from '@/components/icons'
+import Image from 'next/image'
+import { IconTarget, IconMail, IconArrowRight, IconPhoneCall, IconLink } from '@/components/icons'
 import { PRICING_PILLARS } from '@/lib/pricing'
 import { CONTACT, mailto } from '@/lib/constants'
 
 export const metadata: Metadata = {
   title: 'Company',
-  description: 'Our mission, what we offer, careers and how to reach us.',
+  description: 'Our mission, the founders leading SaccoSphere, what we offer and how to reach us.',
 }
+
+type Leader = {
+  name: string
+  role: string
+  photo: string
+  bio: string
+  focus: string[]
+  links: { label: string; href: string }[]
+  badge?: string
+}
+
+const LEADERSHIP: Leader[] = [
+  {
+    name: 'Sir Anthony',
+    role: 'Lead Founder & Chief Executive Officer',
+    photo: '/team/sir-anthony.jpg',
+    badge: 'Primary representative',
+    bio: 'Sets SaccoSphere’s direction and leads product and marketing: what we build, for which SACCOs, and how we bring it to them. Sir Anthony owns product management, scope and company strategy, is the company’s primary representative, and also founded Realwinners Digital.',
+    focus: ['Strategy', 'Product management', 'Marketing'],
+    links: [
+      { label: 'officialsiranthony@gmail.com', href: 'mailto:officialsiranthony@gmail.com' },
+      { label: 'siranthony.online', href: 'https://siranthony.online' },
+      { label: 'Realwinners Digital', href: 'https://realwinners.co.ke' },
+    ],
+  },
+  {
+    name: 'Isaac Yevisa',
+    role: 'Co-founder & Chief Operating Officer',
+    photo: '/team/isaac-yevisa.jpg',
+    bio: 'Runs day-to-day operations: bringing SACCOs on board, supporting them once they are live, and the processes that keep the service dependable. A computer scientist by training, Isaac brings a technical eye to how operations grow.',
+    focus: ['Operations', 'SACCO onboarding', 'Computer science'],
+    links: [],
+  },
+  {
+    name: 'Reagan Simiyu',
+    role: 'Co-founder & Chief Technology Officer',
+    photo: '/team/reagan-simiyu.jpg',
+    bio: 'Leads engineering and builds the core of the platform: the records, payments and security controls that keep SACCO money and data safe. Reagan is a senior backend developer and a mechanical engineer by training.',
+    focus: ['Engineering', 'Backend & security', 'Mechanical engineering'],
+    links: [],
+  },
+]
 
 export default function CompanyPage() {
   return (
@@ -45,16 +88,77 @@ export default function CompanyPage() {
         </div>
       </section>
 
+      {/* Leadership */}
+      <section id="leadership" className="scroll-mt-28 border-b border-rule bg-surface py-20">
+        <div className="mx-auto max-w-page px-6 sm:px-10">
+          <SectionLabel>Leadership</SectionLabel>
+          <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
+            The founders building SaccoSphere
+          </h2>
+          <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-ink-soft">
+            Three founders covering what a SACCO platform needs: a clear product, dependable
+            operations, and engineering that keeps money and records safe.
+          </p>
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {LEADERSHIP.map((p) => (
+              <article key={p.name} className="flex flex-col overflow-hidden rounded-card border border-rule bg-white">
+                <div className="relative aspect-[4/5] bg-surface">
+                  {p.badge && (
+                    <span className="absolute left-3 top-3 z-10 rounded-full bg-navy/85 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">
+                      {p.badge}
+                    </span>
+                  )}
+                  <Image
+                    src={p.photo}
+                    alt={`${p.name}, ${p.role}`}
+                    fill
+                    sizes="(min-width: 768px) 33vw, 100vw"
+                    className="object-cover"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="font-serif text-[1.35rem] leading-tight text-ink">{p.name}</h3>
+                  <div className="mt-1 text-[12.5px] font-semibold text-violet">{p.role}</div>
+                  <p className="mt-3 text-[13.5px] leading-relaxed text-ink-soft">{p.bio}</p>
+                  <ul className="mt-4 flex flex-wrap gap-1.5">
+                    {p.focus.map((f) => (
+                      <li key={f} className="rounded-full bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink-soft">
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                  {p.links.length > 0 && (
+                    <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1.5 border-t border-rule pt-4 text-[12.5px]">
+                      {p.links.map((l) => (
+                        <a
+                          key={l.href}
+                          href={l.href}
+                          {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                          className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-violet hover:underline"
+                        >
+                          {l.href.startsWith('mailto:') ? <IconMail className="h-3.5 w-3.5 flex-shrink-0" /> : <IconLink className="h-3.5 w-3.5 flex-shrink-0" />}
+                          <span className="break-all">{l.label}</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* What we offer */}
-      <section className="border-b border-rule bg-surface py-20">
+      <section className="border-b border-rule py-20">
         <div className="mx-auto max-w-page px-6 sm:px-10">
           <SectionLabel>What we offer</SectionLabel>
           <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
-            The operating platform for modern SACCOs
+            The AI-powered platform for modern SACCOs
           </h2>
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
             {PRICING_PILLARS.map((p) => (
-              <div key={p.n} className="rounded-card border border-rule bg-white p-6">
+              <div key={p.n} className="rounded-card border border-rule bg-surface p-6">
                 <div className="mb-2 text-[15px] font-semibold text-ink">{p.title}</div>
                 <p className="text-[13px] leading-relaxed text-ink-soft">{p.body}</p>
               </div>
@@ -64,34 +168,6 @@ export default function CompanyPage() {
             See the pricing schedule
             <IconArrowRight className="h-3 w-3" />
           </Link>
-        </div>
-      </section>
-
-      {/* Careers */}
-      <section id="careers" className="scroll-mt-28 border-b border-rule py-20">
-        <div className="mx-auto max-w-page px-6 sm:px-10">
-          <SectionLabel>Careers</SectionLabel>
-          <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
-            Open roles
-          </h2>
-          <div className="mt-10 flex items-center justify-between gap-4 rounded-card border border-rule bg-white p-6">
-            <div className="flex items-center gap-4">
-              <IconBriefcase className="h-6 w-6 text-violet" />
-              <div>
-                <div className="text-[14px] font-semibold text-ink">Backend engineer — payments & ledger</div>
-                <div className="text-[12px] text-ink-soft">Remote (Kenya) · Full-time</div>
-              </div>
-            </div>
-            <a
-              href={mailto(CONTACT.email, 'Backend engineer role')}
-              className="whitespace-nowrap rounded-lg border border-rule bg-surface px-4 py-2 text-[12.5px] font-semibold text-ink hover:bg-white"
-            >
-              Apply
-            </a>
-          </div>
-          <p className="mt-4 text-[12.5px] text-ink-soft">
-            Don&rsquo;t see a fit but think you should be here anyway? Email us — we read every one.
-          </p>
         </div>
       </section>
 
@@ -107,7 +183,7 @@ export default function CompanyPage() {
               { label: 'General questions', value: CONTACT.email, href: mailto(CONTACT.email) },
               { label: 'Sales and demos', value: CONTACT.salesEmail, href: mailto(CONTACT.salesEmail, 'Demo request') },
               { label: 'Privacy and data requests', value: CONTACT.privacyEmail, href: mailto(CONTACT.privacyEmail) },
-              ...(CONTACT.phone ? [{ label: 'Phone', value: CONTACT.phone, href: `tel:${CONTACT.phone.replace(/\s+/g, '')}` }] : []),
+              { label: 'Phone', value: CONTACT.phone, href: `tel:${CONTACT.phone.replace(/\s+/g, '')}` },
               ...(CONTACT.whatsapp ? [{ label: 'WhatsApp', value: CONTACT.whatsapp, href: `https://wa.me/${CONTACT.whatsapp.replace(/\D/g, '')}` }] : []),
             ].map((c) => (
               <a
@@ -115,7 +191,11 @@ export default function CompanyPage() {
                 href={c.href}
                 className="flex items-start gap-3 rounded-card border border-rule bg-white p-5 transition-colors hover:border-violet/40"
               >
-                <IconMail className="mt-0.5 h-4 w-4 flex-shrink-0 text-violet" />
+                {c.href.startsWith('tel:') ? (
+                  <IconPhoneCall className="mt-0.5 h-4 w-4 flex-shrink-0 text-violet" />
+                ) : (
+                  <IconMail className="mt-0.5 h-4 w-4 flex-shrink-0 text-violet" />
+                )}
                 <span>
                   <span className="block text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-soft">{c.label}</span>
                   <span className="mt-1 block break-all text-[14px] font-medium text-ink">{c.value}</span>

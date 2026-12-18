@@ -9,6 +9,7 @@ import {
   IconUsers,
   IconFile,
   IconBell,
+  IconSparkle,
 } from '@/components/icons'
 import { MEMBER_FAQ, MEMBER_APP_URL } from '@/lib/constants'
 
@@ -22,6 +23,7 @@ const CAPABILITIES = [
   { icon: IconSend, title: 'Save from your phone', body: 'Pay in from M-Pesa with one prompt on your phone, or use your SACCO’s Paybill from the M-Pesa menu.' },
   { icon: IconUsers, title: 'Borrow and guarantee', body: 'Apply for a loan, ask people to guarantee you, or answer a guarantor request, confirmed with a code sent to your phone.' },
   { icon: IconFile, title: 'Statements any time', body: 'Download your statement whenever you need it. No trip to the office.' },
+  { icon: IconSparkle, title: 'A free AI assistant', body: 'Ask about your savings, loans or dividends in plain words and get an answer straight away, at no cost to you. Optional AI plans for deeper analysis are coming later.' },
   { icon: IconBell, title: 'Never miss anything', body: 'Alerts when a loan is decided, someone asks you to guarantee them, or something needs your reply.' },
 ]
 
