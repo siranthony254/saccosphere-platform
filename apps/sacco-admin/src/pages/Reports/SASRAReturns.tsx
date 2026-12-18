@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { toast } from 'react-hot-toast'
-import { api } from '@saccosphere/api-client'
+import { api, nairobiMonthStart, nairobiToday } from '@saccosphere/api-client'
 import { InfoTip } from '@saccosphere/ui'
 
 type ReportType = 'par' | 'financial_position' | 'membership'
@@ -13,8 +13,8 @@ const TABS: { key: ReportType; label: string }[] = [
 ]
 
 const money = (v: unknown) => `KES ${Number(v ?? 0).toLocaleString()}`
-const today = new Date().toISOString().slice(0, 10)
-const monthStart = `${today.slice(0, 7)}-01`
+const today = nairobiToday()
+const monthStart = nairobiMonthStart()
 
 export function SASRAReturns() {
   const [reportType, setReportType] = useState<ReportType>('par')

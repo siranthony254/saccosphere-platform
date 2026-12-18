@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { api } from '@saccosphere/api-client'
+import { api, nairobiDaysAgo, nairobiToday } from '@saccosphere/api-client'
 import { formatKES } from '@saccosphere/config'
 import { useSacco } from '../../hooks/useSacco'
 import { InfoTip } from '@saccosphere/ui'
@@ -27,12 +27,8 @@ export function LedgerManagement() {
   const [activeTab, setActiveTab] = useState<'entries' | 'statement' | 'trial_balance' | 'adjustment'>('trial_balance')
 
   // Filters (still used by the GL Account Statement drill-down below)
-  const [fromDate, setFromDate] = useState(() => {
-    const d = new Date()
-    d.setDate(d.getDate() - 30)
-    return d.toISOString().split('T')[0]
-  })
-  const [toDate, setToDate] = useState(() => new Date().toISOString().split('T')[0])
+  const [fromDate, setFromDate] = useState(() => nairobiDaysAgo(30))
+  const [toDate, setToDate] = useState(nairobiToday)
 
   const { data: trialBalance, isError: isTrialBalanceError, isLoading: isTrialBalanceLoading } = useGLTrialBalance()
   const { data: reconciliation, isError: isReconciliationError, isLoading: isReconciliationLoading } = useGLReconciliation()

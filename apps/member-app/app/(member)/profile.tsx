@@ -11,7 +11,7 @@ import { useCurrentUser } from '../../store/useAuthStore'
 import { useLogout } from '../../hooks/useAuth'
 import { useMemberships } from '../../hooks/useMembership'
 import { getActiveMemberships } from '../../lib/membership'
-import { api } from '@saccosphere/api-client'
+import { api, nairobiToday } from '@saccosphere/api-client'
 import { Icon, IconName } from '../../components/ui/Icon'
 import { Badge } from '../../components/ui/Badge'
 import { PersonalDetailsToggle } from '../../components/ui/PersonalDetailsToggle'
@@ -66,7 +66,7 @@ export default function ProfileScreen() {
     : `${user?.first_name ?? ''} ${user?.last_name ?? ''}`.trim()
 
   const handleDownloadStatements = async () => {
-    const startOfYear = `${new Date().getFullYear()}-01-01`
+    const startOfYear = `${nairobiToday().slice(0, 4)}-01-01`
     try {
       // Download statements for all active SACCOs, one at a time so the
       // share sheet for one file isn't overlapped by the next download.
@@ -74,7 +74,7 @@ export default function ProfileScreen() {
         const { blob, filename } = await api.member.downloadStatementPdf({
           sacco_id: membership.sacco_id,
           from_date: startOfYear,
-          to_date: new Date().toISOString().split('T')[0],
+          to_date: nairobiToday(),
         })
 
         const base64Data = await blobToBase64(blob)

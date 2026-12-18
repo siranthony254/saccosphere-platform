@@ -3,7 +3,7 @@ import { MissingGroupCounts } from './MissingGroupCounts'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'react-hot-toast'
-import { api } from '@saccosphere/api-client'
+import { api, formatBusinessDate, formatNairobiDate } from '@saccosphere/api-client'
 import { useInvoices, useInvoice, useDownloadInvoice, useMarkInvoicePaid } from '../../hooks/useBilling'
 import { useAllSaccos } from '../../hooks/usePlatformData'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -298,13 +298,13 @@ export function Billing() {
               <div>
                 <div className="text-xs text-ink-muted mb-1">Due Date</div>
                 <div className="text-sm">
-                  {selectedInvoice.due_date ? new Date(selectedInvoice.due_date).toLocaleDateString() : '—'}
+                  {formatBusinessDate(selectedInvoice.due_date)}
                 </div>
               </div>
               <div>
                 <div className="text-xs text-ink-muted mb-1">Sent</div>
                 <div className="text-sm">
-                  {selectedInvoice.sent_at ? new Date(selectedInvoice.sent_at).toLocaleDateString() : '—'}
+                  {formatNairobiDate(selectedInvoice.sent_at)}
                 </div>
               </div>
               <div>

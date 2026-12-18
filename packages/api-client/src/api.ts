@@ -175,6 +175,39 @@ const requiredString = (value: string) => z.string().min(1).parse(value)
 // user throttle. Paginators without page_size_query_param simply ignore it;
 // callers may still override it explicitly.
 const LIST_PAGE_SIZE = 100
+export type DemoRequestStatus = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'CLOSED'
+export type DemoRequestLead = {
+  id: string
+  full_name: string
+  sacco_name: string
+  role: string
+  member_count: number | null
+  phone: string
+  email: string
+  message: string
+  source: string
+  status: DemoRequestStatus
+  notes: string
+  created_at: string | null
+  updated_at: string | null
+}
+const DEMO_REQUEST_STATUSES: DemoRequestStatus[] = ['NEW', 'CONTACTED', 'QUALIFIED', 'CLOSED']
+const toDemoRequestLead = (item: any): DemoRequestLead => ({
+  id: String(item?.id ?? ''),
+  full_name: String(item?.full_name ?? ''),
+  sacco_name: String(item?.sacco_name ?? ''),
+  role: String(item?.role ?? ''),
+  member_count: Number.isInteger(item?.member_count) ? item.member_count : null,
+  phone: String(item?.phone ?? ''),
+  email: String(item?.email ?? ''),
+  message: String(item?.message ?? ''),
+  source: String(item?.source ?? ''),
+  status: DEMO_REQUEST_STATUSES.includes(item?.status) ? item.status : 'NEW',
+  notes: String(item?.notes ?? ''),
+  created_at: item?.created_at ?? null,
+  updated_at: item?.updated_at ?? null,
+})
+
 function listRows<T = any>(url: string, params?: Record<string, unknown>) {
   return collectPages<T>(page => apiCall('GET', url, undefined, { params: { page_size: LIST_PAGE_SIZE, ...params, page } }))
 }
@@ -4524,6 +4557,21 @@ export const api = {
     // (IsSaccoAdminOrSuperAdmin) — the drill-down for one dispute row.
     getDisbursementAudit: (loanId: string) =>
       api.saccoAdmin.getLoanDisbursementAudit(loanId),
+
+    // leads.DemoRequestAdminListView (IsSuperAdmin). Demo requests sent
+    // from the public website's form, newest first.
+    getDemoRequests: async (status?: string): Promise<DemoRequestLead[]> => {
+      const items = await listRows('/leads/admin/demo-requests/', status ? { status } : undefined)
+      return items.map(toDemoRequestLead)
+    },
+
+    // leads.DemoRequestAdminDetailView - only status and notes can change;
+    // every change is written to SystemAuditLog by the backend.
+    updateDemoRequest: async (
+      id: string,
+      data: { status?: DemoRequestStatus; notes?: string },
+    ): Promise<DemoRequestLead> =>
+      toDemoRequestLead(await apiCall<any>('PATCH', `/leads/admin/demo-requests/${id}/`, data)),
 
     // Platform Holiday Mode
     getHolidayMode: () =>

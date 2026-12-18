@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { formatKES } from '@saccosphere/config'
+import { formatBusinessDate } from '@saccosphere/api-client'
 import { MembershipPicker } from '../../components/ui/MembershipPicker'
 import { InfoTip } from '@saccosphere/ui'
 import {
@@ -78,7 +79,7 @@ function RefundsTab() {
                   <td className="py-2.5 px-3 text-xs">
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface-2 text-ink-soft">{r.status}</span>
                   </td>
-                  <td className="py-2.5 px-3 text-xs text-ink-muted">{r.due_date ? new Date(r.due_date).toLocaleDateString() : '—'}</td>
+                  <td className="py-2.5 px-3 text-xs text-ink-muted">{formatBusinessDate(r.due_date)}</td>
                   <td className="py-2.5 px-3 text-xs text-ink-muted font-mono">{r.payout_reference || '—'}</td>
                   <td className="py-2.5 px-3 text-right">
                     {canRecord(r) ? (

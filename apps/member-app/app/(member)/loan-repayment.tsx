@@ -4,6 +4,7 @@ import { router } from 'expo-router'
 import { useLoans, useRepaymentSchedule } from '../../hooks/useLoans'
 import { useMemberships } from '../../hooks/useMembership'
 import type { LoanApplication, Membership } from '@saccosphere/schemas'
+import { formatBusinessDate } from '@saccosphere/api-client'
 import { Icon } from '../../components/ui/Icon'
 import { BalanceToggle } from '../../components/ui/BalanceToggle'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -200,7 +201,7 @@ export default function LoanRepaymentRoute() {
 
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
                         <Text style={{ color: c.textMuted, fontSize: 12 }}>Due Date</Text>
-                        <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{item.due_date ? new Date(item.due_date).toLocaleDateString() : '—'}</Text>
+                        <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{formatBusinessDate(item.due_date)}</Text>
                       </View>
 
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'react-hot-toast'
-import { api } from '@saccosphere/api-client'
+import { api, formatBillingMonth, formatBusinessDate } from '@saccosphere/api-client'
 import { useInvoices, useInvoice, useCurrentMonthBilling, useDownloadInvoice } from '../../hooks/useBilling'
 import { useAuthStore } from '../../store/useAuthStore'
 import { BillingQuote, InvoiceCharges, InfoTip } from '@saccosphere/ui'
@@ -81,7 +81,7 @@ export function Billing() {
             <div>
               <div className="text-[11px] text-ink-muted font-medium uppercase tracking-wide">
                 Uninvoiced charges so far
-                {currentMonth.billing_month ? ` · ${currentMonth.billing_month}` : ''}
+                {currentMonth.billing_month ? ` · ${formatBillingMonth(currentMonth.billing_month)}` : ''}
               </div>
               <div className="text-2xl font-bold text-ink mt-0.5">
                 KES {currentMonth.projected_invoice_total.toLocaleString()}
@@ -190,7 +190,7 @@ export function Billing() {
                         {inv.status}
                       </span>
                     </td>
-                    <td className="px-3 py-3 text-xs text-ink-muted">{inv.due_date}</td>
+                    <td className="px-3 py-3 text-xs text-ink-muted">{formatBusinessDate(inv.due_date)}</td>
                     <td className="px-3 py-3 text-xs text-ink-muted">{inv.paid_date ?? '—'}</td>
                     <td className="px-3 py-3 flex gap-1.5">
                       <button

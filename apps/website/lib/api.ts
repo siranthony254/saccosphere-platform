@@ -139,3 +139,50 @@ export async function getPricingCatalog(): Promise<PricingCatalog | null> {
     return null
   }
 }
+
+export type DemoRequest = {
+  full_name: string
+  sacco_name: string
+  phone: string
+  role?: string
+  member_count?: number | null
+  email?: string
+  message?: string
+  website?: string // honeypot, left empty by real visitors
+}
+
+export type DemoRequestResult =
+  | { ok: true }
+  | { ok: false; kind: 'invalid'; fields: Record<string, string> }
+  | { ok: false; kind: 'throttled' | 'unavailable' }
+
+// Called from the browser (not proxied), so the backend's per-IP limit sees
+// the visitor's own IP. Needs this site's origin in the backend's
+// CORS_ALLOWED_ORIGINS; if it isn't, the fetch fails and the form falls
+// back to opening an email.
+export async function submitDemoRequest(body: DemoRequest): Promise<DemoRequestResult> {
+  try {
+    const res = await fetch(`${API_V1}/leads/demo-requests/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10000),
+    })
+    if (res.status === 201) return { ok: true }
+    if (res.status === 429) return { ok: false, kind: 'throttled' }
+    if (res.status === 400) {
+      const errors = (await res.json().catch(() => null))?.errors
+      const fields: Record<string, string> = {}
+      if (errors && typeof errors === 'object') {
+        for (const [key, value] of Object.entries(errors)) {
+          const first = Array.isArray(value) ? value[0] : value
+          if (typeof first === 'string') fields[key] = first
+        }
+      }
+      return { ok: false, kind: 'invalid', fields }
+    }
+    return { ok: false, kind: 'unavailable' }
+  } catch {
+    return { ok: false, kind: 'unavailable' }
+  }
+}

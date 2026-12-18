@@ -20,6 +20,7 @@ import { PaymentOnboarding } from './pages/PaymentOnboarding/PaymentOnboarding'
 import { ApprovalsList } from './pages/Approvals/ApprovalsList'
 import { SectorManagement } from './pages/Saccos/SectorManagement'
 import { MigrationToolkit } from './pages/MigrationToolkit/MigrationToolkit'
+import { DemoRequests } from './pages/Leads/DemoRequests'
 
 export const router = createBrowserRouter([
   {
@@ -54,6 +55,7 @@ export const router = createBrowserRouter([
       { path: 'migration-toolkit', element: <MigrationToolkit /> },
       { path: 'audit-logs', element: <AuditLogs /> },
       { path: 'billing', element: <Billing /> },
+      { path: 'demo-requests', element: <DemoRequests /> },
       { path: '*', element: <Navigate to="/overview" replace /> },
     ],
   },

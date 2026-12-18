@@ -3,9 +3,11 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { Icon, type IconName, AdminBackground, InfoTip } from '@saccosphere/ui'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useLogout } from '../../hooks/useAuth'
+import { useNewDemoRequestCount } from '../../hooks/useDemoRequests'
 
 const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | null; live?: boolean; description: string }[] = [
   { path: '/overview',     label: 'System overview',    icon: 'globe',            badge: null, description: 'A top-level snapshot of the whole platform — every SACCO, at a glance.' },
+  { path: '/demo-requests', label: 'Demo Requests',     icon: 'handshake',        badge: null, description: "SACCOs that asked for a demo on the public website — follow up and track each one." },
   { path: '/saccos',       label: 'All SACCOs',         icon: 'building',         badge: null, description: 'Every SACCO using this platform — open one to see or change its own settings.' },
   { path: '/members',      label: 'All Members',        icon: 'users',            badge: null, description: 'Every member across every SACCO on the platform.' },
   { path: '/transactions', label: 'Transactions',       icon: 'arrow-left-right', badge: null, live: true, description: 'A live feed of money moving through the platform right now, across every SACCO.' },
@@ -28,7 +30,16 @@ export function AppShell() {
   const navigate = useNavigate()
   const logout = useLogout()
 
-  const navItems = useMemo(() => NAV_ITEMS, [])
+  const newDemoRequests = useNewDemoRequestCount()
+  const navItems = useMemo(
+    () =>
+      NAV_ITEMS.map(item =>
+        item.path === '/demo-requests' && newDemoRequests > 0
+          ? { ...item, badge: newDemoRequests > 99 ? '99+' : String(newDemoRequests) }
+          : item,
+      ),
+    [newDemoRequests],
+  )
 
   const handleLogout = async () => {
     await logout()

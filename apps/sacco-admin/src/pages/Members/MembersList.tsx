@@ -4,7 +4,7 @@ import { toast } from 'react-hot-toast'
 import { Icon, InfoTip } from '@saccosphere/ui'
 import { useMembers, uiToBackendStatus } from '../../hooks/useMembers'
 import { useQuery } from '@tanstack/react-query'
-import { api } from '@saccosphere/api-client'
+import { api, nairobiToday } from '@saccosphere/api-client'
 import type { AdminMember } from '@saccosphere/schemas'
 
 
@@ -58,7 +58,7 @@ export function MembersList() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `members_${new Date().toISOString().split('T')[0]}.csv`
+      a.download = `members_${nairobiToday()}.csv`
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)

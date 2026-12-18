@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'react-hot-toast'
-import { api } from '@saccosphere/api-client'
+import { api, nairobiToday } from '@saccosphere/api-client'
 import { formatKES } from '@saccosphere/config'
 import { useMembers } from '../../hooks/useMembers'
 import { InfoTip } from '@saccosphere/ui'
@@ -249,7 +249,7 @@ function EmploymentsTab({ employers }: { employers: any[] }) {
                       </button>
                       {emp.status === 'ACTIVE' && (
                         <button
-                          onClick={() => updateEmployment.mutate({ id: emp.id, data: { status: 'ENDED', active_to: new Date().toISOString().slice(0, 10) } })}
+                          onClick={() => updateEmployment.mutate({ id: emp.id, data: { status: 'ENDED', active_to: nairobiToday() } })}
                           className="px-2 py-1 rounded border border-red-200 bg-red-50 text-red-700 text-[10px] font-semibold cursor-pointer hover:bg-red-100"
                         >
                           End

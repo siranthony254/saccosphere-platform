@@ -4,8 +4,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { MetricCard } from '../../components/ui/MetricCard'
 import { DataTable } from '../../components/ui/DataTable'
 import { Badge } from '../../components/ui/Badge'
-
-const today = new Date().toISOString().slice(0, 10)
+import { nairobiDate, nairobiToday } from '@saccosphere/api-client'
 
 export function TransactionsFeed() {
   const [range, setRange] = useState<'today' | 'week' | 'month'>('today')
@@ -14,11 +13,12 @@ export function TransactionsFeed() {
 
   const filtered = useMemo(() => {
     const now = new Date()
+    const today = nairobiToday()
     return feed.filter((t: any) => {
       const d = new Date(t.date)
       if (isNaN(d.getTime())) return false // Skip invalid dates
 
-      if (range === 'today') return d.toISOString().slice(0, 10) === today
+      if (range === 'today') return nairobiDate(d) === today
       if (range === 'week') return now.getTime() - d.getTime() <= 7 * 24 * 60 * 60 * 1000
       return now.getTime() - d.getTime() <= 30 * 24 * 60 * 60 * 1000
     })
