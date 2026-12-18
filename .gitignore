@@ -20,3 +20,6 @@ yarn-debug.log*
 yarn-error.log*
 files.txt
 scratch/*.json
+
+# Local planning documents (not for the public repo)
+SaccoSphere-Commercial-Backend-Plan.*
