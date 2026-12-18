@@ -53,8 +53,24 @@ body {
 
 .texture::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: 0.09;
+  opacity: 0.15;
   mix-blend-mode: overlay;
+  /* Slow film-grain shimmer: the tile hops to a new offset a little more than
+     once a second. Stepped, not smooth, so it reads as grain, not drift.
+     The reduced-motion rule above stops it. */
+  animation: grainShift 7s steps(1) infinite;
+}
+
+@keyframes grainShift {
+  0% { background-position: 0 0; }
+  12.5% { background-position: -37px 21px; }
+  25% { background-position: 53px -44px; }
+  37.5% { background-position: -18px -67px; }
+  50% { background-position: 71px 12px; }
+  62.5% { background-position: -59px 48px; }
+  75% { background-position: 26px 83px; }
+  87.5% { background-position: -81px -29px; }
+  100% { background-position: 0 0; }
 }
 
 .texture::after {
