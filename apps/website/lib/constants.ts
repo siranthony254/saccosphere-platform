@@ -3,10 +3,28 @@
 // with the investor blueprint if that document's figures are ever revised.
 export const MARKET_CONTEXT = {
   regulatedMembers: '7.39M',
-  regulatedAssets: 'KES 1.07T',
+  regulatedAssets: 'KSh 1.07T',
   regulatedSaccos: '355+',
   sourceLabel: 'SASRA, 2024',
 }
+
+// One place for every way to reach SaccoSphere. Set these on Vercel once
+// the role mailboxes (e.g. hello@ / sales@) and a phone line exist; until
+// then everything falls back to the address that works today.
+const env = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined)
+const DEFAULT_EMAIL = 'anthony@saccosphere.co.ke'
+export const CONTACT = {
+  email: env(process.env.NEXT_PUBLIC_CONTACT_EMAIL) ?? DEFAULT_EMAIL,
+  salesEmail: env(process.env.NEXT_PUBLIC_SALES_EMAIL) ?? env(process.env.NEXT_PUBLIC_CONTACT_EMAIL) ?? DEFAULT_EMAIL,
+  privacyEmail: env(process.env.NEXT_PUBLIC_PRIVACY_EMAIL) ?? env(process.env.NEXT_PUBLIC_CONTACT_EMAIL) ?? DEFAULT_EMAIL,
+  /** Shown only when set, e.g. "+254 700 000 000". */
+  phone: env(process.env.NEXT_PUBLIC_CONTACT_PHONE),
+  /** WhatsApp number in international format without "+", e.g. "254700000000". */
+  whatsapp: env(process.env.NEXT_PUBLIC_CONTACT_WHATSAPP),
+}
+
+export const mailto = (to: string, subject?: string) =>
+  `mailto:${to}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`
 
 // Mirrors accounts.models.Sacco.Sector exactly — these are real filter
 // values the backend's ?sector= query param matches against.
@@ -22,63 +40,84 @@ export const SECTORS = [
   { value: 'OTHER', label: 'Other' },
 ] as const
 
+// The backend's sector packs (agriculture/, education/, transport/ …):
+// extra tools a SACCO switches on for the way its members earn.
+export const SECTOR_PACKS = [
+  { name: 'Farmers and agriculture', body: 'Produce deliveries, buyer payments and advances against the next harvest.' },
+  { name: 'Teachers and education', body: 'School-fee loans planned around the school term, and bursary funds.' },
+  { name: 'Transport and boda boda', body: 'Vehicle and rider records, crews, routes, daily levies and licence reminders.' },
+  { name: 'Health workers', body: 'Fast emergency loans, and loans for professional training.' },
+  { name: 'Civil servants', body: 'Government employer, duty-station and pension records for each member.' },
+  { name: 'Traders and markets', body: 'Field agents who collect daily savings, table-banking groups and group-backed stock loans.' },
+  { name: 'Technology workers', body: 'Loans for laptops and work devices, and checks for members who work remotely.' },
+] as const
+
 export const ONBOARDING_STEPS = [
   {
     step: '01',
-    title: 'Apply',
-    body: 'Tell us your member count, sector, and licence category (DT / NWDT / Commissioner-only). We confirm fit in one call.',
+    title: 'Talk to us',
+    body: 'Tell us how many members you have, your sector and your SASRA status. One call tells us both whether we fit.',
   },
   {
     step: '02',
-    title: 'Migrate',
-    body: 'We import members, savings balances, loan books and guarantor records from whatever you run today — spreadsheet or legacy core.',
+    title: 'Bring your records',
+    body: 'We move your members, savings, loans and guarantors from spreadsheets or your current system.',
   },
   {
     step: '03',
-    title: 'Configure',
-    body: 'Loan products, savings types, approval thresholds and your M-Pesa paybill get set up against your actual by-laws, not a generic default.',
+    title: 'Set it up your way',
+    body: 'We set up your loan products, savings types, approval limits and M-Pesa Paybill to match your by-laws.',
   },
   {
     step: '04',
-    title: 'Train & go live',
-    body: 'Admin staff are trained on the portal; members get the app. Your SACCO decides the cutover date.',
+    title: 'Train and go live',
+    body: 'Your staff learn the admin portal, your members get the app, and you choose the go-live date.',
   },
 ] as const
 
 export const SACCO_FAQ = [
   {
     q: 'Does SaccoSphere hold our members’ money?',
-    a: 'No. Deposits move directly from a member’s M-Pesa into your SACCO’s own paybill; disbursements move from your own B2C wallet to the member. SaccoSphere never touches the money in between — only the record.',
+    a: 'No. Members pay from M-Pesa straight into your SACCO’s own Paybill, and loans are paid from your SACCO’s own M-Pesa account to the member. SaccoSphere keeps the records, never the money.',
   },
   {
-    q: 'Can we migrate from our existing system?',
-    a: 'Yes. Members, savings balances, loan books, guarantor records and dividend history import from a spreadsheet or your legacy core as part of onboarding.',
+    q: 'Can we move from our current system?',
+    a: 'Yes. As part of setup we bring over your members, savings, loans, guarantors and dividend history, from spreadsheets or your current system.',
   },
   {
-    q: 'What if we’re not SASRA-licensed yet?',
-    a: 'The platform supports all three licence categories — DT, NWDT, and Commissioner-registered-only. FOSA (withdrawable savings) features are gated to DT tenants automatically; everything else works regardless.',
+    q: 'Does it work if we don’t take deposits?',
+    a: 'Yes. SaccoSphere works for SACCOs licensed to take deposits, SACCOs that are not, and SACCOs registered only with the Commissioner for Cooperatives. Features for withdrawable savings switch on only for SACCOs licensed to offer them.',
   },
   {
-    q: 'How long does onboarding take?',
-    a: 'A single-branch SACCO with clean records is typically live within two to four weeks. Multi-branch migrations from a legacy core take longer — we scope this on the first call.',
+    q: 'How long does setup take?',
+    a: 'A single-branch SACCO with clean records is usually live in two to four weeks. Larger SACCOs with several branches take longer, and we agree the timeline on the first call.',
   },
 ] as const
 
 export const MEMBER_FAQ = [
   {
-    q: 'Is my money safe with SaccoSphere?',
-    a: 'SaccoSphere never holds your deposits — your money moves directly between your own M-Pesa and your SACCO’s own paybill. What SaccoSphere runs is the record-keeping underneath your SACCO, not a wallet of its own.',
+    q: 'Is my money safe?',
+    a: 'SaccoSphere never holds your money. It moves straight between your M-Pesa and your SACCO’s Paybill. We keep the records, the way your SACCO’s office would.',
   },
   {
     q: 'Can I see more than one SACCO in the app?',
-    a: 'Yes — if you’re a member of more than one SACCO on the network, your savings, loans and dividends across all of them show in one portfolio.',
+    a: 'Yes. If you belong to more than one SACCO on SaccoSphere, you see your savings, loans and dividends from all of them in one place.',
   },
   {
-    q: 'My SACCO isn’t on the network yet. What do I do?',
-    a: 'Point your SACCO’s board to our SACCOs page. Bringing a SACCO onto the network is typically a two-to-four-week process, not a core-banking migration project.',
+    q: 'My SACCO isn’t on SaccoSphere. What can I do?',
+    a: 'Share our For SACCOs page with your SACCO’s board. Joining usually takes two to four weeks.',
   },
   {
     q: 'Do I need a smartphone?',
-    a: 'The app needs a smartphone, but deposits can be made by dialing your SACCO’s paybill directly from any phone’s M-Pesa menu, app or not.',
+    a: 'The app needs a smartphone. On any phone, you can pay into your SACCO through its Paybill from the M-Pesa menu, and use its USSD service where your SACCO offers one.',
+  },
+  {
+    q: 'Will I pay any fees?',
+    a: 'The app is free. A small fee may apply when you pay or receive money through it, and you always see the exact amount before you confirm.',
   },
 ] as const
+
+// Where "Open the member app" points. Override with NEXT_PUBLIC_MEMBER_APP_URL
+// once the app-store listings or a custom domain are live.
+export const MEMBER_APP_URL =
+  process.env.NEXT_PUBLIC_MEMBER_APP_URL ?? 'https://saccosphere-platform-member-app.vercel.app'

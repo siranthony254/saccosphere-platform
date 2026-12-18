@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { LegalLayout, LegalSection } from '@/components/LegalLayout'
+import { CONTACT, mailto } from '@/lib/constants'
 
 export const metadata: Metadata = {
   title: 'Delete your account',
@@ -11,7 +12,7 @@ export default function DeleteAccountPage() {
     <LegalLayout title="Delete your account">
       <LegalSection title="1. How to request deletion">
         <p>
-          Email <a className="text-violet underline" href="mailto:anthony@saccosphere.co.ke?subject=Delete%20my%20account">anthony@saccosphere.co.ke</a> from
+          Email <a className="text-violet underline" href={mailto(CONTACT.privacyEmail, 'Delete my account')}>{CONTACT.privacyEmail}</a> from
           the address or phone number linked to your account, or ask your SACCO directly — your
           SACCO is the data controller for your membership and can action the request on your
           behalf. Tell us your full name, SACCO name/membership number, and the phone number or

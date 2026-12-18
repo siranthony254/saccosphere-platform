@@ -16,7 +16,6 @@ const AUDIENCE_LINKS = [
 const COMPANY_LINKS = [
   { href: '/company', label: 'About' },
   { href: '/company#careers', label: 'Careers' },
-  { href: '/company#press', label: 'Press' },
   { href: '/company#contact', label: 'Contact' },
 ]
 
@@ -61,15 +60,6 @@ export function Footer() {
           <FooterColumn title="Company" links={COMPANY_LINKS} />
         </div>
 
-        <div className="py-6">
-          <div className="mb-3 text-[10px] font-medium uppercase tracking-[0.1em] text-white/30">
-            As the network grows
-          </div>
-          <div className="rounded-lg border border-dashed border-white/10 px-4 py-6 text-center text-[12px] text-white/30">
-            Press mentions and SACCO partners will appear here.
-          </div>
-        </div>
-
         <div className="flex flex-col gap-4 border-t border-white/10 py-6 text-[11.5px] text-white/30 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-4">
             {LEGAL_LINKS.map((l) => (
@@ -80,7 +70,6 @@ export function Footer() {
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <span>© {new Date().getFullYear()} SaccoSphere Ltd. All rights reserved.</span>
-            <span>app.saccosphere.co.ke</span>
           </div>
         </div>
       </div>

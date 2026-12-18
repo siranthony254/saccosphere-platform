@@ -10,7 +10,7 @@ import {
   IconFile,
   IconBell,
 } from '@/components/icons'
-import { MEMBER_FAQ } from '@/lib/constants'
+import { MEMBER_FAQ, MEMBER_APP_URL } from '@/lib/constants'
 
 export const metadata: Metadata = {
   title: 'For Members',
@@ -18,11 +18,11 @@ export const metadata: Metadata = {
 }
 
 const CAPABILITIES = [
-  { icon: IconPortfolio, title: 'One portfolio, every SACCO', body: 'Savings, loans and dividends across every cooperative you belong to, in one screen.' },
-  { icon: IconSend, title: 'Deposit from your phone', body: 'M-Pesa STK Push, or dial your SACCO’s paybill directly — no app required for that part.' },
-  { icon: IconUsers, title: 'Apply, guarantee, consent', body: 'Apply for a loan, add a guarantor, or respond to someone else’s guarantor request — digitally, with OTP consent.' },
-  { icon: IconFile, title: 'A statement whenever you need one', body: 'Downloadable PDF statements, no trip to the branch.' },
-  { icon: IconBell, title: 'Know before you’re surprised', body: 'Notifications for loan decisions, guarantor requests, and anything that needs your response.' },
+  { icon: IconPortfolio, title: 'All your SACCOs in one place', body: 'Your savings, loans and dividends from every SACCO you belong to, on one screen.' },
+  { icon: IconSend, title: 'Save from your phone', body: 'Pay in from M-Pesa with one prompt on your phone, or use your SACCO’s Paybill from the M-Pesa menu.' },
+  { icon: IconUsers, title: 'Borrow and guarantee', body: 'Apply for a loan, ask people to guarantee you, or answer a guarantor request, confirmed with a code sent to your phone.' },
+  { icon: IconFile, title: 'Statements any time', body: 'Download your statement whenever you need it. No trip to the office.' },
+  { icon: IconBell, title: 'Never miss anything', body: 'Alerts when a loan is decided, someone asks you to guarantee them, or something needs your reply.' },
 ]
 
 export default function ForMembersPage() {
@@ -31,14 +31,14 @@ export default function ForMembersPage() {
       <PageHero
         eyebrow="For members"
         title="One account for every SACCO you belong to"
-        subtitle="Download the app, or search the network below to see if your SACCO is already on it."
+        subtitle="Open the member app, or search the network below to find your SACCO."
       />
 
       <section className="border-b border-rule py-20">
         <div className="mx-auto max-w-page px-6 sm:px-10">
           <SectionLabel>What you can do</SectionLabel>
           <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.4rem]">
-            Everything you used to need a branch visit for
+            Things you used to visit the office for
           </h2>
           <div
             className="mt-10 grid gap-4"
@@ -55,16 +55,16 @@ export default function ForMembersPage() {
 
           <div className="mt-10 flex flex-wrap gap-3">
             <a
-              href="#"
+              href={MEMBER_APP_URL}
               className="rounded-lg bg-navy px-6 py-3.5 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
             >
-              Download for iOS
+              Open the member app
             </a>
             <a
-              href="#"
+              href="#directory"
               className="rounded-lg border border-rule bg-white px-6 py-3.5 text-[14px] font-medium text-ink transition-colors hover:bg-surface"
             >
-              Download for Android
+              Find your SACCO
             </a>
           </div>
         </div>
@@ -88,7 +88,7 @@ export default function ForMembersPage() {
 
       <CTABand
         title={<>Your SACCO life, <em className="italic text-violet-light">in one place</em></>}
-        body="Search the network above, or download the app once you know your SACCO is on it."
+        body="Search the network above, then open the member app to join or sign in."
         buttons={[
           { label: 'Search the network', href: '#directory' },
           { label: 'For SACCOs', href: '/for-saccos', variant: 'secondary' },

@@ -1,67 +1,49 @@
 import type { PricingCatalog } from '@/lib/api'
+import { FALLBACK_TIERS, ONBOARDING_FROM_TIERS } from '@/lib/pricing'
 
-const amount = (n: number | string | null) =>
-  n === null ? 'Request quote' : 'KES ' + Number(n).toLocaleString('en-KE', { maximumFractionDigits: 2 })
+const kes = (n: number | string) => 'KSh ' + Number(n).toLocaleString('en-KE', { maximumFractionDigits: 0 })
 
-export function Plans({ catalog }: { catalog: PricingCatalog | null }) {
-  if (!catalog)
-    return (
-      <p role="status" className="mt-6">
-        Current prices are unavailable.{' '}
-        <a className="underline" href="/for-saccos#demo">
-          Request a quote
-        </a>{' '}
-        or try again later.
-      </p>
-    )
+const members = (min: number, max: number | null) =>
+  max === null
+    ? `Above ${(min - 1).toLocaleString('en-KE')}`
+    : min <= 1
+      ? `Up to ${max.toLocaleString('en-KE')}`
+      : `${min.toLocaleString('en-KE')} – ${max.toLocaleString('en-KE')}`
+
+// Live tiers from the backend when available; the published schedule
+// otherwise, so the page always shows prices.
+export function Plans({ catalog, compact = false }: { catalog: PricingCatalog | null; compact?: boolean }) {
+  const tiers = catalog?.subscription_tiers?.length ? catalog.subscription_tiers : FALLBACK_TIERS
   return (
-    <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {catalog.subscription_tiers.map((t) => (
-        <article key={t.code} className="rounded-card border border-rule bg-white p-6">
-          <h3 className="text-lg font-semibold text-ink">{t.name}</h3>
-          <p className="text-sm text-ink-soft">
-            {t.min_members.toLocaleString('en-KE')}
-            {t.max_members === null ? '+' : '–' + t.max_members.toLocaleString('en-KE')} members
-          </p>
-          <p className="my-4 font-serif text-2xl text-ink">
-            {amount(t.monthly_fee)} <span className="font-sans text-sm text-ink-soft">monthly</span>
-          </p>
-          <p className="border-t border-rule pt-3 text-sm">
-            One-time onboarding · {amount(t.onboarding_fee)}
-          </p>
-        </article>
-      ))}
-    </div>
-  )
-}
-
-export function ConnectServices({ catalog }: { catalog: PricingCatalog }) {
-  return (
-    <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {catalog.connect_services.length === 0 && <p>No Connect services are currently listed.</p>}
-      {catalog.connect_services.map((s) => (
-        <article key={s.code} className="rounded-card border border-rule bg-white p-6">
-          <h3 className="mb-4 font-semibold text-ink">{s.name}</h3>
-          <dl className="space-y-3 text-sm">
-            {Object.entries({
-              Activation: amount(s.activation_fee),
-              'Monthly base': amount(s.monthly_base_fee),
-              Usage:
-                amount(s.per_use_rate) + (s.per_use_rate !== null && s.unit_label ? ' ' + s.unit_label : ''),
-            }).map(([label, value]) => (
-              <div key={label} className="flex justify-between gap-3">
-                <dt className="text-ink-soft">{label}</dt>
-                <dd className="text-right">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          {s.rate_is_planning_estimate && (
-            <p className="mt-3 text-xs font-medium text-violet">
-              Planning estimate. Confirm the rate before activation.
-            </p>
-          )}
-        </article>
-      ))}
+    <div className="mt-8 overflow-x-auto rounded-card border border-rule bg-white">
+      <table className="w-full min-w-[520px] text-left text-[13.5px]">
+        <thead>
+          <tr className="bg-navy text-[11.5px] uppercase tracking-[0.08em] text-white/80">
+            <th className="px-5 py-3.5 font-semibold">Package</th>
+            <th className="px-5 py-3.5 font-semibold">Membership capacity</th>
+            <th className="px-5 py-3.5 text-right font-semibold">Monthly subscription</th>
+            {!compact && <th className="px-5 py-3.5 text-right font-semibold">One-time onboarding</th>}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-rule">
+          {tiers.map((t) => (
+            <tr key={t.code} className="even:bg-surface">
+              <td className="px-5 py-3.5 font-semibold text-ink">{t.name}</td>
+              <td className="px-5 py-3.5 text-ink-soft">{members(t.min_members, t.max_members)}</td>
+              <td className="px-5 py-3.5 text-right font-medium text-ink">
+                {t.monthly_fee === null ? 'Custom quotation' : kes(t.monthly_fee)}
+              </td>
+              {!compact && (
+                <td className="px-5 py-3.5 text-right text-ink-soft">
+                  {t.onboarding_fee === null
+                    ? 'Custom quotation'
+                    : (ONBOARDING_FROM_TIERS.has(t.code) ? 'From ' : '') + kes(t.onboarding_fee)}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }

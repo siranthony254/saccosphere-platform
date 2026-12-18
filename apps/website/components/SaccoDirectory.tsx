@@ -134,7 +134,7 @@ export function SaccoDirectory() {
           ) : hasSearched ? (
             <div className="rounded-card border border-dashed border-rule bg-white px-6 py-10 text-center">
               <p className="text-[13.5px] text-ink-soft">
-                No publicly-listed SACCO matches that search yet — the network is still growing.
+                No SACCO on the network matches that search. Ask your SACCO’s board about joining SaccoSphere.
               </p>
             </div>
           ) : null}

@@ -1,5 +1,6 @@
  import type { Metadata } from 'next'
 import { LegalLayout, LegalSection } from '@/components/LegalLayout'
+import { CONTACT, mailto } from '@/lib/constants'
 
 export const metadata: Metadata = {
   title: 'Data Protection',
@@ -48,7 +49,7 @@ export default function DataProtectionPage() {
         <p>ODPC registration is in progress — see the licences table on our Security &amp; compliance page for current status.</p>
       </LegalSection>
       <LegalSection title="7. Exercising your rights">
-        <p>Contact anthony@saccosphere.co.ke, or your SACCO directly as the data controller for your membership.</p>
+        <p>Contact <a className="text-violet underline" href={mailto(CONTACT.privacyEmail)}>{CONTACT.privacyEmail}</a>, or your SACCO directly as the data controller for your membership.</p>
       </LegalSection>
     </LegalLayout>
   )

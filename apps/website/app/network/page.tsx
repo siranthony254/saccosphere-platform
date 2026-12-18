@@ -3,143 +3,138 @@ import { PageHero } from '@/components/PageHero'
 import { SectionLabel } from '@/components/SectionLabel'
 import { CTABand } from '@/components/CTABand'
 import { DataFlywheel } from '@/components/DataFlywheel'
-import { IconLink, IconUsers, IconScore, IconPortfolio } from '@/components/icons'
+import { IconLink, IconUsers, IconScore, IconPortfolio, IconCheck } from '@/components/icons'
 
 export const metadata: Metadata = {
   title: 'Network',
-  description: 'What one shared network makes possible that no single-SACCO system ever can.',
+  description: 'What becomes possible when many SACCOs use the same platform, with members in control of their data.',
 }
 
-const CANT_FOLLOW = [
-  'Show a member’s full SACCO life across multiple institutions',
-  'Build a cross-SACCO reputation or credit score',
-  'Create a neutral SACCO discovery experience',
-  'Detect a fraud ring operating across more than one SACCO',
-  'Generate a shared guarantor network effect',
-  'Lower per-SACCO infrastructure cost through shared scale',
+const ONLY_TOGETHER = [
+  'Show a member everything they hold across all their SACCOs',
+  'Recognise members who have saved and repaid well for years',
+  'Help people find a SACCO that suits them',
+  'Spot fraud that moves from one SACCO to another',
+  'Let members guarantee each other across SACCOs',
+  'Share running costs, so each SACCO pays less',
 ]
+
+const CONSENT_RULES = [
+  'Each SACCO owns its own members’ records.',
+  'Nothing about a member is shared with another SACCO unless that member agrees.',
+  'A member can see what they have agreed to share, and withdraw their agreement.',
+]
+
+function Feature({
+  icon: Icon,
+  tone,
+  title,
+  body,
+  example,
+  surface,
+}: {
+  icon: typeof IconLink
+  tone: 'violet' | 'mint'
+  title: string
+  body: string
+  example?: string
+  surface?: boolean
+}) {
+  const box = tone === 'violet' ? 'bg-violet/10' : 'bg-mint/10'
+  const text = tone === 'violet' ? 'text-violet' : 'text-mint'
+  const card = tone === 'violet' ? 'border-violet/20 bg-violet/[0.04]' : 'border-mint/20 bg-mint/[0.04]'
+  return (
+    <section className={`border-b border-rule py-16 ${surface ? 'bg-surface' : ''}`}>
+      <div className="mx-auto max-w-page px-6 sm:px-10">
+        <div className="grid gap-8 sm:grid-cols-[auto_1fr] sm:items-start">
+          <div className={`flex h-12 w-12 items-center justify-center rounded-[10px] ${box}`}>
+            <Icon className={`h-6 w-6 ${text}`} />
+          </div>
+          <div>
+            <h2 className="font-serif text-[1.6rem] text-ink">{title}</h2>
+            <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-ink-soft">{body}</p>
+            {example && (
+              <div className={`mt-5 max-w-xl rounded-card border p-5 ${card}`}>
+                <div className={`mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] ${text}`}>For example</div>
+                <p className="text-[13px] leading-relaxed text-ink-soft">{example}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
 
 export default function NetworkPage() {
   return (
     <main>
       <PageHero
         eyebrow="The network"
-        title="What one shared network makes possible"
-        subtitle="Every legacy SACCO system is built to solve problems inside one institution. These four capabilities exist only because more than one SACCO shares this platform."
+        title="Stronger together, with members in control"
+        subtitle="When many SACCOs use the same platform, they can do things no SACCO can do alone. Members decide what is shared."
       />
 
-      {/* Cross-SACCO debt visibility */}
-      <section className="border-b border-rule py-16">
+      <section className="border-b border-rule bg-surface py-12">
         <div className="mx-auto max-w-page px-6 sm:px-10">
-          <div className="grid gap-8 sm:grid-cols-[auto_1fr] sm:items-start">
-            <div className="flex h-12 w-12 items-center justify-center rounded-[10px] bg-violet/10">
-              <IconLink className="h-6 w-6 text-violet" />
-            </div>
-            <div>
-              <h2 className="font-serif text-[1.6rem] text-ink">Cross-SACCO debt visibility</h2>
-              <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-ink-soft">
-                A loan officer approving a second loan sees the member&rsquo;s outstanding balance at
-                every other SACCO on the network first. No single-institution system can show
-                this — it doesn&rsquo;t have a second SACCO to look at.
-              </p>
-              <div className="mt-5 max-w-xl rounded-card border border-violet/20 bg-violet/[0.04] p-5">
-                <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-violet">Worked example</div>
-                <p className="text-[13px] leading-relaxed text-ink-soft">
-                  A member takes a loan at Stima SACCO, falls behind, and applies for a second
-                  loan at Teachers SACCO the same month. On a single-SACCO system, Teachers sees
-                  a clean record. On the network, Teachers&rsquo; underwriter sees the Stima exposure
-                  before approving — the single most effective NPL-reduction tool available to
-                  either SACCO alone.
-                </p>
-              </div>
-            </div>
-          </div>
+          <SectionLabel>Members come first</SectionLabel>
+          <ul className="mt-2 grid gap-3 sm:grid-cols-3">
+            {CONSENT_RULES.map((rule) => (
+              <li key={rule} className="flex gap-2.5 rounded-lg border border-rule bg-white p-4 text-[13.5px] leading-relaxed text-ink-soft">
+                <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-mint" />
+                <span>{rule}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      {/* Guarantor network */}
-      <section className="border-b border-rule bg-surface py-16">
-        <div className="mx-auto max-w-page px-6 sm:px-10">
-          <div className="grid gap-8 sm:grid-cols-[auto_1fr] sm:items-start">
-            <div className="flex h-12 w-12 items-center justify-center rounded-[10px] bg-mint/10">
-              <IconUsers className="h-6 w-6 text-mint" />
-            </div>
-            <div>
-              <h2 className="font-serif text-[1.6rem] text-ink">A shared guarantor network</h2>
-              <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-ink-soft">
-                A member on any SACCO in the network can be guaranteed by a member of any other.
-                A typical guarantor pool of a few thousand members becomes the whole network —
-                and insufficient guarantors, one of the sector&rsquo;s most common reasons for loan
-                rejection, stops being the reason.
-              </p>
-              <div className="mt-5 max-w-xl rounded-card border border-mint/20 bg-mint/[0.04] p-5">
-                <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-mint">Worked example</div>
-                <p className="text-[13px] leading-relaxed text-ink-soft">
-                  A member applying for a loan at a 400-member SACCO can be guaranteed by a
-                  cousin who belongs to a different SACCO on the network entirely — guarantee
-                  capacity is still checked across every SACCO that member guarantees in, so
-                  exposure never silently stacks past what they can actually cover.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <Feature
+        icon={IconLink}
+        tone="violet"
+        title="See loans at other SACCOs before lending"
+        body="With the member’s agreement, a loan officer can see what the member already owes at other SACCOs on the network before approving a new loan. A SACCO working alone cannot see this."
+        example="A member is behind on a loan at one SACCO and applies for a new loan at another SACCO the same month. Working alone, the second SACCO sees a clean record. On the network, it can see the existing loan first and lend a safer amount."
+      />
 
-      {/* Credit score */}
-      <section className="border-b border-rule py-16">
-        <div className="mx-auto max-w-page px-6 sm:px-10">
-          <div className="grid gap-8 sm:grid-cols-[auto_1fr] sm:items-start">
-            <div className="flex h-12 w-12 items-center justify-center rounded-[10px] bg-violet/10">
-              <IconScore className="h-6 w-6 text-violet" />
-            </div>
-            <div>
-              <h2 className="font-serif text-[1.6rem] text-ink">A cooperative credit score</h2>
-              <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-ink-soft">
-                Credit bureaus record defaults. They have no record of a member contributing
-                KES 5,000 a month across two SACCOs for six years without missing once.
-                SaccoSphere is the only place that positive signal accumulates at all.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <Feature
+        icon={IconUsers}
+        tone="mint"
+        surface
+        title="Guarantors from any SACCO"
+        body="A member can be guaranteed by someone who belongs to a different SACCO on the network. “Not enough guarantors” is one of the most common reasons loans are turned down, and this helps fix it."
+        example="A member of a small 400-member SACCO can ask a cousin at another SACCO to guarantee their loan. The system still checks everything the cousin has already guaranteed, so nobody ends up guaranteeing more than they can cover."
+      />
 
-      {/* Unified portfolio */}
-      <section className="border-b border-rule bg-surface py-16">
-        <div className="mx-auto max-w-page px-6 sm:px-10">
-          <div className="grid gap-8 sm:grid-cols-[auto_1fr] sm:items-start">
-            <div className="flex h-12 w-12 items-center justify-center rounded-[10px] bg-mint/10">
-              <IconPortfolio className="h-6 w-6 text-mint" />
-            </div>
-            <div>
-              <h2 className="font-serif text-[1.6rem] text-ink">A member&rsquo;s whole cooperative life, in one place</h2>
-              <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-ink-soft">
-                Total savings, every loan, every dividend, across every SACCO a member belongs
-                to — on one phone. Not a feature competitors forgot to build. A category that
-                didn&rsquo;t exist before a network did.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <Feature
+        icon={IconScore}
+        tone="violet"
+        title="Credit for good behaviour"
+        body="Credit bureaus mostly record missed payments. They don’t record a member who has saved KSh 5,000 every month for six years without missing once. With the member’s agreement, SaccoSphere can show that good record to the SACCOs they apply to."
+      />
 
-      {/* Can't follow */}
+      <Feature
+        icon={IconPortfolio}
+        tone="mint"
+        surface
+        title="Everything a member has, in one place"
+        body="Savings, loans and dividends from every SACCO a member belongs to, on one phone."
+      />
+
       <section className="border-b border-rule py-20">
         <div className="mx-auto max-w-page px-6 sm:px-10">
-          <SectionLabel>The structural ceiling</SectionLabel>
+          <SectionLabel>Only possible together</SectionLabel>
           <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
-            What a single-SACCO system cannot do, no matter how good it is
+            Things one SACCO&rsquo;s system can never do on its own
           </h2>
           <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-ink-soft">
-            This isn&rsquo;t a features gap a competitor closes with a sprint. It&rsquo;s an architectural
-            ceiling — these six things require more than one institution on the same platform at
-            the same time.
+            However good it is, a system used by one SACCO only sees that SACCO. These need more
+            than one SACCO on the same platform.
           </p>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2">
-            {CANT_FOLLOW.map((item) => (
+            {ONLY_TOGETHER.map((item) => (
               <li key={item} className="flex gap-3 rounded-lg border border-rule bg-white p-4 text-[13.5px] text-ink-soft">
-                <span className="text-red-500">&times;</span>
+                <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-mint" />
                 <span>{item}</span>
               </li>
             ))}
@@ -147,19 +142,17 @@ export default function NetworkPage() {
         </div>
       </section>
 
-      {/* Flywheel */}
       <section className="border-b border-rule bg-surface py-20">
         <div className="mx-auto max-w-page px-6 sm:px-10">
           <div className="grid gap-10 sm:grid-cols-[1fr_auto] sm:items-center">
             <div>
-              <SectionLabel>The data flywheel</SectionLabel>
+              <SectionLabel>Growing together</SectionLabel>
               <h2 className="max-w-md font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
-                The network gets stronger with every SACCO that joins it
+                Every SACCO that joins makes the network better for all
               </h2>
               <p className="mt-4 max-w-md text-[14px] leading-relaxed text-ink-soft">
-                Every new SACCO adds signal, lowers the shared cost of the infrastructure
-                underneath it, and makes the next underwriting decision — on any SACCO, not just
-                the new one — a little better informed.
+                Each new SACCO helps share the running costs and, where members agree, gives
+                every SACCO a clearer picture when making lending decisions.
               </p>
             </div>
             <DataFlywheel />
@@ -169,7 +162,7 @@ export default function NetworkPage() {
 
       <CTABand
         title={<>Whichever side you&rsquo;re on, <em className="italic text-violet-light">the network works for you</em></>}
-        body="See what changes for your SACCO, or find out if yours is already on the network."
+        body="See what changes for your SACCO, or find out if yours is already on SaccoSphere."
         buttons={[
           { label: 'For SACCOs', href: '/for-saccos' },
           { label: 'For members', href: '/for-members', variant: 'secondary' },

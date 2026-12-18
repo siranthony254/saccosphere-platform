@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { LegalLayout, LegalSection } from '@/components/LegalLayout'
+import { CONTACT, mailto } from '@/lib/constants'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -55,7 +56,7 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
       <LegalSection title="7. Contact">
-        <p>Data protection inquiries: anthony@saccosphere.co.ke</p>
+        <p>Data protection inquiries: <a className="text-violet underline" href={mailto(CONTACT.privacyEmail)}>{CONTACT.privacyEmail}</a></p>
       </LegalSection>
     </LegalLayout>
   )

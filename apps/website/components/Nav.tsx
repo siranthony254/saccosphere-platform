@@ -4,13 +4,13 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
+// Five links. Network is a section of Platform and Security is linked from
+// Platform, Company and the footer, so neither needs its own menu slot.
 const LINKS = [
   { href: '/platform', label: 'Platform' },
   { href: '/for-saccos', label: 'For SACCOs' },
   { href: '/for-members', label: 'For Members' },
-  { href: '/network', label: 'Network' },
   { href: '/pricing', label: 'Pricing' },
-  { href: '/security', label: 'Security' },
   { href: '/company', label: 'Company' },
 ]
 

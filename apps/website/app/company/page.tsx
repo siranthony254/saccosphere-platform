@@ -2,11 +2,14 @@ import type { Metadata } from 'next'
 import { PageHero } from '@/components/PageHero'
 import { SectionLabel } from '@/components/SectionLabel'
 import { CTABand } from '@/components/CTABand'
-import { IconTarget, IconMail, IconBriefcase } from '@/components/icons'
+import Link from 'next/link'
+import { IconTarget, IconMail, IconBriefcase, IconArrowRight } from '@/components/icons'
+import { PRICING_PILLARS } from '@/lib/pricing'
+import { CONTACT, mailto } from '@/lib/constants'
 
 export const metadata: Metadata = {
   title: 'Company',
-  description: 'Mission, leadership, press, careers and how to reach us.',
+  description: 'Our mission, what we offer, careers and how to reach us.',
 }
 
 export default function CompanyPage() {
@@ -15,7 +18,7 @@ export default function CompanyPage() {
       <PageHero
         eyebrow="Company"
         title="Infrastructure for a sector that was never given any"
-        subtitle="SaccoSphere exists because 22,000+ Kenyan cooperatives were asked to run bank-grade financial services on spreadsheets and desktop software built for a single branch."
+        subtitle="SaccoSphere exists because thousands of Kenyan SACCOs still run serious money on spreadsheets and old office software. We are building something better."
       />
 
       {/* Mission */}
@@ -42,36 +45,25 @@ export default function CompanyPage() {
         </div>
       </section>
 
-      {/* Leadership */}
+      {/* What we offer */}
       <section className="border-b border-rule bg-surface py-20">
         <div className="mx-auto max-w-page px-6 sm:px-10">
-          <SectionLabel>Leadership</SectionLabel>
+          <SectionLabel>What we offer</SectionLabel>
           <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
-            The team
+            The operating platform for modern SACCOs
           </h2>
-          <div className="mt-10 rounded-card border border-dashed border-rule bg-white px-6 py-10 text-center">
-            <p className="text-[13px] text-ink-soft">Leadership bios go here.</p>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2">
+            {PRICING_PILLARS.map((p) => (
+              <div key={p.n} className="rounded-card border border-rule bg-white p-6">
+                <div className="mb-2 text-[15px] font-semibold text-ink">{p.title}</div>
+                <p className="text-[13px] leading-relaxed text-ink-soft">{p.body}</p>
+              </div>
+            ))}
           </div>
-        </div>
-      </section>
-
-      {/* Investors */}
-      <section className="border-b border-rule py-16">
-        <div className="mx-auto max-w-page px-6 sm:px-10">
-          <SectionLabel>Backed by</SectionLabel>
-          <div className="mt-6 rounded-card border border-dashed border-rule bg-surface px-6 py-10 text-center">
-            <p className="text-[13px] text-ink-soft">Investor and backer logos go here.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Press */}
-      <section id="press" className="scroll-mt-28 border-b border-rule bg-surface py-16">
-        <div className="mx-auto max-w-page px-6 sm:px-10">
-          <SectionLabel>Press</SectionLabel>
-          <div className="mt-6 rounded-card border border-dashed border-rule bg-white px-6 py-10 text-center">
-            <p className="text-[13px] text-ink-soft">Press mentions go here as they come in.</p>
-          </div>
+          <Link href="/pricing" className="mt-6 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-violet">
+            See the pricing schedule
+            <IconArrowRight className="h-3 w-3" />
+          </Link>
         </div>
       </section>
 
@@ -91,7 +83,7 @@ export default function CompanyPage() {
               </div>
             </div>
             <a
-              href="mailto:anthony@saccosphere.co.ke?subject=Backend%20engineer%20role"
+              href={mailto(CONTACT.email, 'Backend engineer role')}
               className="whitespace-nowrap rounded-lg border border-rule bg-surface px-4 py-2 text-[12.5px] font-semibold text-ink hover:bg-white"
             >
               Apply
@@ -110,15 +102,31 @@ export default function CompanyPage() {
           <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
             Talk to us directly
           </h2>
-          <div className="mt-8 flex flex-wrap gap-4">
-            <a
-              href="mailto:anthony@saccosphere.co.ke"
-              className="inline-flex items-center gap-2 rounded-lg bg-navy px-5 py-3 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
-            >
-              <IconMail className="h-4 w-4" />
-              anthony@saccosphere.co.ke
-            </a>
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { label: 'General questions', value: CONTACT.email, href: mailto(CONTACT.email) },
+              { label: 'Sales and demos', value: CONTACT.salesEmail, href: mailto(CONTACT.salesEmail, 'Demo request') },
+              { label: 'Privacy and data requests', value: CONTACT.privacyEmail, href: mailto(CONTACT.privacyEmail) },
+              ...(CONTACT.phone ? [{ label: 'Phone', value: CONTACT.phone, href: `tel:${CONTACT.phone.replace(/\s+/g, '')}` }] : []),
+              ...(CONTACT.whatsapp ? [{ label: 'WhatsApp', value: CONTACT.whatsapp, href: `https://wa.me/${CONTACT.whatsapp.replace(/\D/g, '')}` }] : []),
+            ].map((c) => (
+              <a
+                key={c.label}
+                href={c.href}
+                className="flex items-start gap-3 rounded-card border border-rule bg-white p-5 transition-colors hover:border-violet/40"
+              >
+                <IconMail className="mt-0.5 h-4 w-4 flex-shrink-0 text-violet" />
+                <span>
+                  <span className="block text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-soft">{c.label}</span>
+                  <span className="mt-1 block break-all text-[14px] font-medium text-ink">{c.value}</span>
+                </span>
+              </a>
+            ))}
           </div>
+          <p className="mt-6 text-[13px] text-ink-soft">
+            Checking how we keep data safe? See{' '}
+            <Link href="/security" className="font-semibold text-violet hover:underline">Security &amp; compliance</Link>.
+          </p>
         </div>
       </section>
 

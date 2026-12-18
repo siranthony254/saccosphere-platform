@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { LegalLayout, LegalSection } from '@/components/LegalLayout'
+import { CONTACT, mailto } from '@/lib/constants'
 
 export const metadata: Metadata = {
   title: 'Terms of Service',
@@ -56,7 +57,7 @@ export default function TermsPage() {
         <p>Material changes will be communicated in advance of taking effect.</p>
       </LegalSection>
       <LegalSection title="8. Contact">
-        <p>anthony@saccosphere.co.ke</p>
+        <p><a className="text-violet underline" href={mailto(CONTACT.email)}>{CONTACT.email}</a></p>
       </LegalSection>
     </LegalLayout>
   )

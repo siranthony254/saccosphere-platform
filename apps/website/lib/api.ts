@@ -8,30 +8,6 @@ const API_BASE = (
 ).replace(/\/+$/, '')
 const API_V1 = `${API_BASE}/api/v1`
 
-export type PublicStats = {
-  total_saccos: number
-  total_members_on_app: number
-}
-
-// GET /accounts/public-stats/ returns the bare counters, unwrapped — this
-// view is a plain APIView, not the StandardResponseMixin envelope the rest
-// of the backend uses.
-export async function getPublicStats(): Promise<PublicStats | null> {
-  try {
-    const res = await fetch(`${API_V1}/accounts/public-stats/`, {
-      next: { revalidate: 60 },
-    })
-    if (!res.ok) return null
-    const data = await res.json()
-    return {
-      total_saccos: Number(data.total_saccos ?? 0),
-      total_members_on_app: Number(data.total_members_on_app ?? 0),
-    }
-  } catch {
-    return null
-  }
-}
-
 export type SaccoListing = {
   id: string
   name: string

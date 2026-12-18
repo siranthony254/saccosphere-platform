@@ -1,6 +1,5 @@
-import { Suspense } from 'react'
 import Link from 'next/link'
-import { LiveStats, LiveStatsSkeleton } from './LiveStats'
+import { HeroFacts } from './HeroFacts'
 
 export function Hero() {
   return (
@@ -12,16 +11,16 @@ export function Hero() {
       <div className="relative z-10 mx-auto max-w-wide px-6 sm:px-10">
         <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-mint-light">
           <span className="relative flex h-1.5 w-1.5 rounded-full bg-mint" />
-          Live network status below
+          The operating platform for modern SACCOs
         </div>
 
         <h1 className="max-w-3xl font-serif text-[2.6rem] leading-[1.05] text-white sm:text-[3.6rem] md:text-[4.4rem]">
-          The network <em className="italic text-violet-light">Kenya&rsquo;s cooperatives</em> run on
+          Run your SACCO on <em className="italic text-violet-light">one simple platform</em>
         </h1>
 
         <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-white/55 sm:text-[18px]">
-          One account for a member across every SACCO they belong to. One modern back office for
-          every SACCO that runs one. A bank-grade ledger underneath both.
+          Members, savings, loans, accounts and reports in one place, plus an app your members will
+          actually use.
         </p>
 
         <div className="mt-9 flex flex-wrap gap-3">
@@ -39,9 +38,7 @@ export function Hero() {
           </Link>
         </div>
 
-        <Suspense fallback={<LiveStatsSkeleton />}>
-          <LiveStats />
-        </Suspense>
+        <HeroFacts />
       </div>
     </section>
   )

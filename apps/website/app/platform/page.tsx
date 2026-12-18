@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { PageHero } from '@/components/PageHero'
 import { InPageNav } from '@/components/InPageNav'
 import { FeatureSection } from '@/components/FeatureSection'
@@ -11,33 +12,38 @@ import {
   IconFourEyes,
   IconDoorExit,
   IconBuilding,
-  IconLedger,
-  IconArchive,
+  IconLink,
+  IconTarget,
+  IconUsers,
+  IconHeartHand,
+  IconCalendarSteps,
+  IconSend,
+  IconArrowRight,
   IconShield,
-  IconChainHash,
 } from '@/components/icons'
+import { SECTOR_PACKS } from '@/lib/constants'
 
 export const metadata: Metadata = {
   title: 'Platform',
-  description: 'What actually runs underneath the member app, the SACCO admin portal, and the network.',
+  description:
+    'Everything SaccoSphere does for your members, your staff and your board, explained in plain language.',
 }
 
 const NAV_ITEMS = [
-  { id: 'member-experience', label: 'Member experience' },
-  { id: 'credit-engine', label: 'Credit & lending' },
-  { id: 'collections', label: 'Collections & risk' },
-  { id: 'operations', label: 'Admin operations' },
-  { id: 'lifecycle', label: 'Member lifecycle' },
-  { id: 'checkoff', label: 'Employer check-off' },
-  { id: 'architecture', label: 'Architecture' },
-]
-
-const ARCHITECTURE_BADGES = [
-  { icon: IconLedger, title: 'Immutable ledger', body: 'One audited entrypoint for every balance change — nothing is ever edited directly.' },
-  { icon: IconFourEyes, title: 'Multi-tenant isolation', body: 'Every query filters by SACCO. No shared state, no cross-tenant reads.' },
-  { icon: IconArchive, title: 'Async execution', body: 'Payments, notifications, and reports run on isolated queues with idempotent retries.' },
-  { icon: IconShield, title: 'Integrations', body: 'M-Pesa Daraja, Metropol CRB, Africa’s Talking SMS, Firebase push — built in, not bolted on.' },
-  { icon: IconChainHash, title: 'Audit chain', body: 'Every sensitive change is hashed to the one before it.' },
+  { id: 'members', label: 'For members' },
+  { id: 'loans', label: 'Loans' },
+  { id: 'collections', label: 'Late loans' },
+  { id: 'office', label: 'Running the office' },
+  { id: 'governance', label: 'AGMs & elections' },
+  { id: 'welfare', label: 'Welfare' },
+  { id: 'treasury', label: 'Investments' },
+  { id: 'checkoff', label: 'Payroll deductions' },
+  { id: 'lifecycle', label: 'Leaving & nominees' },
+  { id: 'sectors', label: 'Your sector' },
+  { id: 'channels', label: 'App, USSD & Paybill' },
+  { id: 'connect', label: 'Connect services' },
+  { id: 'intelligence', label: 'Intelligence' },
+  { id: 'network', label: 'The network' },
 ]
 
 export default function PlatformPage() {
@@ -45,136 +51,265 @@ export default function PlatformPage() {
     <main>
       <PageHero
         eyebrow="The platform"
-        title="One ledger. Three applications. Nothing to reconcile."
-        subtitle="A member on a phone, a credit officer in a browser, and a platform administrator watching the whole network all read from the same source of truth. Here's what's actually running underneath that promise."
+        title="Everything your SACCO does, in one place"
+        subtitle="Your members use an app, your staff use an admin portal, and both see the same records. Nothing to copy between systems, and nothing to reconcile at month-end."
       />
 
       <InPageNav items={NAV_ITEMS} />
 
       <FeatureSection
-        id="member-experience"
+        id="members"
         icon={IconPortfolio}
-        eyebrow="For the member"
-        title="A member's whole cooperative life, in one app"
-        intro="Every SACCO a member belongs to, in one portfolio — not a login per institution."
+        eyebrow="For members"
+        title="Their whole SACCO life, on their phone"
+        intro="Members see every SACCO they belong to in one app, without a separate login for each."
         features={[
-          'Unified savings, loan and dividend view across every SACCO',
-          'M-Pesa STK Push deposits with instant ledger posting',
-          'Internal transfers between BOSA, FOSA, loan repayment and share capital',
-          'Paybill deposits without opening the app, for feature-phone reach',
-          'Biometric / PIN login, downloadable PDF statements',
-          'Digital guarantor requests, consent, and reconsent on restructures',
+          'Savings, loans and dividends from every SACCO in one view',
+          'Pay in from M-Pesa with one prompt on the phone, and see it recorded at once',
+          'Move money between savings, loan repayments and shares',
+          'Set up automatic monthly payments',
+          'Download statements any time, no trip to the office',
+          'Ask, accept or decline to guarantee a loan, right in the app',
         ]}
       />
 
       <FeatureSection
-        id="credit-engine"
+        id="loans"
         icon={IconScore}
-        eyebrow="For underwriting"
-        title="Lending decisions explained, not just issued"
-        intro="A what-if calculator before a member ever applies, a plain-language appraisal summary after, and a cost-of-credit disclosure before disbursement — not a black-box approval."
+        eyebrow="Loans"
+        title="Loan decisions members can understand"
+        intro="Members can check what they qualify for before applying, and they see the full cost of a loan before any money is paid out."
         tone="surface"
         features={[
-          'Live Metropol CRB scoring with cached-vs-fresh checks',
-          'What-if eligibility calculator, no application created',
-          'Effective-annual-rate cost-of-credit disclosure before disbursement',
-          'Guarantor capacity enforced across every SACCO a member guarantees in',
-          'Restructure, reschedule, top-up, buy-off and penalty-waiver workflows',
-          'SASRA 5-band classification & provisioning, computed, not spreadsheet-tracked',
+          'A “what can I borrow?” calculator, before anyone applies',
+          'Credit bureau checks built into the loan review',
+          'The full yearly cost of each loan, shown before payout',
+          'Guarantors can’t promise more than they can cover, even across SACCOs',
+          'Restructure, top up or buy off loans, and waive penalties, with approval',
+          'Loan risk grades and provisions calculated the way SASRA requires',
         ]}
       />
 
       <FeatureSection
         id="collections"
         icon={IconPhoneCall}
-        eyebrow="For the back office"
-        title="A real collections desk, not an arrears report"
-        intro="Overdue loans sorted worst-first, a contact log that can't be edited after the fact, and portfolio-at-risk reporting that updates as the queue is worked, not at month-end."
+        eyebrow="Late loans"
+        title="Follow up late loans before they become losses"
+        intro="Your team sees the most overdue loans first, logs every call, and watches the numbers improve as they work, not weeks later."
         features={[
-          'Worst-first overdue queue with per-member contact history',
-          'Promise-to-pay tracking, resolved automatically by a nightly sweep',
-          'Portfolio-at-risk reporting by days-past-due band',
-          'Guarantor recovery, always routed through maker-checker approval',
-          'Configurable reminder cadence, quiet hours, and daily caps per SACCO',
-          'A holiday-mode switch that tightens withdrawal limits sector-wide',
+          'A list of late loans, most overdue first',
+          'A record of every call and message that can’t be edited later',
+          'Promises to pay, checked automatically each night',
+          'Reports showing how much of the loan book is late, and by how long',
+          'Recovering from guarantors always needs a second person’s approval',
+          'Reminder messages on a schedule you set, with quiet hours',
         ]}
       />
 
       <FeatureSection
-        id="operations"
+        id="office"
         icon={IconFourEyes}
-        eyebrow="For SACCO admins"
-        title="Governance enforced by the system, not the policy folder"
-        intro="The officer who approves a loan cannot be the one who disburses it — not because the handbook says so, but because the software won't let them."
+        eyebrow="Running the office"
+        title="Good controls, built into the system"
+        intro="The person who approves a loan can’t also be the person who pays it out. Not because a policy says so, but because the system won’t allow it."
         tone="surface"
         features={[
-          'Step-up MFA and maker-checker on every money-moving action',
-          'Membership application and KYC review queue',
-          'Dividend declaration with four-eyes approval control',
-          'Bulk SMS, member import, and a full approvals audit trail',
-          'Auto-generated SASRA Forms 1, 2 and 3',
-          'Role-based access, down to a dedicated collections-officer role',
+          'Two people must approve every payment and sensitive change',
+          'A queue for new member applications and ID checks',
+          'Dividends declared and approved by different people',
+          'Bulk SMS, member import and a full record of every approval',
+          'SASRA statutory returns produced from your own records',
+          'Staff roles with only the access each job needs',
+          'Alerts for unusual transactions that may need reporting',
         ]}
       />
 
       <FeatureSection
-        id="lifecycle"
-        icon={IconDoorExit}
-        eyebrow="For the whole membership"
-        title="The parts of membership nobody builds for"
-        intro="A member leaving, naming a nominee, or passing away isn't an edge case in a SACCO's real operations — it has its own notice period, settlement logic, and document-verified claims process here."
+        id="governance"
+        icon={IconUsers}
+        eyebrow="AGMs and elections"
+        title="Run meetings and elections properly"
+        intro="Plan your AGM, take attendance, vote on motions and keep the minutes, all on the same platform."
         features={[
-          'Exit notice periods with automatic loan-offset against deposits',
-          'Share-capital transfer to another member on exit',
-          'A standing nominee registry with guardian fields for minors',
-          'Deceased-member claims: document checklist, verification, settlement',
-          'Every balance change on exit still posts through the same ledger',
+          'Meetings with agendas, attendance and check-in',
+          'Motions and resolutions, with results recorded',
+          'Elections by zone, with candidates and results',
+          'Minutes stored with the meeting they belong to',
+          'Members can start a recall petition where the by-laws allow',
+        ]}
+      />
+
+      <FeatureSection
+        id="welfare"
+        icon={IconHeartHand}
+        eyebrow="Welfare and benevolent funds"
+        title="Look after members when it matters"
+        intro="Collect welfare contributions, set the benefits, and pay claims quickly and fairly, including through a partner insurer."
+        tone="surface"
+        features={[
+          'Welfare contributions collected alongside savings',
+          'A clear list of benefits and what each one pays',
+          'Claims with a document checklist and approval',
+          'Payouts recorded through the same ledger as everything else',
+          'Premiums sent to partner insurers, with records kept',
+        ]}
+      />
+
+      <FeatureSection
+        id="treasury"
+        icon={IconTarget}
+        eyebrow="Investments"
+        title="Keep track of where the SACCO’s money is invested"
+        intro="Record fixed deposits, treasury bills and bonds, and other investments, see the interest they earn, and get reminded before they mature."
+        features={[
+          'Every investment and the institution holding it',
+          'Interest earned, worked out automatically',
+          'Reminders before an investment matures',
+          'A view of how much money the SACCO can use right now',
         ]}
       />
 
       <FeatureSection
         id="checkoff"
         icon={IconBuilding}
-        eyebrow="For employer partners"
-        title="Payroll check-off, handled end to end"
-        intro="Deposits, shares and loan instalments deducted at source by an employer, matched against what was actually remitted — with a real variance queue for what doesn't match."
+        eyebrow="Payroll deductions"
+        title="Employer deductions, matched for you"
+        intro="When employers deduct savings and loan payments from salaries, SaccoSphere checks what was sent against what was expected and shows you any difference."
         tone="surface"
         features={[
-          'Employer and payroll-mandate management per member',
-          'Monthly deduction schedule generation, locking, and export',
-          'Remittance file import with automatic line-level matching',
-          'A variance queue for under/over-deductions and payroll mismatches',
-          'Remittance-timeliness and arrears-ageing dashboards per employer',
+          'Employers and each member’s deduction instructions',
+          'Monthly deduction lists you can lock and send',
+          'Upload the employer’s payment file and it matches line by line',
+          'A list of under- and over-deductions to sort out',
+          'See which employers pay late, and by how much',
         ]}
       />
 
-      <section id="architecture" className="scroll-mt-28 border-b border-rule py-20">
+      <FeatureSection
+        id="lifecycle"
+        icon={IconDoorExit}
+        eyebrow="Leaving and nominees"
+        title="The parts of membership other systems skip"
+        intro="A member leaving, naming a nominee or passing away each has its own rules. SaccoSphere handles them properly."
+        features={[
+          'Notice periods for leaving, with loans set off against savings',
+          'Shares transferred to another member when someone leaves',
+          'A nominee list, including guardians for children',
+          'Claims for members who have died, with a document checklist',
+          'Every payout still goes through the same ledger',
+        ]}
+      />
+
+      <section id="sectors" className="scroll-mt-28 border-b border-rule bg-surface py-16">
         <div className="mx-auto max-w-page px-6 sm:px-10">
-          <SectionLabel>Underneath all of it</SectionLabel>
-          <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
-            Infrastructure, briefly
+          <SectionLabel>Built for your sector</SectionLabel>
+          <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink">
+            Extra tools for the way your members earn
           </h2>
-          <div
-            className="mt-10 grid gap-3"
-            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}
-          >
-            {ARCHITECTURE_BADGES.map((b) => (
-              <div key={b.title} className="rounded-card border border-rule bg-surface p-6">
-                <b.icon className="mb-4 h-6 w-6 text-navy-2" />
-                <div className="mb-2 text-[13.5px] font-semibold text-ink">{b.title}</div>
-                <p className="text-[12.5px] leading-relaxed text-ink-soft">{b.body}</p>
+          <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-ink-soft">
+            Switch on the pack that matches your members. It adds to the Core platform and doesn&rsquo;t
+            replace anything.
+          </p>
+          <div className="mt-8 grid gap-3 sm:grid-cols-2">
+            {SECTOR_PACKS.map((p) => (
+              <div key={p.name} className="rounded-lg border border-rule bg-white p-4">
+                <div className="mb-1 text-[14px] font-semibold text-ink">{p.name}</div>
+                <p className="text-[13px] leading-snug text-ink-soft">{p.body}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
+      <FeatureSection
+        id="channels"
+        icon={IconSend}
+        eyebrow="App, USSD and Paybill"
+        title="Reach every member, whatever phone they have"
+        intro="Members with smartphones use the app. Everyone else can still save and check balances from any phone."
+        features={[
+          'The member app for smartphones',
+          'A USSD menu that works on any phone',
+          'Pay in through your SACCO’s Paybill from the M-Pesa menu',
+          'SMS receipts and reminders',
+          'An in-app assistant that answers members’ questions',
+        ]}
+      />
+
+      <FeatureSection
+        id="connect"
+        icon={IconLink}
+        eyebrow="Connect services"
+        title="Switch on the connections you need"
+        intro="Optional links to the services your SACCO already relies on. Each one is switched on per SACCO, with its price agreed first."
+        tone="surface"
+        features={[
+          'Payments: M-Pesa payments in and out of your SACCO',
+          'Messages: SMS alerts, one-time codes, receipts and reminders',
+          'USSD: SACCO services on any phone',
+          'ID checks: confirm a member’s national ID with the government register (IPRS)',
+          'Credit checks: check a borrower with a credit bureau (CRB)',
+          'AI: help reading documents, explaining reports and answering questions',
+        ]}
+      />
+
+      <FeatureSection
+        id="intelligence"
+        icon={IconTarget}
+        eyebrow="SaccoSphere Intelligence"
+        title="See problems coming, not just what happened"
+        intro="Optional reports and forecasts for your board and managers, on top of the standard reports every SACCO gets."
+        features={[
+          'Portfolio: which kinds of loans carry the most risk',
+          'Risk: early warning of members likely to fall behind',
+          'Treasury: how much cash you’ll have, and when',
+          'Members: how members save, borrow and use the SACCO',
+          'Institution: dashboards that compare you with similar SACCOs',
+          'Network: shared warning signs from across SACCOs, where allowed',
+        ]}
+      />
+
+      <section id="network" className="scroll-mt-28 border-b border-rule bg-surface py-16">
+        <div className="mx-auto max-w-page px-6 sm:px-10">
+          <SectionLabel>The network</SectionLabel>
+          <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink">
+            Stronger together than any SACCO alone
+          </h2>
+          <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-ink-soft">
+            Because many SACCOs use SaccoSphere, a loan officer can see whether a borrower already owes
+            money at another SACCO, a member can be guaranteed by someone from a different SACCO, and a
+            good saver builds a record that follows them. Members&rsquo; information is shared only with
+            their recorded consent, and only what a lender needs to decide.
+          </p>
+          <Link href="/network" className="mt-5 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-violet">
+            How the network works
+            <IconArrowRight className="h-3 w-3" />
+          </Link>
+        </div>
+      </section>
+
+      <section className="border-b border-rule py-14">
+        <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-5 px-6 sm:px-10">
+          <div className="flex items-start gap-3">
+            <IconShield className="mt-0.5 h-5 w-5 flex-shrink-0 text-violet" />
+            <p className="max-w-md text-[13.5px] leading-relaxed text-ink-soft">
+              Want to know how we keep records safe and correct? Our security page explains it in plain
+              language.
+            </p>
+          </div>
+          <Link href="/security" className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-violet">
+            Security and compliance
+            <IconArrowRight className="h-3 w-3" />
+          </Link>
+        </div>
+      </section>
+
       <CTABand
-        title={<>See it running against <em className="italic text-violet-light">your own SACCO&rsquo;s data</em></>}
-        body="A demo isn't a slide deck here — we'll walk through your member count, loan book and current pain points on the call."
+        title={<>See it with <em className="italic text-violet-light">your own SACCO&rsquo;s numbers</em></>}
+        body="On a demo we walk through your member count, your loans and what’s slowing you down today."
         buttons={[
           { label: 'Request a demo', href: '/for-saccos#demo' },
-          { label: 'Read the security page', href: '/security', variant: 'secondary' },
+          { label: 'See pricing', href: '/pricing', variant: 'secondary' },
         ]}
       />
     </main>

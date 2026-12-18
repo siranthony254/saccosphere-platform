@@ -11,44 +11,46 @@ import {
   IconShield,
   IconScale,
   IconMail,
-  IconFlag,
+  IconCheck,
 } from '@/components/icons'
+import { CONTACT, mailto } from '@/lib/constants'
 
 export const metadata: Metadata = {
   title: 'Security & Compliance',
-  description: 'Regulatory position, security architecture, and data protection — stated plainly.',
+  description: 'How SaccoSphere keeps SACCO records safe, protects member data, and fits within Kenyan regulation.',
 }
 
 const NAV_ITEMS = [
-  { id: 'position', label: 'Regulatory position' },
-  { id: 'architecture', label: 'Security architecture' },
+  { id: 'position', label: 'Who holds the money' },
+  { id: 'architecture', label: 'How records stay safe' },
   { id: 'data-protection', label: 'Data protection' },
-  { id: 'licences', label: 'Licences' },
-  { id: 'not-claimed', label: "What we don't claim" },
+  { id: 'licences', label: 'Regulatory framework' },
+  { id: 'commitments', label: 'Commitments' },
 ]
 
-const NOT_CLAIMED = [
-  'We hold no security certifications yet, such as ISO 27001 or SOC 2.',
-  'We do not yet have an independent audit or penetration test report.',
-  'Our contract sets a 99.5% monthly uptime target. We will publish measured uptime once we have a track record.',
+const COMMITMENTS = [
+  'Our contract sets a 99.5% monthly uptime target.',
+  'Member funds never pass through SaccoSphere. They move straight between the member’s M-Pesa and the SACCO’s own M-Pesa account.',
+  'Every fee is shown to the member before they confirm a payment, and every charge to a SACCO is itemised on its invoice.',
+  'If a SACCO leaves, its data is exported to it with transition support, under the terms of its contract.',
   'We do not claim endorsement from SASRA, the Central Bank of Kenya, or the Data Protection Commissioner.',
 ]
 
 const BADGES = [
-  { icon: IconLedger, title: 'Immutable double-entry ledger', body: 'No balance column anywhere can be edited directly. Every movement posts through one audited entrypoint — balances are always calculated, never stored.' },
-  { icon: IconFourEyes, title: 'Maker-checker on every money action', body: 'The officer who approves a loan cannot be the officer who disburses it. The admin who declares dividends cannot approve them. Four eyes, enforced in the model, not the manual.' },
-  { icon: IconChainHash, title: 'Cryptographic audit chain', body: 'Every sensitive change is hashed to the entry before it. Tamper with one row outside the application and the chain breaks on the next verification.' },
-  { icon: IconArchive, title: 'Write-once audit archiving', body: 'Daily exports to object-locked storage for legal non-repudiation — built toward the multi-year transaction retention regulators expect.' },
-  { icon: IconShield, title: 'Encrypted sensitive data', body: 'Credit-bureau responses and payment credentials are encrypted at rest. PII never persists in plaintext.' },
+  { icon: IconLedger, title: 'Balances can’t be typed over', body: 'Nobody can simply edit a member’s balance. Every shilling in or out is recorded as an entry, and balances are worked out from those entries.' },
+  { icon: IconFourEyes, title: 'Two people for every money action', body: 'The person who approves a loan cannot be the person who pays it out. Money actions always need a second person to check them.' },
+  { icon: IconChainHash, title: 'Tampering shows up', body: 'Every important change is linked to the one before it. If anyone changes a record behind the system’s back, the next check exposes it.' },
+  { icon: IconArchive, title: 'Records kept safely for years', body: 'A copy of the activity log is saved every day to storage that cannot be changed or deleted, so records last as long as regulators expect.' },
+  { icon: IconShield, title: 'Private data is locked', body: 'Members’ personal details, credit reports and payment settings are stored encrypted, so they can’t be read if copied.' },
 ]
 
 const LICENCES = [
-  { name: 'Company incorporation', regulator: 'BRS', why: 'Required to sign contracts and open bank accounts.', status: 'In progress' },
-  { name: 'KRA PIN + VAT registration', regulator: 'KRA', why: 'Required to invoice SACCOs and remit taxes.', status: 'In progress' },
-  { name: 'ODPC Data Controller registration', regulator: 'ODPC', why: 'Mandatory before handling real member personal data.', status: 'To be filed' },
-  { name: 'CBK PSP licence (Electronic Retail)', regulator: 'CBK', why: 'Required before charging transaction-percentage fees.', status: 'Preliminary meeting requested' },
-  { name: 'SASRA licence', regulator: 'SASRA', why: 'Not required — SaccoSphere is not a SACCO.', status: 'Not applicable' },
-  { name: 'Banking licence', regulator: 'CBK', why: 'Not required — SaccoSphere holds no deposits.', status: 'Not applicable' },
+  { name: 'Company registration', regulator: 'Business Registration Service', why: 'Lets SaccoSphere sign contracts with SACCOs and operate bank accounts.' },
+  { name: 'KRA PIN and VAT registration', regulator: 'Kenya Revenue Authority', why: 'Lets SaccoSphere invoice SACCOs and remit taxes.' },
+  { name: 'Data protection registration', regulator: 'Office of the Data Protection Commissioner', why: 'Needed to handle members’ personal data under the Data Protection Act 2019.' },
+  { name: 'Payment service provider licence', regulator: 'Central Bank of Kenya', why: 'Needed to charge service fees on payments.' },
+  { name: 'SASRA licence', regulator: 'SASRA', why: 'Not required: SaccoSphere is not a SACCO.' },
+  { name: 'Banking licence', regulator: 'Central Bank of Kenya', why: 'Not required: SaccoSphere holds no deposits.' },
 ]
 
 export default function SecurityPage() {
@@ -56,17 +58,17 @@ export default function SecurityPage() {
     <main>
       <PageHero
         eyebrow="Security & compliance"
-        title="Built for regulators, not retrofitted for them"
-        subtitle="Every member's money moves directly between their own M-Pesa and their SACCO's own paybill — SaccoSphere never holds it. What we hold is the record, and we hold it the way a regulator would insist on."
+        title="Your members’ money and records, kept safe"
+        subtitle="Members’ money moves straight between their M-Pesa and their SACCO. SaccoSphere never holds it. We keep the records, and we keep them carefully."
       />
 
       <InPageNav items={NAV_ITEMS} />
 
       <section id="position" className="scroll-mt-28 border-b border-rule py-20">
         <div className="mx-auto max-w-page px-6 sm:px-10">
-          <SectionLabel>Regulatory position</SectionLabel>
+          <SectionLabel>Who holds the money</SectionLabel>
           <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
-            A technology platform, not a financial institution
+            We provide the software. Your SACCO holds the money.
           </h2>
           <div className="mt-10 grid gap-5 sm:grid-cols-2">
             <div className="rounded-card border border-mint/30 bg-mint/[0.04] p-7">
@@ -75,22 +77,20 @@ export default function SecurityPage() {
               </div>
               <div className="mb-3 text-[15px] font-semibold text-ink">A technology and infrastructure provider</div>
               <p className="text-[13px] leading-relaxed text-ink-soft">
-                SaccoSphere provides software, workflow automation, audit trails, reporting
-                tools, and payment integration infrastructure. The licensed SACCO remains the
-                regulated financial institution and the holder of member funds — the same
-                relationship as a SACCO using any core-banking software.
+                SaccoSphere provides the software your SACCO runs on: records, approvals,
+                reports and M-Pesa connections. Your SACCO stays the licensed institution that
+                holds members&rsquo; money, just as with any other SACCO software.
               </p>
             </div>
             <div className="rounded-card border border-gold/30 bg-gold/5 p-7">
               <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: '#92400E' }}>
                 What SaccoSphere is not
               </div>
-              <div className="mb-3 text-[15px] font-semibold text-ink">A deposit-taking institution</div>
+              <div className="mb-3 text-[15px] font-semibold text-ink">A bank or a SACCO</div>
               <p className="text-[13px] leading-relaxed text-ink-soft">
-                SaccoSphere does not hold member deposits, does not issue loans from its own
-                balance sheet, and does not act as a payment intermediary in the regulated
-                sense. A transaction-fee model requires a CBK Payment Service Provider licence —
-                not a banking licence, SASRA registration, or deposit insurance.
+                SaccoSphere does not hold members&rsquo; savings and does not lend its own money.
+                Because we charge small fees on payments, we need a payment service licence
+                from the Central Bank, not a banking or SASRA licence.
               </p>
             </div>
           </div>
@@ -99,9 +99,9 @@ export default function SecurityPage() {
 
       <section id="architecture" className="scroll-mt-28 border-b border-rule bg-surface py-20">
         <div className="mx-auto max-w-page px-6 sm:px-10">
-          <SectionLabel>Security architecture</SectionLabel>
+          <SectionLabel>How records stay safe</SectionLabel>
           <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
-            Five controls, none of them optional
+            Five safeguards, always on
           </h2>
           <div
             className="mt-10 grid gap-3"
@@ -122,14 +122,14 @@ export default function SecurityPage() {
         <div className="mx-auto max-w-page px-6 sm:px-10">
           <SectionLabel>Data protection</SectionLabel>
           <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
-            Consent, retention and erasure, by design
+            Members stay in control of their data
           </h2>
           <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-ink-soft">
-            Kenya&rsquo;s Data Protection Act 2019 right-to-erasure requirement is handled through
-            managed retention-policy rules and documented erasure workflows — every erasure is
-            logged, audited, and reversible within its retention window, not a manual database
-            delete. Each SACCO is treated as its own data controller; one SACCO&rsquo;s member data is
-            never used for another tenant without that member&rsquo;s own consent.
+            We follow Kenya&rsquo;s Data Protection Act 2019. Members are asked before their data is used,
+            can ask what we hold about them, and can ask for it to be deleted. Deletion follows a
+            set process and is recorded, while records the law says must be kept are kept for the
+            required time. Each SACCO owns its members&rsquo; data, and nothing about a member is
+            shared with another SACCO unless that member agrees.
           </p>
         </div>
       </section>
@@ -138,16 +138,18 @@ export default function SecurityPage() {
         <div className="mx-auto max-w-page px-6 sm:px-10">
           <SectionLabel>Licences &amp; registration</SectionLabel>
           <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
-            Where we stand, stated plainly
+            The regulatory framework we operate in
           </h2>
+          <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-ink-soft">
+            The registrations that apply to a company providing software and payment connections to SACCOs, and the ones that don&rsquo;t.
+          </p>
           <div className="mt-10 overflow-x-auto rounded-card border border-rule bg-white">
             <table className="w-full text-left text-[13px]">
               <thead>
                 <tr className="border-b border-rule bg-surface text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-soft">
-                  <th className="px-5 py-3">Licence / registration</th>
+                  <th className="px-5 py-3">Licence or registration</th>
                   <th className="px-5 py-3">Regulator</th>
-                  <th className="px-5 py-3">Why</th>
-                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3">Why it applies</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-rule">
@@ -156,7 +158,6 @@ export default function SecurityPage() {
                     <td className="px-5 py-3.5 font-medium text-ink">{l.name}</td>
                     <td className="px-5 py-3.5 text-ink-soft">{l.regulator}</td>
                     <td className="px-5 py-3.5 text-ink-soft">{l.why}</td>
-                    <td className="px-5 py-3.5 text-ink-soft">{l.status}</td>
                   </tr>
                 ))}
               </tbody>
@@ -165,20 +166,16 @@ export default function SecurityPage() {
         </div>
       </section>
 
-      <section id="not-claimed" className="scroll-mt-28 border-b border-rule py-20">
+      <section id="commitments" className="scroll-mt-28 border-b border-rule py-20">
         <div className="mx-auto max-w-page px-6 sm:px-10">
-          <SectionLabel>What we don&rsquo;t claim</SectionLabel>
+          <SectionLabel>Commitments</SectionLabel>
           <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
-            We&rsquo;re a young company — so instead of big promises
+            What we commit to, in writing
           </h2>
-          <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-ink-soft">
-            This page tells you what we&rsquo;ve built, what we&rsquo;re doing before we go live, and what
-            we don&rsquo;t claim yet.
-          </p>
-          <div className="mt-8 max-w-2xl space-y-3 rounded-card border border-gold/30 bg-gold/5 p-7">
-            {NOT_CLAIMED.map((item) => (
+          <div className="mt-8 max-w-2xl space-y-3 rounded-card border border-rule bg-surface p-7">
+            {COMMITMENTS.map((item) => (
               <div key={item} className="flex gap-2.5 text-[13.5px] leading-relaxed text-ink-soft">
-                <IconFlag className="mt-0.5 h-4 w-4 flex-shrink-0 text-gold" />
+                <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-mint" />
                 <span>{item}</span>
               </div>
             ))}
@@ -192,12 +189,12 @@ export default function SecurityPage() {
             <div className="flex items-start gap-3">
               <IconScale className="mt-0.5 h-5 w-5 flex-shrink-0 text-violet" />
               <p className="max-w-md text-[13.5px] leading-relaxed text-ink-soft">
-                Doing diligence on us? Request our full security and compliance overview —
-                we&rsquo;ll send it directly, not gate it behind a form.
+                Checking us out before you sign? Ask for our full security and compliance overview
+                and we&rsquo;ll email it to you.
               </p>
             </div>
             <a
-              href="mailto:anthony@saccosphere.co.ke?subject=Security%20overview%20request"
+              href={mailto(CONTACT.email, 'Security overview request')}
               className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-navy px-5 py-3 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
             >
               <IconMail className="h-4 w-4" />
@@ -208,9 +205,9 @@ export default function SecurityPage() {
       </section>
 
       <CTABand
-        title={<>Questions a diligence team would <em className="italic text-violet-light">actually ask</em></>}
-        body="We'd rather answer them directly than have you infer the answer from a marketing page."
-        buttons={[{ label: 'Email us', href: 'mailto:anthony@saccosphere.co.ke' }]}
+        title={<>Got a question about <em className="italic text-violet-light">safety or compliance?</em></>}
+        body="Ask us directly. We'll give you a straight answer."
+        buttons={[{ label: 'Email us', href: mailto(CONTACT.email, 'Security question') }]}
       />
     </main>
   )
