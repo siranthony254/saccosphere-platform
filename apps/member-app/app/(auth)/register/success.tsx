@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { View, Text, TouchableOpacity, ScrollView, Dimensions, ActivityIndicator } from 'react-native'
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRegistrationStore } from '../../../store/useRegistrationStore'
@@ -8,8 +8,10 @@ import { Icon } from '../../../components/ui/Icon'
 import { useTheme } from '../../../theme/ThemeProvider'
 import { hapticSuccess } from '../../../lib/haptics'
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window')
-const PADDING_H = Math.max(16, Math.min(24, SCREEN_WIDTH * 0.05))
+// Fixed gutter: screens sit in a phone-width column on web (app/_layout.tsx),
+// so there is no need to measure the window (a one-time module-level
+// Dimensions read was stale on web and sized to the full desktop width).
+const PADDING_H = 20
 
 function initialsFor(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean)

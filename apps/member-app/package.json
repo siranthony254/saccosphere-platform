@@ -19,6 +19,7 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
+    "@expo-google-fonts/fraunces": "0.4.1",
     "@expo/metro-runtime": "~6.1.2",
     "@hookform/resolvers": "^3.6.0",
     "@react-native-google-signin/google-signin": "^12.2.1",

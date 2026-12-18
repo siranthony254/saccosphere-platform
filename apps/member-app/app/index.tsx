@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Dimensions,
   Modal,
   TextInput,
   ActivityIndicator,
@@ -21,9 +20,11 @@ import { Icon } from '../components/ui/Icon'
 import { useTheme } from '../theme/ThemeProvider'
 import { AppBackground } from '../theme/AppBackground'
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window')
-const PADDING_H = Math.max(16, Math.min(24, SCREEN_WIDTH * 0.05))
-const CONTENT_WIDTH = Math.min(760, SCREEN_WIDTH - PADDING_H * 2)
+// Fixed gutter: screens sit in a phone-width column on web (app/_layout.tsx),
+// so there is no need to measure the window (a one-time module-level
+// Dimensions read was stale on web and sized to the full desktop width).
+const PADDING_H = 20
+const CONTENT_WIDTH = 760
 
 // 2 columns always — cards use percentage-based flexBasis so the grid
 // never depends on a (sometimes stale, especially on web) Dimensions read.

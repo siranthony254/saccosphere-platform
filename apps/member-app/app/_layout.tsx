@@ -1,6 +1,9 @@
 
 import { useEffect, useRef, useState } from 'react'
-import { Alert } from 'react-native'
+import { Alert, Platform, View } from 'react-native'
+import { useFonts } from 'expo-font'
+// Per-weight import: the package index pulls in all 18 weights (~1.5 MB).
+import { Fraunces_700Bold } from '@expo-google-fonts/fraunces/700Bold'
 import { Stack } from 'expo-router'
 import { router, usePathname } from 'expo-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -40,6 +43,11 @@ export default function RootLayout() {
   const pathname = usePathname()
   const initialPathname = useRef(pathname)
   const [splashDone, setSplashDone] = useState(false)
+  // Headings use fontFamily 'Fraunces_700Bold'. Without loading it here the
+  // name resolves to nothing: native falls back to the system font and
+  // browsers fall back to their default serif (Times New Roman). Rendering
+  // isn't blocked on it — AnimatedSplash covers the first moments anyway.
+  useFonts({ Fraunces_700Bold })
 
   // Reveal the JS UI (behind the AnimatedSplash overlay) as soon as it mounts.
   useEffect(() => {
@@ -178,17 +186,45 @@ function ThemedStatusBar() {
 // a theme or backdrop change is instantly visible on every screen with no
 // per-screen wrapping required.
 function ThemedStack() {
+  const theme = useTheme()
+  const stack = (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: 'transparent' },
+      }}
+    />
+  )
+
   return (
     <AppBackground>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: 'transparent' },
-        }}
-      />
+      {Platform.OS === 'web' ? (
+        // Every screen is designed for a phone. On a desktop browser, keep
+        // them in a centred phone-width column instead of stretching cards
+        // and inputs across the whole window; the theme backdrop still
+        // fills the rest of the page.
+        <View
+          style={{
+            flex: 1,
+            width: '100%',
+            maxWidth: WEB_MAX_WIDTH,
+            alignSelf: 'center',
+            borderLeftWidth: 1,
+            borderRightWidth: 1,
+            borderColor: theme.colors.border,
+            overflow: 'hidden',
+          }}
+        >
+          {stack}
+        </View>
+      ) : (
+        stack
+      )}
     </AppBackground>
   )
 }
+
+const WEB_MAX_WIDTH = 480
 
 function AutoDeviceRegistrar() {
   useAutoRegisterDeviceToken()

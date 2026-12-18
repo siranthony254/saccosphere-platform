@@ -1,4 +1,4 @@
-import { View, Text, TextInput, TouchableOpacity, Dimensions, ActivityIndicator, Alert } from 'react-native'
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { KeyboardAwareScreen } from '../../../components/ui/KeyboardAwareScreen'
 import { router } from 'expo-router'
@@ -16,8 +16,10 @@ import {
 } from '../../../lib/googleAuth'
 import { useTheme } from '../../../theme/ThemeProvider'
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window')
-const PADDING_H = Math.max(16, Math.min(24, SCREEN_WIDTH * 0.05))
+// Fixed gutter: screens sit in a phone-width column on web (app/_layout.tsx),
+// so there is no need to measure the window (a one-time module-level
+// Dimensions read was stale on web and sized to the full desktop width).
+const PADDING_H = 20
 
 const schema = z.object({
   email: z.string().email('Enter a valid email'),
