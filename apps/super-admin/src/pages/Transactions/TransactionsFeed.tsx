@@ -50,9 +50,9 @@ export function TransactionsFeed() {
           accent
         />
         <MetricCard
-          label="Platform revenue (MTD)"
+          label="Paid invoices"
           value={revenue ? `KES ${revenue.revenue_this_month.toLocaleString()}` : '—'}
-          delta="Paid invoices this month"
+          delta="Current billing month"
         />
         <MetricCard label="Successful" value={successful.toString()} delta="All SACCOs" />
         <MetricCard

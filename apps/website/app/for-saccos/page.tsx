@@ -1,9 +1,11 @@
+import { Plans } from '@/components/PricingCatalog'
+import { getPricingCatalog } from '@/lib/api'
 import type { Metadata } from 'next'
 import { PageHero } from '@/components/PageHero'
 import { SectionLabel } from '@/components/SectionLabel'
 import { CTABand } from '@/components/CTABand'
-import { IconDesktop, IconPaperStack, IconSplit, IconCheck } from '@/components/icons'
-import { PRICING_TIERS, PRICING_ADDONS, ONBOARDING_STEPS, SACCO_FAQ } from '@/lib/constants'
+import { IconDesktop, IconPaperStack, IconSplit } from '@/components/icons'
+import { ONBOARDING_STEPS, SACCO_FAQ } from '@/lib/constants'
 
 export const metadata: Metadata = {
   title: 'For SACCOs',
@@ -11,12 +13,25 @@ export const metadata: Metadata = {
 }
 
 const OUTCOMES = [
-  { icon: IconDesktop, title: 'Close the books same-day', body: 'Numbers the board can see the morning after month-end, not two weeks later.' },
-  { icon: IconPaperStack, title: 'Cut loan-committee time', body: 'CRB score, guarantor status and cross-SACCO exposure, on the screen before the meeting starts.' },
-  { icon: IconSplit, title: 'Stop losing to hidden debt', body: 'See a member’s exposure at every other SACCO on the network before you approve, not after.' },
+  {
+    icon: IconDesktop,
+    title: 'Close the books same-day',
+    body: 'Numbers the board can see the morning after month-end, not two weeks later.',
+  },
+  {
+    icon: IconPaperStack,
+    title: 'Cut loan-committee time',
+    body: 'CRB score, guarantor status and cross-SACCO exposure, on the screen before the meeting starts.',
+  },
+  {
+    icon: IconSplit,
+    title: 'Stop losing to hidden debt',
+    body: 'See a member’s exposure at every other SACCO on the network before you approve, not after.',
+  },
 ]
 
-export default function ForSaccosPage() {
+export default async function ForSaccosPage() {
+  const catalog = await getPricingCatalog()
   return (
     <main>
       <PageHero
@@ -68,58 +83,13 @@ export default function ForSaccosPage() {
         <div className="mx-auto max-w-page px-6 sm:px-10">
           <SectionLabel>Pricing</SectionLabel>
           <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.4rem]">
-            Priced by member count, not by negotiation
+            Subscription plans by member count
           </h2>
-          <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-ink-soft">
-            One monthly subscription, set by how many members your SACCO has. We don&rsquo;t charge
-            a fee on member M-Pesa payments at launch — Safaricom&rsquo;s own charges still apply,
-            paid directly to Safaricom. Pilot SACCOs pay no subscription for their first 90 days.
+          <p className="mt-4 max-w-2xl text-sm text-ink-soft">
+            Compare monthly fees and one-time onboarding costs. Connect services and transaction fees may also
+            apply.
           </p>
-
-          <div className="mt-10 grid gap-5 sm:grid-cols-3">
-            {PRICING_TIERS.map((tier) => (
-              <div
-                key={tier.name}
-                className={`rounded-card border p-7 ${
-                  tier.featured ? 'border-violet bg-violet/[0.04] shadow-sm' : 'border-rule bg-white'
-                }`}
-              >
-                {tier.featured && (
-                  <div className="mb-3 inline-block rounded-full bg-violet px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                    Most common
-                  </div>
-                )}
-                <div className="text-[15px] font-semibold text-ink">{tier.name}</div>
-                <div className="text-[12px] text-ink-soft">{tier.range}</div>
-                <div className="mt-4 flex items-baseline gap-1">
-                  <span className="font-serif text-[1.8rem] text-ink">{tier.price}</span>
-                  <span className="text-[12.5px] text-ink-soft">{tier.period}</span>
-                </div>
-                <p className="mt-3 text-[12.5px] leading-relaxed text-ink-soft">{tier.description}</p>
-                <ul className="mt-5 space-y-2.5 border-t border-rule pt-5">
-                  {tier.features.map((f) => (
-                    <li key={f} className="flex gap-2 text-[12.5px] text-ink-soft">
-                      <IconCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-mint" />
-                      <span>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 rounded-card border border-rule bg-surface p-6">
-            <div className="mb-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-soft/70">
-              Planned modules, not available yet
-            </div>
-            <div className="flex flex-wrap gap-4">
-              {PRICING_ADDONS.map((a) => (
-                <div key={a.name} className="text-[12.5px] text-ink-soft">
-                  <span className="font-medium text-ink">{a.name}</span> — {a.price}
-                </div>
-              ))}
-            </div>
-          </div>
+          <Plans catalog={catalog} />
 
           <a
             href="/pricing"
@@ -135,8 +105,8 @@ export default function ForSaccosPage() {
         <div className="mx-auto max-w-page px-6 sm:px-10">
           <div className="rounded-card border border-dashed border-rule bg-white px-6 py-10 text-center">
             <p className="text-[13px] text-ink-soft">
-              The first SACCO case study — member count, time-to-close, loan-book growth — goes
-              here once we have one to tell properly.
+              The first SACCO case study — member count, time-to-close, loan-book growth — goes here once we
+              have one to tell properly.
             </p>
           </div>
         </div>
@@ -159,7 +129,11 @@ export default function ForSaccosPage() {
 
       <CTABand
         id="demo"
-        title={<>Talk to us about <em className="italic text-violet-light">your SACCO</em></>}
+        title={
+          <>
+            Talk to us about <em className="italic text-violet-light">your SACCO</em>
+          </>
+        }
         body="Bring your member count and current pain points — we'll tell you honestly whether you're a fit before we show you anything."
         buttons={[{ label: 'Request a demo', href: 'mailto:anthony@saccosphere.co.ke' }]}
       />

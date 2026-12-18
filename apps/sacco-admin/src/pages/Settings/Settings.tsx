@@ -639,7 +639,7 @@ function PaymentSetupCard() {
       <p className="text-xs text-ink-muted mb-4">
         Where member contributions and loan repayments are paid. Members' money goes straight into
         your own paybill or till number — SaccoSphere never holds it. Submitted details are checked by
-        the SaccoSphere team before payments go live.
+        the SaccoSphere team before payments go live. First approval starts billing and triggers a separate onboarding invoice or custom quote review. The monthly subscription is waived for that calendar month.
       </p>
 
       {isLoading ? (

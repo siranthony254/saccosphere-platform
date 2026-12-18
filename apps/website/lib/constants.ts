@@ -22,64 +22,6 @@ export const SECTORS = [
   { value: 'OTHER', label: 'Other' },
 ] as const
 
-// Pricing tiers — the agreed money-model figures (see /pricing for the
-// full breakdown: setup fees, usage costs, and what's confirmed vs still
-// open). Keep this in sync with that page if these numbers ever change.
-export const PRICING_TIERS = [
-  {
-    name: 'Micro',
-    range: 'Up to 500 members',
-    price: 'KES 18,000',
-    period: '/month',
-    description: 'For small and community SACCOs getting off legacy desktop software.',
-    featured: false,
-    features: [
-      'Member app, admin portal, both included',
-      'M-Pesa deposits & disbursements',
-      'Loan underwriting & guarantor management',
-      'SASRA return drafts',
-      'Standard support',
-    ],
-  },
-  {
-    name: 'Growth',
-    range: '501–5,000 members',
-    price: 'KES 55,000',
-    period: '/month',
-    description: 'For an established SACCO growing its loan book.',
-    featured: true,
-    features: [
-      'Everything in Micro',
-      'Dividends workflow with approval steps',
-      'Bulk SMS tools',
-      'Audit trail, roles & permissions',
-      'Standard support',
-    ],
-  },
-  {
-    name: 'Enterprise',
-    range: '5,001+ members',
-    price: 'KES 145,000',
-    period: '/month',
-    description: 'For large SACCOs and multi-branch operations.',
-    featured: false,
-    features: [
-      'Everything in Growth',
-      'Multi-branch reporting',
-      'Deeper integration with your current systems',
-      'Priority support',
-    ],
-  },
-] as const
-
-// Planned, not yet available — see /pricing's "Optional modules" section.
-// Never present these as live features anywhere else on the site.
-export const PRICING_ADDONS = [
-  { name: 'Sector modules (transport, agricultural, welfare)', price: 'KES 5,000/mo per module · planned' },
-  { name: 'Governance module (remote AGM voting)', price: 'KES 5,000/mo · planned' },
-  { name: 'AI risk bundle (early warning & fraud signals)', price: 'KES 10,000/mo · planned' },
-] as const
-
 export const ONBOARDING_STEPS = [
   {
     step: '01',

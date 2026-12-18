@@ -1,3 +1,5 @@
+import { BillingQuote, InvoiceCharges } from '@saccosphere/ui'
+import { MissingGroupCounts } from './MissingGroupCounts'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'react-hot-toast'
@@ -17,18 +19,26 @@ export function Billing() {
   const [paymentMethod, setPaymentMethod] = useState<'mpesa' | 'bank' | 'internal'>('mpesa')
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
 
-  const { data: invoices, isLoading } = useInvoices({
+  const {
+    data: invoices,
+    isLoading,
+    isError: listError,
+  } = useInvoices({
     sacco_id: saccoFilter || undefined,
     status: statusFilter || undefined,
   })
-  const { data: selectedInvoice } = useInvoice(selectedInvoiceId || '')
+  const {
+    data: selectedInvoice,
+    isError: detailError,
+    isFetching: checkingInvoice,
+  } = useInvoice(selectedInvoiceId || '')
   const { data: saccos } = useAllSaccos()
   const downloadInvoice = useDownloadInvoice()
   const markPaid = useMarkInvoicePaid()
 
   const resendMutation = useMutation({
     mutationFn: (id: string) => api.superAdmin.resendInvoice(id),
-    onSuccess: () => setNotice({ ok: true, text: 'Invoice notification resent.' }),
+    onSuccess: () => setNotice({ ok: true, text: 'Invoice email queued.' }),
     onError: (err: any) => setNotice({ ok: false, text: err?.message || 'Failed to resend invoice.' }),
   })
 
@@ -42,7 +52,8 @@ export function Billing() {
       setNotice({ ok: true, text: 'SACCO billing exemption status updated successfully.' })
       setExemptionReason('')
     },
-    onError: (err: any) => setNotice({ ok: false, text: err?.message || 'Failed to update billing exemption.' }),
+    onError: (err: any) =>
+      setNotice({ ok: false, text: err?.message || 'Failed to update billing exemption.' }),
   })
 
   const handleMarkPaid = async () => {
@@ -50,10 +61,24 @@ export function Billing() {
       setNotice({ ok: false, text: 'A payment reference is required.' })
       return
     }
+    if (
+      !window.confirm(
+        'Confirm receipt of KES ' +
+          selectedInvoice.amount.toLocaleString('en-KE') +
+          ' for ' +
+          selectedInvoice.invoice_number +
+          ' via ' +
+          paymentMethod +
+          ' (' +
+          paymentRef.trim() +
+          ')?'
+      )
+    )
+      return
     try {
       const res = await markPaid.mutateAsync({
         id: selectedInvoice.id,
-        amount: Number(selectedInvoice.amount) || 0,
+        amount: selectedInvoice.amount,
         payment_ref: paymentRef.trim(),
         payment_method: paymentMethod,
       })
@@ -64,7 +89,7 @@ export function Billing() {
     }
   }
 
-  const handleDownload = async (id: string, format: 'csv' | 'pdf' = 'pdf') => {
+  const handleDownload = async (id: string, format: 'pdf' = 'pdf') => {
     try {
       const result = await downloadInvoice.mutateAsync({ id, format })
       const url = URL.createObjectURL(result.blob)
@@ -84,89 +109,151 @@ export function Billing() {
     <div className="p-5">
       <PageHeader
         title="Billing & Invoices"
-        subtitle="Monthly platform invoices across all SACCOs"
-        info="Each SACCO's own subscription invoice for using this platform — see what's owed, mark one paid, or give a SACCO a billing exemption."
+        subtitle="One-time onboarding and monthly invoices across all SACCOs"
+        info="Review subscriptions, Connect usage and transaction charges, record payments or manage exemptions."
       />
 
+      {notice && (
+        <p role="status" className={notice.ok ? 'mb-3 text-sm text-mint-700' : 'mb-3 text-sm text-red-700'}>
+          {notice.text}
+        </p>
+      )}
+      <MissingGroupCounts />
       <div className="flex gap-2.5 mb-4">
         <select
           className="py-2 px-3 border border-mid rounded-lg text-[13px] outline-none bg-surface"
-          disabled={exemptionMutation.isPending} value={saccoFilter}
-          onChange={(e) => { setSaccoFilter(e.target.value); setSelectedInvoiceId(null); setExemptionReason(''); setNotice(null) }}
+          disabled={exemptionMutation.isPending || markPaid.isPending}
+          value={saccoFilter}
+          onChange={(e) => {
+            setSaccoFilter(e.target.value)
+            setSelectedInvoiceId(null)
+            setPaymentRef('')
+            setIsExempt(true)
+            setExemptionReason('')
+            setNotice(null)
+          }}
         >
           <option value="">All SACCOs</option>
           {(saccos?.results ?? []).map((s: any) => (
-            <option key={s.id} value={s.id}>{s.name}</option>
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
           ))}
         </select>
         <select
           className="py-2 px-3 border border-mid rounded-lg text-[13px] outline-none bg-surface"
+          disabled={markPaid.isPending}
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value)
+            setSelectedInvoiceId(null)
+            setPaymentRef('')
+            setNotice(null)
+          }}
         >
           {STATUS_OPTIONS.map((s) => (
-            <option key={s || 'all'} value={s}>{s ? s[0].toUpperCase() + s.slice(1) : 'All statuses'}</option>
+            <option key={s || 'all'} value={s}>
+              {s ? s[0].toUpperCase() + s.slice(1) : 'All statuses'}
+            </option>
           ))}
         </select>
       </div>
 
+      {saccoFilter && <BillingQuote saccoId={saccoFilter} pricing={api.pricing} />}
+      {!saccoFilter && <p className="mb-2 text-sm">Select a SACCO to generate or check a pricing quote.</p>}
       <p className="text-[11px] text-ink-faint mb-3">
         Invoice records don't carry a SACCO name — filter by SACCO above to see a single SACCO's invoices.
       </p>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {/* Invoices list */}
-        <div className="bg-surface border border-mid rounded-[10px] overflow-hidden">
+        <div className="bg-surface border border-mid rounded-[10px] overflow-x-auto">
           <div className="p-3 border-b border-surface-2 font-semibold text-sm text-ink">
             Invoices{invoices ? ` (${invoices.length})` : ''}
           </div>
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr className="bg-surface-2">
-                {['Invoice', 'Period', 'Amount', 'Status', 'Actions'].map(h => (
-                  <th key={h} className="text-left py-2 px-3 text-[11px] text-ink-muted font-medium border-b border-mid">{h}</th>
+                {['Invoice', 'Period', 'Amount', 'Status', 'Actions'].map((h) => (
+                  <th
+                    key={h}
+                    className="text-left py-2 px-3 text-[11px] text-ink-muted font-medium border-b border-mid"
+                  >
+                    {h}
+                  </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
+              {listError ? (
                 <tr>
-                  <td colSpan={5} className="p-6 text-center text-ink-muted">Loading invoices...</td>
+                  <td colSpan={5} className="p-6" role="alert">
+                    Unable to load invoices.
+                  </td>
+                </tr>
+              ) : isLoading ? (
+                <tr>
+                  <td colSpan={5} className="p-6 text-center text-ink-muted">
+                    Loading invoices...
+                  </td>
                 </tr>
               ) : !invoices || invoices.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-6 text-center text-ink-muted">No invoices found.</td>
+                  <td colSpan={5} className="p-6 text-center text-ink-muted">
+                    No invoices found.
+                  </td>
                 </tr>
               ) : (
                 invoices.map((invoice: any) => (
                   <tr
                     key={invoice.id}
                     className={`border-b border-surface-2 cursor-pointer hover:bg-violet-50/50 ${selectedInvoiceId === invoice.id ? 'bg-violet-50' : ''}`}
-                    onClick={() => setSelectedInvoiceId(invoice.id)}
+                    onClick={() => {
+                      if (!markPaid.isPending && selectedInvoiceId !== invoice.id) {
+                        setSelectedInvoiceId(invoice.id)
+                        setPaymentRef('')
+                        setNotice(null)
+                      }
+                    }}
                   >
-                    <td className="py-2.5 px-3 font-medium text-xs">{invoice.invoice_number || invoice.id}</td>
+                    <td className="py-2.5 px-3 font-medium text-xs">
+                      <button className="underline">{invoice.invoice_number}</button>
+                      <div className="mt-1 text-ink-muted">
+                        {invoice.invoice_type === 'ONBOARDING' ? 'One-time onboarding' : 'Monthly'}
+                      </div>
+                    </td>
                     <td className="py-2.5 px-3 text-ink-muted text-xs">{invoice.period || '—'}</td>
                     <td className="py-2.5 px-3 font-medium">KES {invoice.amount?.toLocaleString() || '0'}</td>
                     <td className="py-2.5 px-3">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                        invoice.status === 'paid' ? 'bg-mint-50 text-mint-700' :
-                        invoice.status === 'sent' || invoice.status === 'draft' ? 'bg-amber-50 text-amber-700' :
-                        'bg-red-50 text-red-800'
-                      }`}>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                          invoice.status === 'paid'
+                            ? 'bg-mint-50 text-mint-700'
+                            : invoice.status === 'sent' || invoice.status === 'draft'
+                              ? 'bg-amber-50 text-amber-700'
+                              : 'bg-red-50 text-red-800'
+                        }`}
+                      >
                         {invoice.status}
                       </span>
                     </td>
                     <td className="py-2.5 px-3">
                       <div className="flex gap-1">
                         <button
-                          onClick={(e) => { e.stopPropagation(); handleDownload(invoice.id, 'pdf') }}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleDownload(invoice.id, 'pdf')
+                          }}
                           className="px-2 py-1 rounded text-xs bg-violet-50 text-violet-700 hover:bg-violet-100 cursor-pointer"
                         >
                           PDF
                         </button>
                         <button
-                          onClick={(e) => { e.stopPropagation(); resendMutation.mutate(invoice.id) }}
-                          disabled={resendMutation.isPending}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            resendMutation.mutate(invoice.id)
+                          }}
+                          disabled={resendMutation.isPending || invoice.status === 'paid'}
                           className="px-2 py-1 rounded text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold cursor-pointer disabled:opacity-50"
                         >
                           Resend
@@ -183,15 +270,22 @@ export function Billing() {
         {/* Invoice detail */}
         <div className="bg-surface border border-mid rounded-[10px] p-4">
           <div className="font-semibold text-sm text-ink mb-4">Invoice Details</div>
-          {selectedInvoice ? (
+          {detailError ? (
+            <p role="alert">Unable to verify invoice details.</p>
+          ) : selectedInvoice ? (
             <div className="space-y-3">
               <div>
                 <div className="text-xs text-ink-muted mb-1">Invoice Number</div>
-                <div className="text-sm font-medium">{selectedInvoice.invoice_number || selectedInvoice.id}</div>
+                <div className="text-sm font-medium">
+                  {selectedInvoice.invoice_number} ·{' '}
+                  {selectedInvoice.invoice_type === 'ONBOARDING' ? 'One-time onboarding' : 'Monthly'}
+                </div>
               </div>
               <div>
                 <div className="text-xs text-ink-muted mb-1">Amount</div>
-                <div className="text-sm font-medium">KES {selectedInvoice.amount?.toLocaleString() || '0'}</div>
+                <div className="text-sm font-medium">
+                  KES {selectedInvoice.amount?.toLocaleString() || '0'}
+                </div>
               </div>
               <div>
                 <div className="text-xs text-ink-muted mb-1">Status</div>
@@ -203,27 +297,35 @@ export function Billing() {
               </div>
               <div>
                 <div className="text-xs text-ink-muted mb-1">Due Date</div>
-                <div className="text-sm">{selectedInvoice.due_date ? new Date(selectedInvoice.due_date).toLocaleDateString() : '—'}</div>
+                <div className="text-sm">
+                  {selectedInvoice.due_date ? new Date(selectedInvoice.due_date).toLocaleDateString() : '—'}
+                </div>
               </div>
               <div>
                 <div className="text-xs text-ink-muted mb-1">Sent</div>
-                <div className="text-sm">{selectedInvoice.sent_at ? new Date(selectedInvoice.sent_at).toLocaleDateString() : '—'}</div>
+                <div className="text-sm">
+                  {selectedInvoice.sent_at ? new Date(selectedInvoice.sent_at).toLocaleDateString() : '—'}
+                </div>
               </div>
               <div>
                 <div className="text-xs text-ink-muted mb-1">Line items</div>
-                <div className="text-sm">{selectedInvoice.line_items_count ?? (selectedInvoice.line_items?.length ?? 0)}</div>
+                <div className="text-sm">
+                  {selectedInvoice.line_items_count ?? selectedInvoice.line_items?.length ?? 0}
+                </div>
               </div>
 
+              <InvoiceCharges totals={selectedInvoice.by_type} lines={selectedInvoice.line_items} />
               {selectedInvoice.status !== 'paid' && (
                 <div className="mt-4 pt-4 border-t border-surface-2 space-y-2">
                   <div className="text-xs font-semibold text-ink">Record payment</div>
                   <p className="text-[11px] text-ink-faint">
-                    Marks the invoice paid and immediately clears the SACCO's billing suspension.
-                    Amount is taken from the invoice total ({`KES ${selectedInvoice.amount?.toLocaleString() || '0'}`}).
+                    Marks the invoice paid and immediately clears the SACCO's billing suspension. Amount is
+                    taken from the invoice total ({`KES ${selectedInvoice.amount?.toLocaleString() || '0'}`}).
                   </p>
                   <input
                     className="w-full py-1.5 px-2 border border-mid rounded-lg text-[13px] outline-none"
                     placeholder="Payment reference (M-Pesa code, bank ref…)"
+                    maxLength={100}
                     value={paymentRef}
                     onChange={(e) => setPaymentRef(e.target.value)}
                   />
@@ -233,40 +335,37 @@ export function Billing() {
                     onChange={(e) => setPaymentMethod(e.target.value as 'mpesa' | 'bank' | 'internal')}
                   >
                     {PAYMENT_METHODS.map((m) => (
-                      <option key={m} value={m}>{m[0].toUpperCase() + m.slice(1)}</option>
+                      <option key={m} value={m}>
+                        {m[0].toUpperCase() + m.slice(1)}
+                      </option>
                     ))}
                   </select>
                   <button
                     onClick={handleMarkPaid}
-                    disabled={markPaid.isPending || !paymentRef.trim()}
+                    disabled={markPaid.isPending || checkingInvoice || listError || !paymentRef.trim()}
                     className="w-full py-2 rounded-lg bg-mint-600 hover:bg-mint-700 text-white text-[13px] font-semibold disabled:opacity-50"
                   >
                     {markPaid.isPending ? 'Recording…' : 'Mark as paid'}
                   </button>
                 </div>
               )}
-
-              {notice && (
-                <div
-                  className={`text-[12px] rounded-lg px-3 py-2 ${
-                    notice.ok ? 'bg-mint-50 text-mint-700' : 'bg-red-50 text-red-700'
-                  }`}
-                >
-                  {notice.text}
-                </div>
-              )}
             </div>
           ) : (
-            <div className="text-sm text-ink-muted">Select an invoice to view details.</div>
+            <div className="text-sm text-ink-muted">
+              {selectedInvoiceId ? 'Loading invoice…' : 'Select an invoice to view details.'}
+            </div>
           )}
         </div>
       </div>
 
       {/* SACCO Billing Exemption Controls */}
       <div className="mt-5 bg-surface border border-mid rounded-[10px] p-4">
-        <div className="font-semibold text-sm text-ink mb-1">SACCO Billing Exemption &amp; Overdue Suspension Bypass</div>
+        <div className="font-semibold text-sm text-ink mb-1">
+          SACCO Billing Exemption &amp; Overdue Suspension Bypass
+        </div>
         <p className="text-xs text-ink-muted mb-3">
-          Choose whether to grant or lift the selected SACCO’s billing exemption. A grant stays in effect until lifted.
+          This exemption prevents automatic suspension for overdue invoices. Fees still accrue and existing
+          invoices remain payable.
         </p>
 
         {saccoFilter ? (
@@ -275,9 +374,15 @@ export function Billing() {
               <label className="text-xs text-ink-muted font-medium">Action</label>
               <button
                 type="button"
-                disabled={exemptionMutation.isPending} onClick={() => { setIsExempt(!isExempt); setExemptionReason('') }}
+                disabled={exemptionMutation.isPending}
+                onClick={() => {
+                  setIsExempt(!isExempt)
+                  setExemptionReason('')
+                }}
                 className={`px-3 py-1 text-xs font-bold rounded-full border cursor-pointer ${
-                  isExempt ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-surface-2 text-ink-muted border-mid'
+                  isExempt
+                    ? 'bg-amber-50 text-amber-800 border-amber-300'
+                    : 'bg-surface-2 text-ink-muted border-mid'
                 }`}
               >
                 {isExempt ? 'Grant exemption' : 'Lift exemption'}
@@ -285,11 +390,14 @@ export function Billing() {
             </div>
 
             <div>
-              <label className="text-xs text-ink-muted mb-1 block">Audit Justification / Exemption Reason</label>
+              <label className="text-xs text-ink-muted mb-1 block">
+                Audit Justification / Exemption Reason
+              </label>
               <textarea
                 rows={2}
                 placeholder="Reason for granting billing exemption..."
-                disabled={!isExempt || exemptionMutation.isPending} value={exemptionReason}
+                disabled={!isExempt || exemptionMutation.isPending}
+                value={exemptionReason}
                 onChange={(e) => setExemptionReason(e.target.value)}
                 className="w-full py-1.5 px-2 border border-mid rounded-lg text-xs outline-none bg-surface"
                 required={isExempt}

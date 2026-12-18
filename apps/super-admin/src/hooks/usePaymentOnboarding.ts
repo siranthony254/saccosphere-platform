@@ -22,8 +22,16 @@ export function useVerifyPaymentConfig() {
 export function useApprovePaymentConfig() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => api.superAdmin.approvePaymentConfigSubmission(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+    mutationFn: ({ id, saccoId }: { id: string; saccoId: string }) =>
+      api.superAdmin.approvePaymentConfigSubmission(id, saccoId),
+    // The approval can commit before invoice/PDF dispatch finishes.
+    onSettled: async (_result, _error, { saccoId }) => {
+      await Promise.all(
+        [KEY, ['go-live-checklist', saccoId], ['invoices'], ['all-saccos'], ['revenue-summary']].map(
+          (queryKey) => qc.invalidateQueries({ queryKey })
+        )
+      )
+    },
   })
 }
 

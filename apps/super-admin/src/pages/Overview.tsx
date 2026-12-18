@@ -4,7 +4,7 @@ import {
   usePlatformLiveFeed,
   useTopSaccos,
   usePlatformAlerts,
-  useRevenueChart,
+  useRevenueSummary,
 } from '../hooks/usePlatformData'
 
 import { Icon } from '@saccosphere/ui'
@@ -38,7 +38,8 @@ export function Overview() {
   const { feed, connected } = usePlatformLiveFeed()
   const { data: topSaccos, isLoading: topLoading } = useTopSaccos()
   const { data: alerts, isLoading: alertsLoading } = usePlatformAlerts()
-  const { data: revenue, isLoading: revenueLoading } = useRevenueChart()
+  const { data: summary, isLoading: revenueLoading, isError: revenueError } = useRevenueSummary()
+  const revenue = summary?.by_month
 
   return (
     <div className="p-5">
@@ -93,18 +94,18 @@ export function Overview() {
               delta="Approved memberships"
             />
             <MetricCard
-              label="Platform revenue (MTD)"
+              label="Charges recorded (MTD)"
               value={formatKes(overview.platform_revenue_mtd_kes)}
-              delta="SaaS + transaction fees"
+              delta="By line creation date"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-4">
               <Card
-                title="Platform revenue — monthly"
+                title="Paid invoices by billing month"
               >
-                {revenueLoading ? (
+                {revenueError ? <p role="alert">Invoice totals unavailable.</p> : revenueLoading ? (
                   <div className="text-xs text-ink-muted">Loading revenue chart...</div>
                 ) : (revenue ?? []).length === 0 ? (
                   <div className="text-xs text-ink-muted">No revenue data returned from the backend.</div>
@@ -112,20 +113,20 @@ export function Overview() {
                   <>
                     <div className="h-24 flex items-end gap-1">
                       {(() => {
-                        const max = Math.max(...(revenue ?? []).map((r: any) => r.total_mrr), 1)
+                        const max = Math.max(...(revenue ?? []).map((r: any) => r.total_paid), 1)
                         return (revenue ?? []).map((row: any, i: number) => (
                           <div
                             key={row.month}
                             className="flex-1 bg-indigo-400 rounded-t min-w-[8px]"
-                            style={{ height: `${(row.total_mrr / max) * 100}%`, opacity: 0.4 + (i % 3) * 0.2 }}
-                            title={`${row.month}: ${formatKes(row.total_mrr)}`}
+                            style={{ height: `${(row.total_paid / max) * 100}%`, opacity: 0.4 + (i % 3) * 0.2 }}
+                            title={`${row.month}: ${formatKes(row.total_paid)}`}
                           />
                         ))
                       })()}
                     </div>
                     <div className="flex justify-between text-[9px] text-ink-faint mt-2">
                       {(revenue ?? []).slice(-12).map((row: any) => (
-                        <span key={row.month}>{String(row.month).slice(-2)}</span>
+                        <span key={row.month}>{String(row.month).slice(5,7)}</span>
                       ))}
                     </div>
                   </>

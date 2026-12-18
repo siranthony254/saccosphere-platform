@@ -756,3 +756,111 @@ test('voting cannot be opened outside its scheduled window',async()=>{
   await assert.rejects(api.governance.openVoting(id,{voting_closes_at:new Date(Date.now()-60000).toISOString()}),/expired/)
   assert.equal(calls,0)
 })
+
+test('public catalogue fetches effective tiers anonymously and preserves null, zero and estimates',async t=>{
+  const {getPricingCatalog}=require('../../apps/website/lib/api.ts')
+  const tier={code:'NATIONAL',name:'National',min_members:10000,max_members:null,onboarding_fee:'0.00',monthly_fee:null}
+  const service={code:'AI',name:'AI',activation_fee:null,monthly_base_fee:0,per_use_rate:'0.50',unit_label:'per prompt',rate_is_planning_estimate:true}
+  let response={subscription_tiers:[tier],connect_services:[service]}
+  const fetch=t.mock.method(global,'fetch',async()=>({ok:true,json:async()=>response}))
+  assert.deepEqual(await getPricingCatalog(),response)
+  const [url,options]=fetch.mock.calls[0].arguments
+  assert.ok(url.endsWith('/api/v1/billing/pricing/public/'))
+  assert.equal(options.cache,'no-store')
+  assert.equal(options.headers,undefined)
+  response={...response,subscription_tiers:[{...tier,monthly_fee:''}]}
+  assert.equal(await getPricingCatalog(),null)
+  fetch.mock.mockImplementation(async()=>{throw Error('offline')})
+  assert.equal(await getPricingCatalog(),null)
+})
+
+test('quotes keep private versions, unknown rates and tenant identity across stale checks',async()=>{
+ const other='00000000-0000-4000-8000-000000000002'
+ const quote={id,sacco_id:other,tier_code:'ENTERPRISE',member_count_used:3200,tier_version_id:id,subscription_override_version_id:null,quoted_at:'2026-12-15T08:00:00+03:00',expires_at:null,subscription_fee:null,onboarding_fee:'0.00',connect_rate_quotes:{AI:{rate:null,service_version_id:null,activation_version_id:id},IDENTITY:{rate:'2.55',service_version_id:id,activation_version_id:id}}}
+ handle=c=>{assert.equal(c.url,'/billing/pricing/fee-preview/'+other+'/');assert.equal(c.headers.get('X-Sacco-ID'),other);return [200,quote]}
+ const preview=await api.pricing.createQuote(other)
+ assert.equal(preview.subscription_fee,null)
+ assert.equal(preview.onboarding_fee,0)
+ assert.equal(preview.connect_rate_quotes.IDENTITY.rate,2.55)
+ const result={quote,stale:true,reasons:['EXPIRED','CONNECT_RATE_CHANGED:IDENTITY']}
+ handle=c=>{assert.equal(c.url,'/billing/pricing/quotes/'+id+'/');return [200,result]}
+ assert.deepEqual((await api.pricing.checkQuote(other,id)).reasons,result.reasons)
+ await assert.rejects(api.pricing.checkQuote(id,id),/invalid data/)
+ handle=()=>[200,result]
+ await assert.rejects(api.pricing.checkQuote(other,other),/invalid data/)
+ handle=()=>[200,quote]
+ await assert.rejects(api.pricing.createQuote(id),/invalid data/)
+})
+test('missing group headcounts use every financial page and allow unassigned numbers',async()=>{
+ handle=c=>{
+  assert.equal(c.url,'/billing/group-entities/missing-member-count/')
+  const page=c.params.page
+  return [200,{success:true,data:{count:2,current_page:page,total_pages:2,next:page===1?'?page=2':null,results:[{id:id.slice(0,-1)+page,sacco_name:'Central',user_email:'group@example.com',member_number:null,status:'APPROVED',application_date:'2026-12-01T00:00:00Z'}]}}]
+ }
+ assert.equal((await api.superAdmin.missingMemberCounts()).length,2)
+})
+
+const billingInvoice = {id,invoice_number:'SS-2026-12-001',invoice_type:'RECURRING',billing_month:'2026-12-01',
+  total_amount:'0.30',line_items_count:2,status:'draft',sent_at:null,paid_at:null,due_date:'2027-01-08',days_overdue:0,pdf_url:''}
+const feeRow = (transaction_type,fee)=>({transaction_type,gross_amount:fee,net_amount:fee,platform_fee:fee,fee_model:'usage',rate_applied:'2 SMS @ KES 0.10',created_at:'2026-12-01T00:00:00Z',transaction_ref:null})
+const feeSummary=fee=>({count:1,total_fee:fee,total_gross_amount:fee})
+test('onboarding invoices stay separate from monthly subscriptions and Connect charges',async()=>{
+ const monthly={...billingInvoice,line_items:[feeRow('subscription_fee','0.10'),feeRow('connect_sms_usage','0.20')],
+ by_type:{subscription_fee:feeSummary(0.1),connect_sms_usage:feeSummary('0.20')}}
+ const one={...billingInvoice,invoice_number:'SS-ONB-2026-12-001',invoice_type:'ONBOARDING',line_items_count:1,line_items:[feeRow('onboarding_fee','0.30')],by_type:{onboarding_fee:feeSummary('0.30')}}
+ handle=()=>[200,monthly]
+ const detail=await api.saccoAdmin.getInvoice(id)
+ assert.equal(detail.line_items[1].transaction_ref,null)
+ assert.equal(detail.line_items[1].rate_applied,'2 SMS @ KES 0.10')
+ handle=()=>[200,one]
+ assert.equal((await api.saccoAdmin.getInvoice(id)).invoice_type,'ONBOARDING')
+ handle=()=>[200,{...monthly,total_amount:'1.00'}]
+ await assert.rejects(api.saccoAdmin.getInvoice(id),/totals/)
+ handle=()=>[200,{...monthly,line_items:monthly.line_items.slice(1)}]
+ await assert.rejects(api.saccoAdmin.getInvoice(id),/lines/)
+ handle=()=>[200,{...one,invoice_type:'RECURRING'}]
+ await assert.rejects(api.saccoAdmin.getInvoice(id),/line type/)
+ handle=()=>[200,{...one,id:id.slice(0,-1)+'2'}]
+ await assert.rejects(api.saccoAdmin.getInvoice(id),/invalid data/)
+ handle=()=>[200,[one]]
+ assert.equal((await api.saccoAdmin.getInvoices()).results[0].invoice_type,'ONBOARDING')
+ handle=()=>[200,{billing_month:'2026-12-01',transactions_count:2,projected_invoice_total:'0.30',by_type:monthly.by_type,note:'Preview'}]
+ assert.equal((await api.saccoAdmin.getCurrentMonthBilling()).projected_invoice_total,0.3)
+})
+test('payment confirmation checks the invoice and PDF downloads use the binary route',async()=>{
+ const payment={amount:0.3,payment_ref:'bank-1',payment_method:'bank'}
+ handle=c=>{assert.equal(c.url,'/billing/invoices/'+id+'/mark-paid/');assert.deepEqual(JSON.parse(c.data),payment);return [200,{detail:'Paid',invoice_id:id,payment_id:id,status:'paid'}]}
+ await api.superAdmin.markInvoicePaid(id,payment)
+ handle=()=>[200,{detail:'Paid',invoice_id:id.slice(0,-1)+'2',payment_id:id,status:'paid'}]
+ await assert.rejects(api.superAdmin.markInvoicePaid(id,payment))
+ handle=c=>{assert.equal(c.params,undefined);return [200,new Blob(['%PDF-1.4'])]}
+ assert.equal((await api.saccoAdmin.downloadInvoice(id)).filename,'invoice_'+id+'.pdf')
+ handle=()=>[200,new Blob(['error'])]
+ await assert.rejects(api.saccoAdmin.downloadInvoice(id),/PDF unavailable/)
+})
+
+test('payment setup approval must confirm the selected submission and SACCO before reporting success',async()=>{
+ const sacco=id.slice(0,-1)+'2'
+ handle=c=>{
+  assert.equal(c.url,'/accounts/payment-config/submissions/'+id+'/approve/')
+  assert.equal(c.method,'post')
+  return [200,{id,sacco,status:'APPROVED'}]
+ }
+ assert.equal((await api.superAdmin.approvePaymentConfigSubmission(id,sacco)).status,'APPROVED')
+ await assert.rejects(api.superAdmin.approvePaymentConfigSubmission(id,id),/invalid data/)
+ handle=()=>[200,{id,sacco,status:'VERIFIED'}]
+ await assert.rejects(api.superAdmin.approvePaymentConfigSubmission(id,sacco),/invalid data/)
+})
+
+test('revenue uses posted invoices by billing month without inventing missing zeros',async()=>{
+ const summary={total_revenue_all_time:'2040.80',revenue_this_month:'40.80',revenue_last_month:'2000.00',
+  outstanding_invoices_count:0,outstanding_invoices_total:'0',overdue_invoices_count:0,suspended_saccos_count:0,
+  by_sacco:[{sacco_name:'Union',total_invoiced:'2040.80',total_paid:'2040.80',outstanding:'0'}],
+  by_month:[{month:'2026-12-01',total_invoiced:'40.80',total_paid:'40.80'}]}
+ handle=c=>{assert.equal(c.url,'/billing/revenue/summary/');return [200,summary]}
+ const revenue=await api.superAdmin.getRevenueSummary()
+ assert.equal(revenue.by_month[0].total_paid,40.8)
+ assert.equal(revenue.outstanding_invoices_total,0)
+ delete summary.revenue_this_month
+ await assert.rejects(api.superAdmin.getRevenueSummary(),/invalid data/)
+})

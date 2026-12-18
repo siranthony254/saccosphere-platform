@@ -181,21 +181,54 @@ const unwrapResults = <T = any>(value: any): T[] => {
   return []
 }
 
+const billingAmount = decimal.refine(n => n >= 0 && /^\d+(?:\.\d{1,2})?$/.test(String(n)))
+const quoteSchema = z.object({
+  id:z.string().uuid(), sacco_id:z.string().uuid(), quoted_at:z.string().datetime({offset:true}),
+  expires_at:z.string().datetime({offset:true}).nullable(),
+  member_count_used:z.number().int().nonnegative(), tier_version_id:z.string().uuid(),
+  tier_code:z.string().min(1), subscription_fee:billingAmount.nullable(), onboarding_fee:billingAmount.nullable(),
+  subscription_override_version_id:z.string().uuid().nullable(),
+  connect_rate_quotes:z.record(z.object({
+    rate:billingAmount.nullable(),service_version_id:z.string().uuid().nullable(),activation_version_id:z.string().uuid()
+  })),
+})
+const missingGroup = z.object({
+  id:z.string().uuid(),sacco_name:z.string(),user_email:z.string(),member_number:z.string().nullable(),
+  status:z.string().min(1),application_date:z.string().datetime({offset:true}),
+})
+
 // Shared invoice shape for both consoles. No invoice endpoint returns a SACCO
 // name, so callers can only attribute rows by filtering on ?sacco_id=.
-const normalizeInvoice = (item: any) => ({
-  id: String(item.id),
-  invoice_number: item.invoice_number ?? '',
-  period: item.billing_month ?? item.period ?? '',
-  amount: Number(item.total_amount ?? item.amount ?? 0),
-  status: String(item.status ?? 'pending').toLowerCase(),
-  due_date: item.due_date ?? '',
-  sent_at: item.sent_at ?? null,
-  paid_date: item.paid_at ?? item.paid_date ?? null,
-  line_items_count: Number(item.line_items_count ?? 0),
-  days_overdue: Number(item.days_overdue ?? 0),
-  pdf_url: item.pdf_url ?? '',
+const invoiceTotals = z.record(z.object({
+  count:z.number().int().nonnegative(), total_fee:billingAmount, total_gross_amount:billingAmount,
+}))
+const invoiceSchema = z.object({
+  id:z.string().uuid(), invoice_number:z.string().min(1),
+  invoice_type:z.enum(['ONBOARDING','RECURRING']),
+  billing_month:z.string().date(), total_amount:billingAmount,
+  status:z.enum(['draft','sent','paid','overdue','suspended']),
+  due_date:z.string().date(), sent_at:z.string().nullable(), paid_at:z.string().nullable(),
+  line_items_count:z.number().int().nonnegative(), days_overdue:z.number().int().nonnegative(), pdf_url:z.string(),
 })
+const invoiceLine = z.object({
+  transaction_type:z.string().min(1), gross_amount:billingAmount, net_amount:billingAmount,
+  platform_fee:billingAmount, fee_model:z.string(), rate_applied:z.string(),
+  created_at:z.string(), transaction_ref:z.string().nullable(),
+})
+const invoicePreview = z.object({
+  billing_month:z.string().date(),projected_invoice_total:billingAmount,
+  transactions_count:z.number().int().nonnegative(),by_type:invoiceTotals,note:z.string(),
+})
+function checkFeeTotals(totals:z.output<typeof invoiceTotals>,count:number,amount:number){
+  const rows=Object.values(totals)
+  if(rows.reduce((sum,r)=>sum+r.count,0)!==count||
+    rows.reduce((sum,r)=>sum+Math.round(r.total_fee*100),0)!==Math.round(amount*100))
+    throw new Error('Billing totals do not match the breakdown. Refresh before continuing.')
+}
+const normalizeInvoice = (data:unknown) => {
+  const {billing_month,total_amount,paid_at,...fields}=validated(invoiceSchema,data)
+  return {...fields,period:billing_month,amount:total_amount,paid_date:paid_at}
+}
 
 const normalizeStkPushResponse = (payload: any): STKPushResponse => ({
   checkout_request_id: String(payload.checkout_request_id ?? ''),
@@ -793,6 +826,20 @@ function updateBillingExemption(saccoId: string, data: { exempt: boolean; reason
 }
 
 export const api = {
+  pricing: {
+    // Each preview GET writes a new snapshot. Invoke only on an explicit user action.
+    createQuote: async (saccoId:string) => validated(
+      quoteSchema.extend({sacco_id:z.literal(uuid(saccoId))}),
+      await apiCall('GET',`/billing/pricing/fee-preview/${saccoId}/`,undefined,{saccoId}),
+    ),
+    checkQuote: async (saccoId:string, quoteId:string) => validated(
+      z.object({
+        quote:quoteSchema.extend({id:z.literal(uuid(quoteId)),sacco_id:z.literal(uuid(saccoId))}),
+        stale:z.boolean(), reasons:z.array(z.string()),
+      }),
+      await apiCall('GET',`/billing/pricing/quotes/${quoteId}/`,undefined,{saccoId}),
+    ),
+  },
   auth: {
     login: async (data: LoginInput) => {
       const payload = await apiCall<any>('POST', '/accounts/login/', {
@@ -3595,30 +3642,31 @@ export const api = {
     },
 
     getInvoice: async (id: string) => {
-      // InvoiceDetailSerializer extends the list serializer with line_items /
-      // by_type. Map it to the same shape as the list rows so the two agree.
-      const item = await apiCall<any>('GET', `/billing/invoices/${uuid(id)}/`)
-      return {
-        ...normalizeInvoice(item),
-        line_items: Array.isArray(item.line_items) ? item.line_items : [],
-        by_type: item.by_type ?? {},
+      const data = validated(invoiceSchema.extend({
+        id:z.literal(uuid(id)),line_items:z.array(invoiceLine),by_type:invoiceTotals,
+      }), await apiCall('GET', `/billing/invoices/${id}/`))
+      const {line_items,by_type}=data
+      checkFeeTotals(by_type,data.line_items_count,data.total_amount)
+      const remaining=new Map(Object.entries(by_type).map(([type,row])=>[type,{
+        count:row.count,fee:Math.round(row.total_fee*100),gross:Math.round(row.total_gross_amount*100),
+      }]))
+      for(const line of line_items){
+        const row=remaining.get(line.transaction_type)
+        if(!row || (line.transaction_type==='onboarding_fee')!==(data.invoice_type==='ONBOARDING'))
+          throw new Error('Unexpected invoice line type.')
+        row.count--
+        row.fee-=Math.round(line.platform_fee*100)
+        row.gross-=Math.round(line.gross_amount*100)
       }
+      if([...remaining.values()].some(row=>row.count||row.fee||row.gross))
+        throw new Error('Invoice lines do not match the breakdown.')
+      return {...normalizeInvoice(data),line_items,by_type}
     },
 
-    // CurrentMonthTransactionPreviewView (IsSaccoAdmin). Running total of this
-    // month's uninvoiced platform fees; the final invoice is cut on the 1st.
     getCurrentMonthBilling: async () => {
-      const response = await apiCall<any>('GET', '/billing/transactions/current-month/')
-      return {
-        billing_month: response.billing_month ?? '',
-        projected_invoice_total: Number(response.projected_invoice_total ?? 0),
-        transactions_count: Number(response.transactions_count ?? 0),
-        by_type: (response.by_type ?? {}) as Record<
-          string,
-          { count: number; total_fee: number | string; total_gross_amount: number | string }
-        >,
-        note: response.note ?? '',
-      }
+      const preview = validated(invoicePreview,await apiCall('GET','/billing/transactions/current-month/'))
+      checkFeeTotals(preview.by_type,preview.transactions_count,preview.projected_invoice_total)
+      return preview
     },
 
     resendInvoice: (id: string) =>
@@ -3626,11 +3674,12 @@ export const api = {
 
     updateBillingExemption,
 
-    downloadInvoice: async (id: string, format: 'csv' | 'pdf' = 'pdf') => {
+    downloadInvoice: async (id: string, format: 'pdf' = 'pdf') => {
       const response = await axiosInstance.get(`/billing/invoices/${uuid(id)}/download/`, {
-        params: { format },
         responseType: 'blob',
       })
+      if(!(response.data instanceof Blob)||await response.data.slice(0,5).text()!=='%PDF-')
+        throw new Error('Invoice PDF unavailable.')
       const disposition = String(response.headers?.['content-disposition'] ?? '')
       const filenameMatch = disposition.match(/filename="?([^";]+)"?/i)
       return {
@@ -4103,6 +4152,8 @@ export const api = {
   // ─── SUPER ADMIN ───────────────────────────────────────────────────────────
 
   superAdmin: {
+    missingMemberCounts: async () => validated(z.array(missingGroup),
+      await listRows('/billing/group-entities/missing-member-count/')),
     getDashboard: async () => {
       const overview = await apiCall<any>('GET', '/management/superadmin/overview/')
       return {
@@ -4263,27 +4314,14 @@ export const api = {
     // outstanding + overdue counts, suspended SACCOs, and per-SACCO / per-month
     // breakdowns. DecimalFields serialize as strings.
     getRevenueSummary: async () => {
-      const r = await apiCall<any>('GET', '/billing/revenue/summary/')
-      return {
-        total_revenue_all_time: Number(r.total_revenue_all_time ?? 0),
-        revenue_this_month: Number(r.revenue_this_month ?? 0),
-        revenue_last_month: Number(r.revenue_last_month ?? 0),
-        outstanding_invoices_count: Number(r.outstanding_invoices_count ?? 0),
-        outstanding_invoices_total: Number(r.outstanding_invoices_total ?? 0),
-        overdue_invoices_count: Number(r.overdue_invoices_count ?? 0),
-        suspended_saccos_count: Number(r.suspended_saccos_count ?? 0),
-        by_sacco: unwrapResults(r?.by_sacco).map((s: any) => ({
-          sacco_name: s.sacco_name ?? '—',
-          total_invoiced: Number(s.total_invoiced ?? 0),
-          total_paid: Number(s.total_paid ?? 0),
-          outstanding: Number(s.outstanding ?? 0),
-        })),
-        by_month: unwrapResults(r?.by_month).map((m: any) => ({
-          month: m.month ?? '',
-          total_invoiced: Number(m.total_invoiced ?? 0),
-          total_paid: Number(m.total_paid ?? 0),
-        })),
-      }
+      const totals = z.object({total_invoiced:billingAmount,total_paid:billingAmount})
+      return validated(z.object({
+        total_revenue_all_time:billingAmount, revenue_this_month:billingAmount, revenue_last_month:billingAmount,
+        outstanding_invoices_count:z.number().int().nonnegative(),outstanding_invoices_total:billingAmount,
+        overdue_invoices_count:z.number().int().nonnegative(), suspended_saccos_count:z.number().int().nonnegative(),
+        by_sacco:z.array(totals.extend({sacco_name:z.string(),outstanding:billingAmount})),
+        by_month:z.array(totals.extend({month:z.string().date()})),
+      }),await apiCall('GET','/billing/revenue/summary/'))
     },
 
     // InvoiceMarkPaidView (IsSuperAdmin). Resolves an Invoice (not
@@ -4294,7 +4332,8 @@ export const api = {
       apiCall<{ detail: string; invoice_id: string; payment_id: string; status: string }>(
         'POST',
         `/billing/invoices/${uuid(id)}/mark-paid/`,
-        { amount: data.amount, payment_ref: data.payment_ref, payment_method: data.payment_method },
+        { amount: billingAmount.parse(data.amount), payment_ref: z.string().trim().min(1).max(100).parse(data.payment_ref), payment_method: data.payment_method },
+        {responseSchema:z.object({invoice_id:z.literal(id),payment_id:z.string().uuid(),status:z.literal('paid'),detail:z.string()})},
       ),
 
     resendInvoice: (id: string) =>
@@ -4359,10 +4398,11 @@ export const api = {
         await apiCall<any>('POST', `/accounts/payment-config/submissions/${uuid(id)}/verify/`),
       ),
 
-    approvePaymentConfigSubmission: async (id: string) =>
-      normalizePaymentConfigSubmission(
-        await apiCall<any>('POST', `/accounts/payment-config/submissions/${uuid(id)}/approve/`),
-      ),
+    approvePaymentConfigSubmission: async (id: string, saccoId: string) => {
+      const schema = z.object({id:z.literal(uuid(id)),sacco:z.literal(uuid(saccoId)),status:z.literal('APPROVED')}).passthrough()
+      const response = await apiCall('POST', '/accounts/payment-config/submissions/'+id+'/approve/')
+      return normalizePaymentConfigSubmission(validated(schema, response))
+    },
 
     rejectPaymentConfigSubmission: async (id: string, reason: string) =>
       normalizePaymentConfigSubmission(

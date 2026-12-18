@@ -21,7 +21,7 @@ export function useInvoice(id: string) {
 
 export function useDownloadInvoice() {
   return useMutation({
-    mutationFn: ({ id, format }: { id: string; format?: 'csv' | 'pdf' }) =>
+    mutationFn: ({ id, format }: { id: string; format?: 'pdf' }) =>
       api.saccoAdmin.downloadInvoice(id, format),
   })
 }

@@ -50,7 +50,7 @@ export function PaymentOnboarding() {
     return map
   }, [saccos])
 
-  const rows = (submissions ?? []).filter(s => (filter === 'open' ? OPEN.includes(s.status) : true))
+  const rows = (submissions ?? []).filter((s) => (filter === 'open' ? OPEN.includes(s.status) : true))
   const busy = verify.isPending || approve.isPending || reject.isPending
 
   const run = async (fn: () => Promise<any>, okText: string) => {
@@ -88,7 +88,7 @@ export function PaymentOnboarding() {
           <select
             className="py-1.5 px-3 border border-mid rounded-lg text-[13px] outline-none bg-surface"
             value={filter}
-            onChange={e => setFilter(e.target.value as 'open' | 'all')}
+            onChange={(e) => setFilter(e.target.value as 'open' | 'all')}
           >
             <option value="open">Needs action</option>
             <option value="all">All submissions</option>
@@ -97,13 +97,15 @@ export function PaymentOnboarding() {
       />
 
       <p className="text-[11px] text-ink-faint mb-3">
-        Verify checks the submitted Daraja app credentials against Safaricom (no money moves). Approving
-        turns on M-Pesa payments for that SACCO and replaces its live setup. Passkeys and secrets are never
-        shown here — only the paybill/till number and environment.
+        Verify checks the submitted Daraja app credentials against Safaricom (no money moves). Approving turns
+        on M-Pesa payments for that SACCO and replaces its live setup. Passkeys and secrets are never shown
+        here — only the paybill/till number and environment.
       </p>
 
       {notice && (
-        <div className={`text-[12px] rounded-lg px-3 py-2 mb-3 ${notice.ok ? 'bg-mint-50 text-mint-700' : 'bg-red-50 text-red-700'}`}>
+        <div
+          className={`text-[12px] rounded-lg px-3 py-2 mb-3 ${notice.ok ? 'bg-mint-50 text-mint-700' : 'bg-red-50 text-red-700'}`}
+        >
           {notice.text}
         </div>
       )}
@@ -111,30 +113,47 @@ export function PaymentOnboarding() {
       <div className="bg-surface border border-mid rounded-[10px] p-4 mb-5">
         <div className="font-semibold text-sm text-ink mb-1">Go-Live Checklist</div>
         <div className="text-[11px] text-ink-faint mb-3">
-          Compliance profile completeness plus payment readiness for one SACCO — everything that still needs to be true before it can go live.
+          Compliance profile completeness plus payment readiness for one SACCO — everything that still needs
+          to be true before it can go live.
         </div>
         <select
           className="py-1.5 px-3 border border-mid rounded-lg text-[13px] outline-none bg-surface mb-3"
           value={checklistSaccoId}
-          onChange={(e) => { setChecklistSaccoId(e.target.value); setB2cNotice(null) }}
+          onChange={(e) => {
+            setChecklistSaccoId(e.target.value)
+            setB2cNotice(null)
+          }}
         >
           <option value="">Select a SACCO...</option>
-          {(saccos?.results ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          {(saccos?.results ?? []).map((s: any) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
         </select>
 
-        {checklistSaccoId && (
-          isChecklistLoading ? (
+        {checklistSaccoId &&
+          (isChecklistLoading ? (
             <div className="text-sm text-ink-muted py-3">Loading checklist...</div>
           ) : checklist ? (
             <div className="space-y-2">
-              <div className={`text-xs font-semibold px-2.5 py-1 rounded-full inline-block ${checklist.ready ? 'bg-mint-50 text-mint-700' : 'bg-amber-50 text-amber-700'}`}>
+              <div
+                className={`text-xs font-semibold px-2.5 py-1 rounded-full inline-block ${checklist.ready ? 'bg-mint-50 text-mint-700' : 'bg-amber-50 text-amber-700'}`}
+              >
                 {checklist.ready ? 'Ready to go live' : 'Not yet ready'}
               </div>
               <div className="divide-y divide-surface-2 border border-surface-2 rounded-lg overflow-hidden">
                 {checklist.checklist.map((item) => (
                   <div key={item.key} className="flex items-center justify-between px-3 py-2 text-xs">
-                    <span className="text-ink">{item.label}{item.detail ? ` (${item.detail})` : ''}</span>
-                    <span className={item.satisfied ? 'text-mint-700 font-semibold' : 'text-red-600 font-semibold'}>
+                    <span className="text-ink">
+                      {item.label}
+                      {item.detail ? ` (${item.detail})` : ''}
+                    </span>
+                    <span
+                      className={
+                        item.satisfied ? 'text-mint-700 font-semibold' : 'text-red-600 font-semibold'
+                      }
+                    >
                       {item.satisfied ? 'Done' : 'Missing'}
                     </span>
                   </div>
@@ -157,13 +176,14 @@ export function PaymentOnboarding() {
                 {verifyB2c.isPending ? 'Verifying…' : 'Run B2C Credentials Test'}
               </button>
               {b2cNotice && (
-                <div className={`text-[12px] rounded-lg px-3 py-2 ${b2cNotice.ok ? 'bg-mint-50 text-mint-700' : 'bg-red-50 text-red-700'}`}>
+                <div
+                  className={`text-[12px] rounded-lg px-3 py-2 ${b2cNotice.ok ? 'bg-mint-50 text-mint-700' : 'bg-red-50 text-red-700'}`}
+                >
                   {b2cNotice.text}
                 </div>
               )}
             </div>
-          ) : null
-        )}
+          ) : null)}
       </div>
 
       {isLoading ? (
@@ -174,14 +194,16 @@ export function PaymentOnboarding() {
         </div>
       ) : (
         <div className="space-y-3">
-          {rows.map(s => {
+          {rows.map((s) => {
             const isOpen = OPEN.includes(s.status)
             const canVerify = s.status === 'PENDING' || s.status === 'VERIFICATION_FAILED'
             return (
               <div key={s.id} className="bg-surface border border-mid rounded-[10px] p-4">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <div className="font-semibold text-sm text-ink">{saccoNames.get(s.sacco_id) ?? s.sacco_id}</div>
+                    <div className="font-semibold text-sm text-ink">
+                      {saccoNames.get(s.sacco_id) ?? s.sacco_id}
+                    </div>
                     <div className="text-xs text-ink-muted mt-0.5">
                       {s.shortcode_type === 'TILL_NUMBER' ? 'Till' : 'Paybill'} {s.shortcode} ·{' '}
                       <span className={s.environment === 'LIVE' ? 'font-semibold text-red-700' : ''}>
@@ -194,13 +216,17 @@ export function PaymentOnboarding() {
                       {s.submitted_by_email ? ` by ${s.submitted_by_email}` : ''}
                     </div>
                   </div>
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${STATUS_TONE[s.status] ?? ''}`}>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${STATUS_TONE[s.status] ?? ''}`}
+                  >
                     {STATUS_LABEL[s.status] ?? s.status}
                   </span>
                 </div>
 
                 {s.verification_result && (
-                  <p className={`text-[11px] mt-2 ${s.status === 'VERIFICATION_FAILED' ? 'text-red-700' : 'text-ink-muted'}`}>
+                  <p
+                    className={`text-[11px] mt-2 ${s.status === 'VERIFICATION_FAILED' ? 'text-red-700' : 'text-ink-muted'}`}
+                  >
                     {s.verification_result}
                   </p>
                 )}
@@ -222,7 +248,7 @@ export function PaymentOnboarding() {
                           className="w-full p-2 border border-mid rounded-lg text-[13px] outline-none min-h-[56px]"
                           placeholder="Why is this being rejected? The SACCO admin will see this."
                           value={rejectReason}
-                          onChange={e => setRejectReason(e.target.value)}
+                          onChange={(e) => setRejectReason(e.target.value)}
                         />
                         <div className="flex gap-2">
                           <button
@@ -233,7 +259,10 @@ export function PaymentOnboarding() {
                             Confirm rejection
                           </button>
                           <button
-                            onClick={() => { setRejectingId(null); setRejectReason('') }}
+                            onClick={() => {
+                              setRejectingId(null)
+                              setRejectReason('')
+                            }}
                             className="px-4 py-1.5 rounded-lg border border-mid bg-surface text-xs"
                           >
                             Cancel
@@ -244,7 +273,12 @@ export function PaymentOnboarding() {
                       <div className="flex gap-2">
                         {canVerify && (
                           <button
-                            onClick={() => run(() => verify.mutateAsync(s.id), 'Credentials verified with Safaricom. Ready to approve.')}
+                            onClick={() =>
+                              run(
+                                () => verify.mutateAsync(s.id),
+                                'Credentials verified with Safaricom. Ready to approve.'
+                              )
+                            }
                             disabled={busy}
                             className="px-4 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold disabled:opacity-50"
                           >
@@ -253,11 +287,29 @@ export function PaymentOnboarding() {
                         )}
                         {s.status === 'VERIFIED' && (
                           <button
-                            onClick={() => run(() => approve.mutateAsync(s.id), 'Approved — M-Pesa payments are now live for this SACCO.')}
+                            onClick={() => {
+                              const name = saccoNames.get(s.sacco_id) ?? s.sacco_id
+                              if (
+                                window.confirm(
+                                  'Approve ' +
+                                    s.environment +
+                                    ' payment setup for ' +
+                                    name +
+                                    '? First approval starts billing and triggers a separate onboarding invoice or a custom quote review. The subscription is waived for that calendar month.'
+                                )
+                              ) {
+                                void run(
+                                  () => approve.mutateAsync({ id: s.id, saccoId: s.sacco_id }),
+                                  'Payment setup approved. Check Billing for the onboarding invoice or follow up on any custom quote.'
+                                )
+                              }
+                            }}
                             disabled={busy}
                             className="px-4 py-1.5 rounded-lg bg-mint-600 hover:bg-mint-700 text-white text-xs font-semibold disabled:opacity-50"
                           >
-                            {approve.isPending && approve.variables === s.id ? 'Approving…' : 'Approve & go live'}
+                            {approve.isPending && approve.variables?.id === s.id
+                              ? 'Approving…'
+                              : 'Approve payment setup'}
                           </button>
                         )}
                         <button
