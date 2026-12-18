@@ -827,6 +827,56 @@ test('onboarding invoices stay separate from monthly subscriptions and Connect c
  handle=()=>[200,{billing_month:'2026-12-01',transactions_count:2,projected_invoice_total:'0.30',by_type:monthly.by_type,note:'Preview'}]
  assert.equal((await api.saccoAdmin.getCurrentMonthBilling()).projected_invoice_total,0.3)
 })
+test('Connect activation and one-off invoices load and hold only their own line type',async()=>{
+ const oneOff=(invoice_type,type,extra={})=>({...billingInvoice,invoice_type,line_items_count:1,
+  line_items:[{...feeRow(type,'0.30'),...extra}],by_type:{[type]:feeSummary('0.30'),subscription_fee:{count:0,total_fee:'0.00',total_gross_amount:'0.00'}}})
+ const activation=oneOff('CONNECT_ACTIVATION','connect_activation_fee')
+ const charge=oneOff('MANUAL_CHARGE','manual_charge',{description:'On-site training'})
+ handle=()=>[200,activation]
+ // Older responses carry no description.
+ assert.equal((await api.saccoAdmin.getInvoice(id)).line_items[0].description,'')
+ handle=()=>[200,charge]
+ assert.equal((await api.saccoAdmin.getInvoice(id)).line_items[0].description,'On-site training')
+ handle=()=>[200,[activation,charge]]
+ assert.deepEqual((await api.saccoAdmin.getInvoices()).results.map(i=>i.invoice_type),['CONNECT_ACTIVATION','MANUAL_CHARGE'])
+ for(const invoice_type of ['RECURRING','ONBOARDING','CONNECT_ACTIVATION']){
+  handle=()=>[200,{...charge,invoice_type}]
+  await assert.rejects(api.saccoAdmin.getInvoice(id),/line type/)
+ }
+ const monthly=['connect_ussd_usage','connect_monthly_fee']
+ handle=()=>[200,{...billingInvoice,total_amount:'0.60',line_items:monthly.map(t=>feeRow(t,'0.30')),by_type:Object.fromEntries(monthly.map(t=>[t,feeSummary('0.30')]))}]
+ assert.equal((await api.saccoAdmin.getInvoice(id)).line_items.length,2)
+})
+test('one-off charges are validated first and posted exactly once',async()=>{
+ let calls=0
+ handle=c=>{calls++;assert.equal(c.method,'post');assert.equal(c.url,'/billing/saccos/'+id+'/manual-charge/')
+  assert.deepEqual(JSON.parse(c.data),{description:'Training',amount:'1500.50'})
+  return [201,{invoice_id:id,invoice_number:'SS-MCH-2026-12-001',line_item_id:id,amount:'1500.50',description:'Training',status:'draft'}]}
+ assert.equal((await api.superAdmin.addManualCharge(id,{description:' Training ',amount:'1500.50'})).invoice_number,'SS-MCH-2026-12-001')
+ for(const amount of ['0','-1','1.005','1e3','100000000','']) assert.throws(()=>api.superAdmin.addManualCharge(id,{description:'Training',amount}))
+ assert.throws(()=>api.superAdmin.addManualCharge(id,{description:'  ',amount:'1'}))
+ assert.equal(calls,1)
+ handle=()=>{calls++;return [503,{}]}
+ await assert.rejects(api.superAdmin.addManualCharge(id,{description:'Training',amount:'1'}),e=>e.status===503)
+ assert.equal(calls,2)
+})
+test('SACCOs missing pricing are read across every page',async()=>{
+ handle=c=>{assert.equal(c.url,'/billing/saccos/missing-pricing/');const page=c.params.page
+  return [200,{success:true,data:{count:2,current_page:page,total_pages:2,next:page===1?'?page=2':null,results:[{sacco_id:id.slice(0,-1)+page,sacco_name:'Central',tier_code:'enterprise',tier_name:'Enterprise',missing_subscription_fee:true,missing_onboarding_fee:false}]}}]}
+ assert.equal((await api.superAdmin.getSaccosMissingPricing()).length,2)
+})
+test('a suspended SACCO notifies the host app and keeps the backend explanation',async()=>{
+ let notices=0
+ client.onBillingSuspended(()=>notices++)
+ handle=()=>[402,{success:false,message:'Please pay your invoice.',errors:{detail:'Please pay your invoice.'},error_code:'BILLING_SUSPENDED',status_code:402}]
+ await assert.rejects(apiCall('POST','/anything/',{}),e=>e.code==='BILLING_SUSPENDED'&&e.status===402&&e.message==='Please pay your invoice.')
+ client.onBillingSuspended(null)
+ assert.equal(notices,1)
+})
+test('a PDF that has not been rendered yet gives a clear message',async()=>{
+ handle=()=>[404,new Blob(['{}'])]
+ await assert.rejects(api.saccoAdmin.downloadInvoice(id),/not ready yet/)
+})
 test('payment confirmation checks the invoice and PDF downloads use the binary route',async()=>{
  const payment={amount:0.3,payment_ref:'bank-1',payment_method:'bank'}
  handle=c=>{assert.equal(c.url,'/billing/invoices/'+id+'/mark-paid/');assert.deepEqual(JSON.parse(c.data),payment);return [200,{detail:'Paid',invoice_id:id,payment_id:id,status:'paid'}]}

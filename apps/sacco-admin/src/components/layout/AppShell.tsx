@@ -1,4 +1,4 @@
-import { Outlet, NavLink, useNavigate } from 'react-router-dom'
+import { Link, Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { Icon, type IconName, AdminBackground, InfoTip } from '@saccosphere/ui'
 import { useLayoutStore } from '../../store/useLayoutStore'
 import { useAuthStore } from '../../store/useAuthStore'
@@ -11,7 +11,7 @@ import { useKycQueue } from '../../hooks/useKyc'
 import { useCapabilities } from '../../hooks/useCapabilities'
 
 export function AppShell() {
-  const { sidebarCollapsed } = useLayoutStore()
+  const { sidebarCollapsed, billingSuspended, setBillingSuspended } = useLayoutStore()
   const { user } = useAuthStore()
   const logout = useLogout()
   const navigate = useNavigate()
@@ -26,6 +26,7 @@ export function AppShell() {
   // admin on this browser could briefly see the last one's cached data).
   const handleLogout = async () => {
     await logout()
+    setBillingSuspended(false)
     navigate('/login')
   }
 
@@ -182,6 +183,16 @@ export function AppShell() {
 
       {/* Main */}
       <AdminBackground>
+        {billingSuspended && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 border-b border-red-200 bg-red-50 px-5 py-2.5 text-sm text-red-800">
+            <p className="flex-1">
+              Your last change was not saved. This SACCO is suspended over an unpaid invoice: you can still view
+              records, but changes are blocked until it is paid.
+            </p>
+            <Link to="/billing" className="font-semibold underline">View invoices</Link>
+            <button type="button" onClick={() => setBillingSuspended(false)} className="underline">Dismiss</button>
+          </div>
+        )}
         <main className="min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>

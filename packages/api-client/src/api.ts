@@ -230,6 +230,16 @@ const quoteSchema = z.object({
     rate:billingAmount.nullable(),service_version_id:z.string().uuid().nullable(),activation_version_id:z.string().uuid()
   })),
 })
+const missingPricing = z.object({
+  sacco_id:z.string().uuid(),sacco_name:z.string(),tier_code:z.string(),tier_name:z.string(),
+  missing_subscription_fee:z.boolean(),missing_onboarding_fee:z.boolean(),
+})
+// InvoiceLineItem.platform_fee is max_digits=10, decimal_places=2.
+export const MAX_MANUAL_CHARGE = 99_999_999.99
+const manualCharge = z.object({
+  description:z.string().trim().min(1),
+  amount:z.string().trim().regex(/^\d+(\.\d{1,2})?$/).refine(v=>Number(v)>0&&Number(v)<=MAX_MANUAL_CHARGE),
+})
 const missingGroup = z.object({
   id:z.string().uuid(),sacco_name:z.string(),user_email:z.string(),member_number:z.string().nullable(),
   status:z.string().min(1),application_date:z.string().datetime({offset:true}),
@@ -242,15 +252,19 @@ const invoiceTotals = z.record(z.object({
 }))
 const invoiceSchema = z.object({
   id:z.string().uuid(), invoice_number:z.string().min(1),
-  invoice_type:z.enum(['ONBOARDING','RECURRING']),
+  invoice_type:z.enum(['RECURRING','ONBOARDING','CONNECT_ACTIVATION','MANUAL_CHARGE']),
   billing_month:z.string().date(), total_amount:billingAmount,
   status:z.enum(['draft','sent','paid','overdue','suspended']),
   due_date:z.string().date(), sent_at:z.string().nullable(), paid_at:z.string().nullable(),
   line_items_count:z.number().int().nonnegative(), days_overdue:z.number().int().nonnegative(), pdf_url:z.string(),
 })
+// Each one-time invoice type holds only its own kind of line; monthly invoices hold none of them.
+const oneTimeLine:Record<string,string> = {
+  ONBOARDING:'onboarding_fee', CONNECT_ACTIVATION:'connect_activation_fee', MANUAL_CHARGE:'manual_charge',
+}
 const invoiceLine = z.object({
   transaction_type:z.string().min(1), gross_amount:billingAmount, net_amount:billingAmount,
-  platform_fee:billingAmount, fee_model:z.string(), rate_applied:z.string(),
+  platform_fee:billingAmount, fee_model:z.string(), rate_applied:z.string(), description:z.string().default(''),
   created_at:z.string(), transaction_ref:z.string().nullable(),
 })
 const invoicePreview = z.object({
@@ -3750,7 +3764,8 @@ export const api = {
       }]))
       for(const line of line_items){
         const row=remaining.get(line.transaction_type)
-        if(!row || (line.transaction_type==='onboarding_fee')!==(data.invoice_type==='ONBOARDING'))
+        const expected=oneTimeLine[data.invoice_type]
+        if(!row || (expected ? line.transaction_type!==expected : Object.values(oneTimeLine).includes(line.transaction_type)))
           throw new Error('Unexpected invoice line type.')
         row.count--
         row.fee-=Math.round(line.platform_fee*100)
@@ -3775,6 +3790,11 @@ export const api = {
     downloadInvoice: async (id: string, format: 'pdf' = 'pdf') => {
       const response = await axiosInstance.get(`/billing/invoices/${uuid(id)}/download/`, {
         responseType: 'blob',
+      }).catch((error) => {
+        // PDFs are rendered in the background after an invoice is created.
+        if (error?.response?.status === 404)
+          throw new Error('This invoice PDF is not ready yet. Please try again shortly.')
+        throw error
       })
       if(!(response.data instanceof Blob)||await response.data.slice(0,5).text()!=='%PDF-')
         throw new Error('Invoice PDF unavailable.')
@@ -4252,6 +4272,17 @@ export const api = {
   superAdmin: {
     missingMemberCounts: async () => validated(z.array(missingGroup),
       await listRows('/billing/group-entities/missing-member-count/')),
+    // SaccosMissingPricingView: active SACCOs on a custom-quote tier whose
+    // subscription and/or onboarding fee has not been agreed yet.
+    getSaccosMissingPricing: async () => validated(z.array(missingPricing),
+      await listRows('/billing/saccos/missing-pricing/')),
+    // ManualChargeView: every call issues a new invoice and the endpoint has no
+    // idempotency key, so callers must never retry automatically.
+    addManualCharge: (saccoId: string, data: { description: string; amount: string }) =>
+      apiCall<{ invoice_id: string; invoice_number: string }>(
+        'POST', `/billing/saccos/${uuid(saccoId)}/manual-charge/`, manualCharge.parse(data),
+        {responseSchema:z.object({invoice_id:z.string().uuid(),invoice_number:z.string().min(1)})},
+      ),
     getDashboard: async () => {
       const overview = await apiCall<any>('GET', '/management/superadmin/overview/')
       return {

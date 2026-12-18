@@ -59,11 +59,13 @@ type TokenRotatedListener = (refreshToken: string) => void
 type ForcedLogoutListener = (reason: string) => void
 type SectorModuleDisabledListener = (info: { code: string; name: string }) => void
 type ActiveSaccoProblemListener = (kind: 'invalid' | 'required') => void
+type BillingSuspendedListener = () => void
 
 let _tokenRotatedListener: TokenRotatedListener | null = null
 let _forcedLogoutListener: ForcedLogoutListener | null = null
 let _sectorModuleDisabledListener: SectorModuleDisabledListener | null = null
 let _activeSaccoProblemListener: ActiveSaccoProblemListener | null = null
+let _billingSuspendedListener: BillingSuspendedListener | null = null
 
 export const onTokenRotated = (cb: TokenRotatedListener | null): void => {
   _tokenRotatedListener = cb
@@ -90,6 +92,12 @@ export const onSectorModuleDisabled = (cb: SectorModuleDisabledListener | null):
 // the user to choose again (or re-authenticate if it has no switcher UI).
 export const onActiveSaccoProblem = (cb: ActiveSaccoProblemListener | null): void => {
   _activeSaccoProblemListener = cb
+}
+
+// Fired for BILLING_SUSPENDED (402): the SACCO being administered has an
+// outstanding invoice, so the backend refuses changes but still allows reads.
+export const onBillingSuspended = (cb: BillingSuspendedListener | null): void => {
+  _billingSuspendedListener = cb
 }
 
 const canDispatchWindowEvent = (): boolean =>
@@ -195,6 +203,8 @@ axiosInstance.interceptors.response.use(
       _sectorModuleDisabledListener?.({ code: module?.code ?? 'unknown', name: module?.name ?? 'This feature' })
     } else if (errorCode === 'ACTIVE_SACCO_INVALID' || errorCode === 'ACTIVE_SACCO_REQUIRED') {
       _activeSaccoProblemListener?.(errorCode === 'ACTIVE_SACCO_INVALID' ? 'invalid' : 'required')
+    } else if (errorCode === 'BILLING_SUSPENDED') {
+      _billingSuspendedListener?.()
     }
 
     if (error.response?.status !== 401 || !original || original.url === refreshUrl ||

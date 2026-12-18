@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, clearTokens, setAccessToken, onTokenRotated, setRefreshToken, onSectorModuleDisabled, onActiveSaccoProblem } from '@saccosphere/api-client'
+import { api, clearTokens, setAccessToken, onTokenRotated, setRefreshToken, onSectorModuleDisabled, onActiveSaccoProblem, onBillingSuspended } from '@saccosphere/api-client'
 import type { StaffLoginResult } from '@saccosphere/api-client'
 import { toast } from 'react-hot-toast'
 
+import { useLayoutStore } from '../store/useLayoutStore'
 import { useAuthStore } from '../store/useAuthStore'
 import type { LoginInput, RegisterInput } from '@saccosphere/schemas'
 
@@ -112,8 +113,12 @@ export function useAuthBootstrap() {
       clearAuth()
     })
 
+    // Overdue invoice: the SACCO is read-only. AppShell shows why and links to billing.
+    onBillingSuspended(() => useLayoutStore.getState().setBillingSuspended(true))
+
     return () => {
       isMounted = false
+      onBillingSuspended(null)
       window.removeEventListener('saccosphere:logout', handleLogout)
       onSectorModuleDisabled(null)
       onTokenRotated(null)

@@ -1,10 +1,12 @@
-import { BillingQuote, InvoiceCharges } from '@saccosphere/ui'
+import { BillingQuote, InvoiceCharges, invoiceTypeLabel } from '@saccosphere/ui'
 import { MissingGroupCounts } from './MissingGroupCounts'
+import { MissingPricing } from './MissingPricing'
+import { ManualCharge } from './ManualCharge'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'react-hot-toast'
 import { api, formatBusinessDate, formatNairobiDate } from '@saccosphere/api-client'
-import { useInvoices, useInvoice, useDownloadInvoice, useMarkInvoicePaid } from '../../hooks/useBilling'
+import { useInvoices, useInvoice, useDownloadInvoice, useIsAddingCharge, useMarkInvoicePaid } from '../../hooks/useBilling'
 import { useAllSaccos } from '../../hooks/usePlatformData'
 import { PageHeader } from '../../components/ui/PageHeader'
 
@@ -35,6 +37,7 @@ export function Billing() {
   const { data: saccos } = useAllSaccos()
   const downloadInvoice = useDownloadInvoice()
   const markPaid = useMarkInvoicePaid()
+  const addingCharge = useIsAddingCharge()
 
   const resendMutation = useMutation({
     mutationFn: (id: string) => api.superAdmin.resendInvoice(id),
@@ -55,6 +58,18 @@ export function Billing() {
     onError: (err: any) =>
       setNotice({ ok: false, text: err?.message || 'Failed to update billing exemption.' }),
   })
+
+  // Switching SACCO mid-request would hide its result.
+  const saccoLocked = exemptionMutation.isPending || markPaid.isPending || addingCharge
+
+  const selectSacco = (id: string) => {
+    setSaccoFilter(id)
+    setSelectedInvoiceId(null)
+    setPaymentRef('')
+    setIsExempt(true)
+    setExemptionReason('')
+    setNotice(null)
+  }
 
   const handleMarkPaid = async () => {
     if (!selectedInvoice || !paymentRef.trim()) {
@@ -109,8 +124,8 @@ export function Billing() {
     <div className="p-5">
       <PageHeader
         title="Billing & Invoices"
-        subtitle="One-time onboarding and monthly invoices across all SACCOs"
-        info="Review subscriptions, Connect usage and transaction charges, record payments or manage exemptions."
+        subtitle="Monthly, onboarding, Connect activation and one-off invoices across all SACCOs"
+        info="Review subscriptions, Connect usage and transaction charges, add one-off charges, record payments or manage exemptions."
       />
 
       {notice && (
@@ -118,20 +133,14 @@ export function Billing() {
           {notice.text}
         </p>
       )}
+      <MissingPricing onSelect={selectSacco} disabled={saccoLocked} />
       <MissingGroupCounts />
       <div className="flex gap-2.5 mb-4">
         <select
           className="py-2 px-3 border border-mid rounded-lg text-[13px] outline-none bg-surface"
-          disabled={exemptionMutation.isPending || markPaid.isPending}
+          disabled={saccoLocked}
           value={saccoFilter}
-          onChange={(e) => {
-            setSaccoFilter(e.target.value)
-            setSelectedInvoiceId(null)
-            setPaymentRef('')
-            setIsExempt(true)
-            setExemptionReason('')
-            setNotice(null)
-          }}
+          onChange={(e) => selectSacco(e.target.value)}
         >
           <option value="">All SACCOs</option>
           {(saccos?.results ?? []).map((s: any) => (
@@ -160,7 +169,16 @@ export function Billing() {
       </div>
 
       {saccoFilter && <BillingQuote saccoId={saccoFilter} pricing={api.pricing} />}
-      {!saccoFilter && <p className="mb-2 text-sm">Select a SACCO to generate or check a pricing quote.</p>}
+      {saccoFilter && (
+        <ManualCharge
+          key={saccoFilter}
+          saccoId={saccoFilter}
+          saccoName={saccos?.results?.find((s: any) => s.id === saccoFilter)?.name ?? 'the selected SACCO'}
+        />
+      )}
+      {!saccoFilter && (
+        <p className="mb-2 text-sm">Select a SACCO to check a pricing quote or add a one-off charge.</p>
+      )}
       <p className="text-[11px] text-ink-faint mb-3">
         Invoice records don't carry a SACCO name — filter by SACCO above to see a single SACCO's invoices.
       </p>
@@ -219,7 +237,7 @@ export function Billing() {
                     <td className="py-2.5 px-3 font-medium text-xs">
                       <button className="underline">{invoice.invoice_number}</button>
                       <div className="mt-1 text-ink-muted">
-                        {invoice.invoice_type === 'ONBOARDING' ? 'One-time onboarding' : 'Monthly'}
+                        {invoiceTypeLabel(invoice.invoice_type)}
                       </div>
                     </td>
                     <td className="py-2.5 px-3 text-ink-muted text-xs">{invoice.period || '—'}</td>
@@ -278,7 +296,7 @@ export function Billing() {
                 <div className="text-xs text-ink-muted mb-1">Invoice Number</div>
                 <div className="text-sm font-medium">
                   {selectedInvoice.invoice_number} ·{' '}
-                  {selectedInvoice.invoice_type === 'ONBOARDING' ? 'One-time onboarding' : 'Monthly'}
+                  {invoiceTypeLabel(selectedInvoice.invoice_type)}
                 </div>
               </div>
               <div>

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 
 export function useInvoices(params?: { status?: string; sacco_id?: string }) {
@@ -23,6 +23,29 @@ export function useDownloadInvoice() {
   return useMutation({
     mutationFn: ({ id, format }: { id: string; format?: 'pdf' }) =>
       api.saccoAdmin.downloadInvoice(id, format),
+  })
+}
+
+export function useSaccosMissingPricing() {
+  return useQuery({
+    queryKey: ['billing', 'missing-pricing'],
+    queryFn: api.superAdmin.getSaccosMissingPricing,
+  })
+}
+
+export const useIsAddingCharge = () => useIsMutating({ mutationKey: ['manual-charge'] }) > 0
+
+export function useAddManualCharge() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationKey: ['manual-charge'],
+    mutationFn: ({ saccoId, ...data }: { saccoId: string; description: string; amount: string }) =>
+      api.superAdmin.addManualCharge(saccoId, data),
+    // Also after a failure: a lost response may still have created the invoice.
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['invoices'] })
+      qc.invalidateQueries({ queryKey: ['revenue-summary'] })
+    },
   })
 }
 

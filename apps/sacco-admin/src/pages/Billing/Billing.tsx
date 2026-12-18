@@ -4,7 +4,7 @@ import { toast } from 'react-hot-toast'
 import { api, formatBillingMonth, formatBusinessDate } from '@saccosphere/api-client'
 import { useInvoices, useInvoice, useCurrentMonthBilling, useDownloadInvoice } from '../../hooks/useBilling'
 import { useAuthStore } from '../../store/useAuthStore'
-import { BillingQuote, InvoiceCharges, InfoTip } from '@saccosphere/ui'
+import { BillingQuote, InvoiceCharges, InfoTip, invoiceTypeLabel } from '@saccosphere/ui'
 
 const statusStyles: Record<string, { bg: string; color: string }> = {
   paid: { bg: 'bg-mint-50', color: 'text-mint-700' },
@@ -59,7 +59,7 @@ export function Billing() {
             />
           </div>
           <div className="text-xs text-ink-muted">
-            One-time onboarding, monthly subscriptions, Connect services and transaction fees
+            Onboarding, monthly subscriptions, Connect services, transaction fees and one-off charges
           </div>
         </div>
       </div>
@@ -111,7 +111,7 @@ export function Billing() {
             <>
               <h2 className="font-semibold">
                 {detail.data.invoice_number} ·{' '}
-                {detail.data.invoice_type === 'ONBOARDING' ? 'One-time onboarding' : 'Monthly invoice'}
+                {invoiceTypeLabel(detail.data.invoice_type)}
               </h2>
               <InvoiceCharges totals={detail.data.by_type} lines={detail.data.line_items} />
               <p className="font-semibold">
@@ -178,7 +178,7 @@ export function Billing() {
                         {inv.invoice_number}
                       </button>
                       <div className="text-xs font-normal">
-                        {inv.invoice_type === 'ONBOARDING' ? 'One-time onboarding' : 'Monthly'}
+                        {invoiceTypeLabel(inv.invoice_type)}
                       </div>
                     </td>
                     <td className="px-3 py-3 text-xs text-ink">{inv.period}</td>

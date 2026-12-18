@@ -15,4 +15,4 @@ export {
 } from './theme/presets'
 
 export { BillingQuote } from './BillingQuote'
-export { InvoiceCharges } from './InvoiceCharges'
+export { InvoiceCharges, invoiceTypeLabel } from './InvoiceCharges'

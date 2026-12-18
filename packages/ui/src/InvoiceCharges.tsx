@@ -9,7 +9,18 @@ const labels: Record<string, string> = {
   connect_iprs_usage: 'Connect identity checks (IPRS)',
   connect_crb_usage: 'Connect credit checks (CRB)',
   connect_comms_fee: 'Communications management',
+  connect_ussd_usage: 'Connect USSD sessions',
+  connect_monthly_fee: 'Connect monthly service fees',
+  connect_activation_fee: 'One-time Connect activation',
+  manual_charge: 'One-off charge',
 }
+const invoiceTypes: Record<string, string> = {
+  RECURRING: 'Monthly',
+  ONBOARDING: 'One-time onboarding',
+  CONNECT_ACTIVATION: 'One-time Connect activation',
+  MANUAL_CHARGE: 'One-off charge',
+}
+export const invoiceTypeLabel = (type: string) => invoiceTypes[type] ?? type
 const money = (n: number) =>
   'KES ' + n.toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 type Breakdown = Record<string, { count: number; total_fee: number; total_gross_amount: number }>
@@ -18,6 +29,7 @@ type Line = {
   transaction_ref: string | null
   rate_applied: string
   fee_model: string
+  description?: string
   gross_amount: number
   net_amount: number
   platform_fee: number
@@ -52,8 +64,9 @@ export function InvoiceCharges({ totals, lines }: { totals: Breakdown; lines?: L
                   <span>{labels[line.transaction_type] ?? line.transaction_type}</span>
                   <span>{money(line.platform_fee)}</span>
                 </p>
-                <p>
-                  {line.rate_applied} · {line.fee_model}
+                {/* For one-off charges rate_applied is just a cut-off copy of the description. */}
+                <p className="whitespace-pre-wrap">
+                  {line.description || `${line.rate_applied} · ${line.fee_model}`}
                 </p>
                 {line.transaction_ref && (
                   <p>
