@@ -172,7 +172,7 @@ export default function RegisterKYC() {
             }}
           >
             <Text
-              className="text-[10px] font-bold uppercase text-center"
+              className="text-[12px] font-bold uppercase text-center"
               style={{ color: docType === type ? c.accent : c.textMuted }}
             >
               {type.replace('_', ' ')}
@@ -258,10 +258,10 @@ export default function RegisterKYC() {
         style={{
           backgroundColor: 'rgba(217, 119, 6, 0.15)',
           borderLeftWidth: 3,
-          borderLeftColor: '#D97706',
+          borderLeftColor: c.warning,
         }}
       >
-        <Text className="text-xs leading-5" style={{ color: '#FDBA74' }}>
+        <Text className="text-xs leading-[20px]" style={{ color: c.warning }}>
           Why we need this: SASRA requires all SACCO platform operators to verify member
           identity before processing transactions.
         </Text>
@@ -277,7 +277,7 @@ export default function RegisterKYC() {
         {loading ? (
           <ActivityIndicator color={c.onAccent} />
         ) : (
-          <Text className="text-white text-xs font-semibold">Continue →</Text>
+          <Text className="text-xs font-semibold" style={{ color: c.onAccent }}>Continue →</Text>
         )}
       </TouchableOpacity>
       {!canContinue && missingReasons.length > 0 && (
@@ -312,7 +312,7 @@ function KycUploadButton({
           <Text className="text-xs" style={{ color: c.textMuted }}>Ready to upload securely</Text>
         </View>
         <TouchableOpacity onPress={onUpload} className="ml-auto">
-          <Text className="text-[10px] text-violet-400 font-bold uppercase">Change</Text>
+          <Text className="text-[12px] font-bold uppercase" style={{ color: c.accent }}>Change</Text>
         </TouchableOpacity>
       </View>
     )

@@ -116,15 +116,15 @@ export default function HomeScreen() {
     return (
       <DeepSpaceBackground>
         <SafeAreaView style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }} edges={['bottom', 'left', 'right']}>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: c.text, marginBottom: 8 }}>Could not load your SACCOs</Text>
-          <Text style={{ fontSize: 12, color: c.textMuted, textAlign: 'center', marginBottom: 20 }}>
+          <Text style={{ fontSize: 15, fontWeight: '600', color: c.text, marginBottom: 8 }}>Could not load your SACCOs</Text>
+          <Text style={{ fontSize: 13, color: c.textMuted, textAlign: 'center', marginBottom: 20 }}>
             Check your internet connection and try again.
           </Text>
           <TouchableOpacity
             onPress={refetch}
             style={{ backgroundColor: c.accent, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 24 }}
           >
-            <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>Try again</Text>
+            <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '600' }}>Try again</Text>
           </TouchableOpacity>
         </SafeAreaView>
       </DeepSpaceBackground>
@@ -160,7 +160,7 @@ export default function HomeScreen() {
           }}
         >
           <View>
-            <Text style={{ fontSize: 10, color: c.textMuted, fontWeight: '500' }}>{greeting}</Text>
+            <Text style={{ fontSize: 12, color: c.textMuted, fontWeight: '500' }}>{greeting}</Text>
             <Text style={{ fontSize: 15, fontWeight: '600', color: c.text }}>{name}</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -177,7 +177,7 @@ export default function HomeScreen() {
                 style={{
                   position: 'absolute', top: 4, right: 4,
                   width: 8, height: 8, borderRadius: 4,
-                  backgroundColor: '#DC2626', borderWidth: 1.5, borderColor: c.bg,
+                  backgroundColor: c.danger, borderWidth: 1.5, borderColor: c.bg,
                 }}
               />
             </TouchableOpacity>
@@ -188,7 +188,7 @@ export default function HomeScreen() {
                 backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center',
               }}
             >
-              <Text style={{ color: c.onAccent, fontSize: 11, fontWeight: '700' }}>{initials}</Text>
+              <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '700' }}>{initials}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -286,7 +286,7 @@ function NoSaccoDashboard({ publicStats }: { publicStats: { total_saccos?: numbe
         </Text>
         <Text
           style={{
-            fontSize: 12, color: c.textMuted, lineHeight: 20,
+            fontSize: 13, color: c.textMuted, lineHeight: 21,
             textAlign: 'center', marginBottom: 20, paddingHorizontal: 8,
           }}
         >
@@ -300,7 +300,7 @@ function NoSaccoDashboard({ publicStats }: { publicStats: { total_saccos?: numbe
             marginBottom: 8,
           }}
         >
-          <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '600' }}>
+          <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '600' }}>
             Browse & join a SACCO
           </Text>
         </TouchableOpacity>
@@ -311,7 +311,7 @@ function NoSaccoDashboard({ publicStats }: { publicStats: { total_saccos?: numbe
             paddingVertical: 12, width: '100%', alignItems: 'center',
           }}
         >
-          <Text style={{ color: c.text, fontSize: 12, fontWeight: '500' }}>
+          <Text style={{ color: c.text, fontSize: 13, fontWeight: '500' }}>
             Link existing membership
           </Text>
         </TouchableOpacity>
@@ -336,16 +336,16 @@ function PendingOnlyDashboard({ pendingMemberships }: { pendingMemberships: Memb
         style={{
           backgroundColor: 'rgba(245, 158, 11, 0.15)',
           borderWidth: 1,
-          borderColor: '#F59E0B',
+          borderColor: c.warning,
           borderRadius: 14,
           padding: 16,
           marginBottom: 16,
         }}
       >
-        <Text style={{ fontSize: 14, fontWeight: '700', color: '#FDBA74', marginBottom: 4 }}>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: c.warning, marginBottom: 4 }}>
           Application under review
         </Text>
-        <Text style={{ fontSize: 12, color: c.textMuted, lineHeight: 20, marginBottom: 10 }}>
+        <Text style={{ fontSize: 13, color: c.textMuted, lineHeight: 21, marginBottom: 10 }}>
           {primary?.sacco_name ?? 'Your SACCO'} is reviewing your application. You can keep browsing other SACCOs while you wait.
         </Text>
         <InfoRow label="Reference" value={primary?.member_number || primary?.id || 'Pending'} />
@@ -359,7 +359,7 @@ function PendingOnlyDashboard({ pendingMemberships }: { pendingMemberships: Memb
           borderRadius: 14, padding: 14, marginBottom: 16,
         }}
       >
-        <Text style={{ fontSize: 11, fontWeight: '600', color: c.textMuted, letterSpacing: 0.6, marginBottom: 10, textTransform: 'uppercase' }}>
+        <Text style={{ fontSize: 12, fontWeight: '600', color: c.textMuted, letterSpacing: 0.6, marginBottom: 10, textTransform: 'uppercase' }}>
           Application Tracker
         </Text>
         <TrackerStep label="Submitted" active />
@@ -374,7 +374,7 @@ function PendingOnlyDashboard({ pendingMemberships }: { pendingMemberships: Memb
             borderRadius: 14, padding: 14, marginBottom: 16,
           }}
         >
-          <Text style={{ fontSize: 10, fontWeight: '600', color: c.textMuted, letterSpacing: 0.6, marginBottom: 10, textTransform: 'uppercase' }}>
+          <Text style={{ fontSize: 12, fontWeight: '600', color: c.textMuted, letterSpacing: 0.6, marginBottom: 10, textTransform: 'uppercase' }}>
             Other Applications
           </Text>
           {pendingMemberships.slice(1).map((m) => (
@@ -390,7 +390,7 @@ function PendingOnlyDashboard({ pendingMemberships }: { pendingMemberships: Memb
           paddingVertical: 12, alignItems: 'center',
         }}
       >
-        <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>
+        <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '600' }}>
           Browse more SACCOs
         </Text>
       </TouchableOpacity>
@@ -406,14 +406,14 @@ function PendingBanner({ pendingMemberships }: { pendingMemberships: Membership[
       style={{
         backgroundColor: 'rgba(245, 158, 11, 0.15)',
         borderWidth: 1,
-        borderColor: '#F59E0B',
+        borderColor: c.warning,
         borderRadius: 12,
         padding: 12,
         marginBottom: 16,
       }}
     >
-      <Text style={{ fontSize: 11, fontWeight: '700', color: '#FDBA74' }}>Pending application</Text>
-      <Text style={{ fontSize: 11, color: c.textMuted, marginTop: 4 }}>
+      <Text style={{ fontSize: 12, fontWeight: '700', color: c.warning }}>Pending application</Text>
+      <Text style={{ fontSize: 12, color: c.textMuted, marginTop: 4 }}>
         {names} {pendingMemberships.length === 1 ? 'is' : 'are'} under review. Active SACCOs remain available below.
       </Text>
     </View>
@@ -465,7 +465,7 @@ function SingleSaccoDashboard({
           marginBottom: 12,
         }}
       >
-        <Text style={{ fontSize: 12, fontWeight: '600', color: c.text, marginBottom: 8 }}>
+        <Text style={{ fontSize: 13, fontWeight: '600', color: c.text, marginBottom: 8 }}>
           Account breakdown
         </Text>
         <InfoRow
@@ -503,7 +503,7 @@ function SingleSaccoDashboard({
               alignItems: 'center', marginBottom: 8,
             }}
           >
-            <Text style={{ fontSize: 12, fontWeight: '600', color: c.text }}>Active loan</Text>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: c.text }}>Active loan</Text>
             <Badge
               label={activeLoan.status === 'active' || activeLoan.status === 'disbursed' ? 'In repayment' : 'Approved'}
               variant="warning"
@@ -529,10 +529,10 @@ function SingleSaccoDashboard({
               marginBottom: 10,
             }}
           >
-            <Text style={{ fontSize: 10, color: c.textMuted }}>
+            <Text style={{ fontSize: 12, color: c.textMuted }}>
               {getLoanProgress(activeLoan.amount_requested, activeLoan.balance_remaining)}% repaid
             </Text>
-            <Text style={{ fontSize: 10, color: c.textMuted }}>
+            <Text style={{ fontSize: 12, color: c.textMuted }}>
               Remaining: {money(activeLoan.balance_remaining)}
             </Text>
           </View>
@@ -548,7 +548,7 @@ function SingleSaccoDashboard({
               paddingVertical: 10, alignItems: 'center',
             }}
           >
-            <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>
+            <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '600' }}>
               Pay instalment via M-Pesa
             </Text>
           </TouchableOpacity>
@@ -595,7 +595,7 @@ function UnifiedDashboard({
       {/* ── My SACCOs ── */}
       <Text
         style={{
-          fontSize: 10, fontWeight: '600', letterSpacing: 0.6,
+          fontSize: 12, fontWeight: '600', letterSpacing: 0.6,
           color: c.textMuted, marginBottom: 8, marginTop: 4, textTransform: 'uppercase',
         }}
       >
@@ -612,7 +612,7 @@ function UnifiedDashboard({
         onPress={() => router.push('/(member)/discover')}
         style={{ paddingVertical: 10, marginBottom: 12 }}
       >
-        <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600', textAlign: 'center' }}>
+        <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600', textAlign: 'center' }}>
           + Add another SACCO
         </Text>
       </TouchableOpacity>
@@ -713,7 +713,7 @@ function QuickActionButton({
       >
         <Icon name={icon} size={20} color={iconColor[tone]} />
       </View>
-      <Text style={{ fontSize: 10, fontWeight: '500', color: c.textMuted, textAlign: 'center', lineHeight: 13 }}>
+      <Text style={{ fontSize: 12, fontWeight: '500', color: c.textMuted, textAlign: 'center', lineHeight: 15 }}>
         {label}
       </Text>
     </TouchableOpacity>
@@ -748,20 +748,20 @@ function SaccoRow({ membership, onPress }: { membership: Membership; onPress: ()
           alignItems: 'center', justifyContent: 'center',
         }}
       >
-        <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>
+        <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>
           {membership.sacco_initials || 'SA'}
         </Text>
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 13, fontWeight: '600', color: c.text }}>{membership.sacco_name}</Text>
-        <Text style={{ fontSize: 10, color: c.textMuted }}>
+        <Text style={{ fontSize: 14, fontWeight: '600', color: c.text }}>{membership.sacco_name}</Text>
+        <Text style={{ fontSize: 12, color: c.textMuted }}>
           Member No. {membership.member_number || 'Pending'}
         </Text>
       </View>
 
       <View style={{ alignItems: 'flex-end' }}>
-        <Text style={{ fontSize: 13, fontWeight: '600', color: c.text }}>{money(totalSavings)}</Text>
-        <Text style={{ fontSize: 10, color: c.textMuted }}>Savings</Text>
+        <Text style={{ fontSize: 14, fontWeight: '600', color: c.text }}>{money(totalSavings)}</Text>
+        <Text style={{ fontSize: 12, color: c.textMuted }}>Savings</Text>
       </View>
       <Icon name="arrow-right" size={14} color={c.textMuted} />
     </TouchableOpacity>
@@ -775,14 +775,14 @@ function RecentTransactions({ transactions, title }: { transactions: Transaction
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         <Text
           style={{
-            fontSize: 10, fontWeight: '600', letterSpacing: 0.6,
+            fontSize: 12, fontWeight: '600', letterSpacing: 0.6,
             color: c.textMuted, textTransform: 'uppercase',
           }}
         >
           {title}
         </Text>
         <TouchableOpacity onPress={() => router.push('/(member)/activity' as any)}>
-          <Text style={{ fontSize: 10, fontWeight: '700', color: c.accent }}>View all</Text>
+          <Text style={{ fontSize: 12, fontWeight: '700', color: c.accent }}>View all</Text>
         </TouchableOpacity>
       </View>
       <View
@@ -795,7 +795,7 @@ function RecentTransactions({ transactions, title }: { transactions: Transaction
         {transactions.length > 0 ? (
           transactions.map((txn) => <TransactionRow key={txn.id} transaction={txn} />)
         ) : (
-          <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', paddingVertical: 16 }}>
+          <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', paddingVertical: 16 }}>
             No recent activity yet.
           </Text>
         )}
@@ -838,20 +838,20 @@ function TransactionRow({ transaction }: { transaction: Transaction }) {
           alignItems: 'center', justifyContent: 'center',
         }}
       >
-        <Icon name={getIcon()} size={16} color={isCredit ? c.success : '#F87171'} />
+        <Icon name={getIcon()} size={16} color={isCredit ? c.success : c.danger} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 12, fontWeight: '500', color: c.text }}>
+        <Text style={{ fontSize: 13, fontWeight: '500', color: c.text }}>
           {transaction.description}
         </Text>
-        <Text style={{ fontSize: 10, color: c.textMuted }}>
+        <Text style={{ fontSize: 12, color: c.textMuted }}>
           {transaction.sacco_name} · {formatDate(transaction.date)}
         </Text>
       </View>
       <Text
         style={{
-          fontSize: 12, fontWeight: '600',
-          color: isCredit ? c.success : '#F87171',
+          fontSize: 13, fontWeight: '600',
+          color: isCredit ? c.success : c.danger,
         }}
       >
         {transaction.direction === 'unknown' ? '' : isCredit ? '+' : '-'}{money(transaction.amount)}
@@ -921,7 +921,7 @@ function BalanceHeroCard({
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
           <Text
             style={{
-              fontSize: 10, color: labelColor,
+              fontSize: 12, color: labelColor,
               letterSpacing: 0.6, textTransform: 'uppercase',
             }}
           >
@@ -929,7 +929,7 @@ function BalanceHeroCard({
           </Text>
           {onPress && (
             <View className="flex-row items-center gap-1" style={{ marginRight: hasBackdrop ? 28 : 0 }}>
-              <Text style={{ fontSize: 10, color: faintColor, letterSpacing: 0.3 }}>View detail</Text>
+              <Text style={{ fontSize: 12, color: faintColor, letterSpacing: 0.3 }}>View detail</Text>
               <Icon name="arrow-right" size={10} color={faintColor} />
             </View>
           )}
@@ -958,8 +958,8 @@ function StatLight({ label, value, color, mutedColor }: { label: string; value: 
   const { colors: c } = useTheme()
   return (
     <View>
-      <Text style={{ fontSize: 10, color: mutedColor ?? c.textMuted, marginBottom: 2 }}>{label}</Text>
-      <Text style={{ fontSize: 13, fontWeight: '600', color: color ?? c.text }}>{value}</Text>
+      <Text style={{ fontSize: 12, color: mutedColor ?? c.textMuted, marginBottom: 2 }}>{label}</Text>
+      <Text style={{ fontSize: 14, fontWeight: '600', color: color ?? c.text }}>{value}</Text>
     </View>
   )
 }
@@ -977,12 +977,12 @@ function InfoRow({ label, value, valueColor, hint }: { label: string; value: str
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-        <Text style={{ fontSize: 11, color: c.textMuted }}>{label}</Text>
+        <Text style={{ fontSize: 12, color: c.textMuted }}>{label}</Text>
         {hint && <InfoTip title={hint.title} text={hint.text} />}
       </View>
       <Text
         style={{
-          fontSize: 11, fontWeight: '600', color: valueColor ?? c.text,
+          fontSize: 12, fontWeight: '600', color: valueColor ?? c.text,
           textAlign: 'right', flex: 1, marginLeft: 12,
         }}
       >
@@ -1011,7 +1011,7 @@ function TrackerStep({ label, active }: { label: string; active?: boolean }) {
           <View className="w-1 h-1 rounded-full" style={{ backgroundColor: c.textFaint }} />
         )}
       </View>
-      <Text style={{ fontSize: 12, fontWeight: '500', color: active ? c.text : c.textMuted }}>
+      <Text style={{ fontSize: 13, fontWeight: '500', color: active ? c.text : c.textMuted }}>
         {label}
       </Text>
     </View>

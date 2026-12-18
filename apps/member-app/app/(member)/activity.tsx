@@ -52,7 +52,7 @@ export default function ActivityScreen() {
           </TouchableOpacity>
           <View>
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>Activity</Text>
-            <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>Payments and loan instalments across all your SACCOs</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 2 }}>Payments and loan instalments across all your SACCOs</Text>
           </View>
         </View>
       </View>
@@ -66,7 +66,7 @@ export default function ActivityScreen() {
           </View>
         ) : items.length === 0 ? (
           <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 24, alignItems: 'center' }}>
-            <Text style={{ color: c.textMuted, fontSize: 12 }}>No activity yet.</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>No activity yet.</Text>
           </View>
         ) : (
           <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 4 }}>
@@ -79,10 +79,10 @@ export default function ActivityScreen() {
                   <Icon name={iconFor(item.type)} size={16} color={c.accent} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 12, fontWeight: '500', color: c.text }}>{item.description}</Text>
-                  <Text style={{ fontSize: 10, color: c.textMuted }}>{item.sacco_name ?? 'SaccoSphere'} · {formatDate(item.date)}</Text>
+                  <Text style={{ fontSize: 13, fontWeight: '500', color: c.text }}>{item.description}</Text>
+                  <Text style={{ fontSize: 12, color: c.textMuted }}>{item.sacco_name ?? 'SaccoSphere'} · {formatDate(item.date)}</Text>
                 </View>
-                <Text style={{ fontSize: 12, fontWeight: '600', color: c.text }}>{money(item.amount)}</Text>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: c.text }}>{money(item.amount)}</Text>
               </View>
             ))}
           </View>
@@ -94,7 +94,7 @@ export default function ActivityScreen() {
             disabled={isFetching}
             style={{ marginTop: 14, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: c.border, alignItems: 'center' }}
           >
-            {isFetching ? <ActivityIndicator color={c.textMuted} /> : <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>Load more</Text>}
+            {isFetching ? <ActivityIndicator color={c.textMuted} /> : <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>Load more</Text>}
           </TouchableOpacity>
         )}
       </ScrollView>

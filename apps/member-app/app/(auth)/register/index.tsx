@@ -15,6 +15,7 @@ import {
   configureGoogleSignIn,
 } from '../../../lib/googleAuth'
 import { useTheme } from '../../../theme/ThemeProvider'
+import { BRAND_COLORS } from '../../../theme/tokens'
 
 // Fixed gutter: screens sit in a phone-width column on web (app/_layout.tsx),
 // so there is no need to measure the window (a one-time module-level
@@ -117,7 +118,7 @@ export default function RegisterStep1() {
   }
 
   const passwordStrength = getPasswordStrength(password)
-  const strengthColors = ['#EF4444', '#F59E0B', '#F59E0B', '#10B981', '#10B981']
+  const strengthColors = [c.danger, c.warning, c.warning, c.success, c.success]
   const strengthLabels = ['Weak', 'Fair', 'Good', 'Strong', 'Very Strong']
 
   const onNext = handleSubmit((data) => {
@@ -167,7 +168,7 @@ export default function RegisterStep1() {
         style={{ borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}
         onPress={handleGoogleSignUp}
       >
-        <View className="w-4 h-4 rounded-full" style={{ backgroundColor: '#4285F4' }} />
+        <View className="w-4 h-4 rounded-full" style={{ backgroundColor: BRAND_COLORS.google }} />
         <Text className="text-xs font-medium" style={{ color: c.text }}>
           Sign up with Google
         </Text>
@@ -192,7 +193,7 @@ export default function RegisterStep1() {
           <TextInput
             className="border rounded-xl p-2.5 text-sm mb-2"
             style={{
-              borderColor: errors.email ? '#EF4444' : c.border,
+              borderColor: errors.email ? c.danger : c.border,
               color: c.text,
               backgroundColor: c.surface,
             }}
@@ -205,7 +206,7 @@ export default function RegisterStep1() {
           />
         )}
       />
-      {errors.email && <Text className="text-red-500 text-xs mb-1">{errors.email.message}</Text>}
+      {errors.email && <Text className="text-xs mb-1" style={{ color: c.danger }}>{errors.email.message}</Text>}
 
       {/* First & Last name row */}
       <View className="flex-row gap-2">
@@ -220,7 +221,7 @@ export default function RegisterStep1() {
               <TextInput
                 className="border rounded-xl p-2.5 text-sm mb-2"
                 style={{
-                  borderColor: errors.first_name ? '#EF4444' : c.border,
+                  borderColor: errors.first_name ? c.danger : c.border,
                   color: c.text,
                   backgroundColor: c.surface,
                 }}
@@ -231,7 +232,7 @@ export default function RegisterStep1() {
               />
             )}
           />
-          {errors.first_name && <Text className="text-red-500 text-xs mb-1">{errors.first_name.message}</Text>}
+          {errors.first_name && <Text className="text-xs mb-1" style={{ color: c.danger }}>{errors.first_name.message}</Text>}
         </View>
         <View className="flex-1">
           <Text className="text-xs font-medium mb-1" style={{ color: c.textMuted }}>
@@ -244,7 +245,7 @@ export default function RegisterStep1() {
               <TextInput
                 className="border rounded-xl p-2.5 text-sm mb-2"
                 style={{
-                  borderColor: errors.last_name ? '#EF4444' : c.border,
+                  borderColor: errors.last_name ? c.danger : c.border,
                   color: c.text,
                   backgroundColor: c.surface,
                 }}
@@ -255,7 +256,7 @@ export default function RegisterStep1() {
               />
             )}
           />
-          {errors.last_name && <Text className="text-red-500 text-xs mb-1">{errors.last_name.message}</Text>}
+          {errors.last_name && <Text className="text-xs mb-1" style={{ color: c.danger }}>{errors.last_name.message}</Text>}
         </View>
       </View>
 
@@ -270,7 +271,7 @@ export default function RegisterStep1() {
           <TextInput
             className="border rounded-xl p-2.5 text-sm mb-2"
             style={{
-              borderColor: errors.phone_number ? '#EF4444' : c.border,
+              borderColor: errors.phone_number ? c.danger : c.border,
               color: c.text,
               backgroundColor: c.surface,
             }}
@@ -282,7 +283,7 @@ export default function RegisterStep1() {
           />
         )}
       />
-      {errors.phone_number && <Text className="text-red-500 text-xs mb-1">{errors.phone_number.message}</Text>}
+      {errors.phone_number && <Text className="text-xs mb-1" style={{ color: c.danger }}>{errors.phone_number.message}</Text>}
 
       {/* Password */}
       <Text className="text-xs font-medium mb-1" style={{ color: c.textMuted }}>
@@ -294,7 +295,7 @@ export default function RegisterStep1() {
         render={({ field: { onChange, value } }) => (
           <View
             className="flex-row items-center border rounded-xl mb-1"
-            style={{ borderColor: errors.password ? '#EF4444' : c.border, backgroundColor: c.surface }}
+            style={{ borderColor: errors.password ? c.danger : c.border, backgroundColor: c.surface }}
           >
             <TextInput
               className="flex-1 p-2.5 pr-2 text-sm"
@@ -318,7 +319,7 @@ export default function RegisterStep1() {
           </View>
         )}
       />
-      {errors.password && <Text className="text-red-500 text-xs mb-1">{errors.password.message}</Text>}
+      {errors.password && <Text className="text-xs mb-1" style={{ color: c.danger }}>{errors.password.message}</Text>}
 
       {/* Password strength indicator */}
       <View className="flex-row gap-1 mb-2">
@@ -344,7 +345,7 @@ export default function RegisterStep1() {
         render={({ field: { onChange, value } }) => (
           <View
             className="flex-row items-center border rounded-xl mb-1"
-            style={{ borderColor: errors.password2 ? '#EF4444' : c.border, backgroundColor: c.surface }}
+            style={{ borderColor: errors.password2 ? c.danger : c.border, backgroundColor: c.surface }}
           >
             <TextInput
               className="flex-1 p-2.5 pr-2 text-sm"
@@ -368,10 +369,10 @@ export default function RegisterStep1() {
           </View>
         )}
       />
-      {errors.password2 && <Text className="text-red-500 text-xs mb-1">{errors.password2.message}</Text>}
+      {errors.password2 && <Text className="text-xs mb-1" style={{ color: c.danger }}>{errors.password2.message}</Text>}
 
       {/* Terms */}
-      <Text className="text-xs leading-5 mb-4" style={{ color: c.textMuted }}>
+      <Text className="text-xs leading-[20px] mb-4" style={{ color: c.textMuted }}>
         By continuing you agree to our{' '}
         <Text style={{ color: c.accent, fontWeight: '600' }}>Terms of Service</Text> and{' '}
         <Text style={{ color: c.accent, fontWeight: '600' }}>Privacy Policy</Text>.
@@ -383,7 +384,7 @@ export default function RegisterStep1() {
         style={{ backgroundColor: c.accent, opacity: 1 }}
         onPress={onNext}
       >
-        <Text className="text-white text-xs font-semibold">Continue →</Text>
+        <Text className="text-xs font-semibold" style={{ color: c.onAccent }}>Continue →</Text>
       </TouchableOpacity>
 
     </KeyboardAwareScreen>

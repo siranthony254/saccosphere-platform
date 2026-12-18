@@ -40,9 +40,9 @@ export default function ForgotPassword() {
     >
       <Text style={{ color: c.accent, fontWeight: '700', fontSize: 20, marginBottom: 32 }}>SaccoSphere</Text>
 
-      <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '500', marginBottom: 6 }}>Email or phone number</Text>
+      <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '500', marginBottom: 6 }}>Email or phone number</Text>
       <TextInput
-        style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontSize: 14, marginBottom: 16, color: c.text, backgroundColor: c.surface }}
+        style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontSize: 15, marginBottom: 16, color: c.text, backgroundColor: c.surface }}
         value={value}
         onChangeText={setValue}
         placeholder="email or +254 7XX XXX XXX"
@@ -56,18 +56,18 @@ export default function ForgotPassword() {
         onPress={handleReset}
         disabled={!value || loading}
       >
-        {loading ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>Send reset link</Text>}
+        {loading ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '600' }}>Send reset link</Text>}
       </TouchableOpacity>
 
       {sent && (
         <View style={{ backgroundColor: c.success + '26', borderRadius: 12, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: c.success }}>
-          <Text style={{ color: c.success, fontSize: 12, fontWeight: '600', marginBottom: 6 }}>Check your inbox</Text>
-          <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 18 }}>A reset link was sent to {value}. Redirecting to reset page...</Text>
+          <Text style={{ color: c.success, fontSize: 13, fontWeight: '600', marginBottom: 6 }}>Check your inbox</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 19 }}>A reset link was sent to {value}. Redirecting to reset page...</Text>
         </View>
       )}
 
       <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" style={{ alignItems: 'center' }}>
-        <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>← Back to login</Text>
+        <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>← Back to login</Text>
       </TouchableOpacity>
     </KeyboardAwareScreen>
   )

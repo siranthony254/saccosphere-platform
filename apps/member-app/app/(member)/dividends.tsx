@@ -45,7 +45,7 @@ export default function MemberDividendsScreen() {
             </TouchableOpacity>
             <View>
               <Text style={{ color: c.text, fontSize: 19, fontWeight: '700' }}>Annual Dividends</Text>
-              <Text style={{ color: c.textMuted, fontSize: 11 }}>Dividends credited to your SACCO savings</Text>
+              <Text style={{ color: c.textMuted, fontSize: 12 }}>Dividends credited to your SACCO savings</Text>
             </View>
           </View>
         </View>
@@ -53,7 +53,7 @@ export default function MemberDividendsScreen() {
         {/* Metrics */}
         <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
           <View style={{ backgroundColor: 'rgba(109, 40, 217, 0.2)', borderWidth: 1, borderColor: 'rgba(109, 40, 217, 0.4)', borderRadius: 16, padding: 16, marginBottom: 14 }}>
-            <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 4 }}>
+            <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 4 }}>
               Total Dividends Received
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -64,7 +64,7 @@ export default function MemberDividendsScreen() {
             </View>
             <View className="flex-row items-center gap-1.5 mt-2">
               <Icon name="check" size={14} color={c.success} />
-              <Text style={{ color: c.success, fontSize: 11, fontWeight: '600' }}>
+              <Text style={{ color: c.success, fontSize: 12, fontWeight: '600' }}>
                 Credited directly to your SACCO savings
               </Text>
             </View>
@@ -72,7 +72,7 @@ export default function MemberDividendsScreen() {
 
           <View style={{ flexDirection: 'row', gap: 10, marginBottom: 18 }}>
             <View style={{ flex: 1, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12 }}>
-              <Text style={{ color: c.textMuted, fontSize: 10, fontWeight: '600', textTransform: 'uppercase' }}>
+              <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '600', textTransform: 'uppercase' }}>
                 Payments
               </Text>
               <Text style={{ color: c.text, fontSize: 15, fontWeight: '700', marginTop: 3 }}>
@@ -81,7 +81,7 @@ export default function MemberDividendsScreen() {
             </View>
 
             <View style={{ flex: 1, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12 }}>
-              <Text style={{ color: c.textMuted, fontSize: 10, fontWeight: '600', textTransform: 'uppercase' }}>
+              <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '600', textTransform: 'uppercase' }}>
                 Last credited
               </Text>
               <Text style={{ color: c.text, fontSize: 15, fontWeight: '700', marginTop: 3 }}>
@@ -91,22 +91,22 @@ export default function MemberDividendsScreen() {
           </View>
 
           {/* History */}
-          <Text style={{ color: c.text, fontSize: 14, fontWeight: '700', marginBottom: 10 }}>
+          <Text style={{ color: c.text, fontSize: 15, fontWeight: '700', marginBottom: 10 }}>
             Dividend Payments
           </Text>
 
           {isLoading ? (
             <View style={{ paddingVertical: 40, alignItems: 'center' }}>
               <ActivityIndicator color={c.accent} size="large" />
-              <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 10 }}>Loading dividend payments...</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 10 }}>Loading dividend payments...</Text>
             </View>
           ) : dividendPayouts.length === 0 ? (
             <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 24, alignItems: 'center' }}>
               <View className="mb-3 w-12 h-12 rounded-full items-center justify-center" style={{ backgroundColor: c.surfaceAlt }}>
                 <Icon name="dividend" size={24} color={c.textMuted} />
               </View>
-              <Text style={{ color: c.text, fontSize: 14, fontWeight: '700', marginBottom: 4 }}>No dividends yet</Text>
-              <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 18 }}>
+              <Text style={{ color: c.text, fontSize: 15, fontWeight: '700', marginBottom: 4 }}>No dividends yet</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 19 }}>
                 When your SACCO board disburses an annual dividend, the amount credited to your savings will appear here.
               </Text>
             </View>
@@ -127,10 +127,10 @@ export default function MemberDividendsScreen() {
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Icon name="dividend" size={20} color={c.success} />
                     <View>
-                      <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>
+                      <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>
                         Financial Year {item.financial_year}
                       </Text>
-                      <Text style={{ color: c.textMuted, fontSize: 11 }}>{item.sacco_name}</Text>
+                      <Text style={{ color: c.textMuted, fontSize: 12 }}>{item.sacco_name}</Text>
                     </View>
                   </View>
                   <Badge label="Credited" variant="success" />
@@ -138,25 +138,25 @@ export default function MemberDividendsScreen() {
 
                 <View style={{ borderTopWidth: 0.5, borderTopColor: c.border, paddingTop: 8, gap: 4 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ color: c.textMuted, fontSize: 11 }}>Credited on</Text>
-                    <Text style={{ color: c.text, fontSize: 11, fontWeight: '600' }}>{formatDate(item.disbursed_at)}</Text>
+                    <Text style={{ color: c.textMuted, fontSize: 12 }}>Credited on</Text>
+                    <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{formatDate(item.disbursed_at)}</Text>
                   </View>
                   {!!item.reference && (
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text style={{ color: c.textMuted, fontSize: 11 }}>Reference</Text>
-                      <Text style={{ color: c.textMuted, fontSize: 11 }}>{item.reference}</Text>
+                      <Text style={{ color: c.textMuted, fontSize: 12 }}>Reference</Text>
+                      <Text style={{ color: c.textMuted, fontSize: 12 }}>{item.reference}</Text>
                     </View>
                   )}
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 6, borderTopWidth: 0.5, borderTopColor: c.border }}>
-                    <Text style={{ color: c.text, fontSize: 12, fontWeight: '700' }}>Amount credited</Text>
-                    <Text style={{ color: c.success, fontSize: 13, fontWeight: '800' }}>{money(item.net_dividend)}</Text>
+                    <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>Amount credited</Text>
+                    <Text style={{ color: c.success, fontSize: 14, fontWeight: '800' }}>{money(item.net_dividend)}</Text>
                   </View>
                 </View>
               </View>
             ))
           )}
 
-          <Text style={{ color: c.textMuted, fontSize: 10, textAlign: 'center', lineHeight: 15, marginTop: 12 }}>
+          <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 17, marginTop: 12 }}>
             Amounts shown are the net dividend credited to your savings. For the full gross / withholding-tax breakdown, contact your SACCO.
           </Text>
         </View>

@@ -168,7 +168,7 @@ export default function PayScreen() {
       <DeepSpaceBackground>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator color={c.accent} />
-          <Text style={{ color: c.textFaint, fontSize: 12, marginTop: 10 }}>Loading payment details...</Text>
+          <Text style={{ color: c.textFaint, fontSize: 13, marginTop: 10 }}>Loading payment details...</Text>
         </View>
       </DeepSpaceBackground>
     )
@@ -192,7 +192,7 @@ export default function PayScreen() {
           <Text style={{ color: c.text, fontSize: 16, fontWeight: '700', marginBottom: 8, textAlign: 'center' }}>
             No savings account yet
           </Text>
-          <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 20, marginBottom: 24 }}>
+          <Text style={{ color: c.textMuted, fontSize: 14, textAlign: 'center', lineHeight: 21, marginBottom: 24 }}>
             {saccoName} hasn&apos;t opened a savings account for you yet, so there&apos;s nothing to contribute
             into. Contact them to get one set up.
           </Text>
@@ -200,7 +200,7 @@ export default function PayScreen() {
             style={{ backgroundColor: c.accent, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 32 }}
             onPress={() => router.back()}
           >
-            <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '700' }}>Go back</Text>
+            <Text style={{ color: c.onAccent, fontSize: 15, fontWeight: '700' }}>Go back</Text>
           </TouchableOpacity>
         </View>
       </DeepSpaceBackground>
@@ -266,7 +266,7 @@ export default function PayScreen() {
           contentContainerStyle={{ padding: 20, paddingTop: insets.top, paddingBottom: insets.bottom + 20 }}
         >
           <Text style={{ color: c.text, fontSize: 22, fontWeight: '700', marginBottom: 6 }}>Bank transfer</Text>
-          <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 20, marginBottom: 24 }}>
+          <Text style={{ color: c.textMuted, fontSize: 14, lineHeight: 21, marginBottom: 24 }}>
             Use your SACCO bank instructions to complete this payment. The app will reflect the payment after the SACCO posts it.
           </Text>
           <View style={{ backgroundColor: c.surface, borderRadius: 20, borderWidth: 1, borderColor: c.border, padding: 16, marginBottom: 24 }}>
@@ -279,7 +279,7 @@ export default function PayScreen() {
             style={{ backgroundColor: c.accent, borderRadius: 16, paddingVertical: 14, alignItems: 'center' }}
             onPress={() => setMethodStep('method')}
           >
-            <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '700' }}>Back to methods</Text>
+            <Text style={{ color: c.onAccent, fontSize: 15, fontWeight: '700' }}>Back to methods</Text>
           </TouchableOpacity>
         </ScrollView>
       </DeepSpaceBackground>
@@ -301,11 +301,11 @@ export default function PayScreen() {
           </TouchableOpacity>
           <View>
             <Text className="text-xl font-bold" style={{ color: c.text }}>{title}</Text>
-            <Text className="text-[10px] font-bold uppercase tracking-wider" style={{ color: c.textFaint }}>{subtitle}</Text>
+            <Text className="text-[12px] font-bold uppercase tracking-wider" style={{ color: c.textFaint }}>{subtitle}</Text>
           </View>
         </View>
 
-        <Text className="text-[10px] font-bold uppercase mb-3 ml-1" style={{ color: c.textMuted }}>Enter Amount (KES)</Text>
+        <Text className="text-[12px] font-bold uppercase mb-3 ml-1" style={{ color: c.textMuted }}>Enter Amount (KES)</Text>
         <TextInput
           style={{ color: c.text, fontSize: 42, fontWeight: '800', borderBottomWidth: 2, borderBottomColor: c.accent, paddingBottom: 12, marginBottom: 32 }}
           value={amount}
@@ -335,7 +335,7 @@ export default function PayScreen() {
           disabled={!numericAmount || !validRepayment || !feePreview}
           onPress={() => setMethodStep('method')}
         >
-          <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '800' }}>CONTINUE TO PAYMENT →</Text>
+          <Text style={{ color: c.onAccent, fontSize: 15, fontWeight: '800' }}>CONTINUE TO PAYMENT →</Text>
         </TouchableOpacity>
 
         {!isRepayment ? (
@@ -343,7 +343,7 @@ export default function PayScreen() {
             style={{ alignItems: 'center', paddingVertical: 16 }}
             onPress={() => router.push('/(member)/how-to-pay' as any)}
           >
-            <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>Prefer to pay from the M-Pesa menu? See how →</Text>
+            <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>Prefer to pay from the M-Pesa menu? See how →</Text>
           </TouchableOpacity>
         ) : null}
       </KeyboardAwareScrollView>
@@ -355,8 +355,8 @@ function BankRow({ label, value }: { label: string; value: string }) {
   const { colors: c } = useTheme()
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.border }}>
-      <Text style={{ color: c.textMuted, fontSize: 12 }}>{label}</Text>
-      <Text style={{ color: c.text, fontSize: 12, fontWeight: '700', flexShrink: 1, textAlign: 'right' }}>{value}</Text>
+      <Text style={{ color: c.textMuted, fontSize: 13 }}>{label}</Text>
+      <Text style={{ color: c.text, fontSize: 13, fontWeight: '700', flexShrink: 1, textAlign: 'right' }}>{value}</Text>
     </View>
   )
 }

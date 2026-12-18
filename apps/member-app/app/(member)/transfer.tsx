@@ -136,16 +136,16 @@ export default function TransferScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
         <View style={{ flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center', gap: 16 }}>
           <Text style={{ color: c.text, fontSize: 18, fontWeight: '800', textAlign: 'center' }}>Transfer complete</Text>
-          <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center' }}>
+          <Text style={{ color: c.textMuted, fontSize: 14, textAlign: 'center' }}>
             KES {result.amount.toLocaleString()} moved to {DESTINATION_LABELS[destinationKind].toLowerCase()}.{'\n'}
             Remaining FOSA balance: KES {result.source_balance.toLocaleString()}.
           </Text>
-          <Text style={{ color: c.textFaint, fontSize: 11 }}>Ref: {result.reference}</Text>
+          <Text style={{ color: c.textFaint, fontSize: 12 }}>Ref: {result.reference}</Text>
           <TouchableOpacity
             onPress={() => router.back()}
             style={{ backgroundColor: c.accent, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 28, marginTop: 8 }}
           >
-            <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '800' }}>Done</Text>
+            <Text style={{ color: c.onAccent, fontSize: 15, fontWeight: '800' }}>Done</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -156,21 +156,21 @@ export default function TransferScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
         <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" style={{ marginBottom: 12 }}>
-          <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>← Back</Text>
+          <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>← Back</Text>
         </TouchableOpacity>
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Transfer between accounts</Text>
-        <Text style={{ color: c.textMuted, fontSize: 11, marginTop: 2 }}>{membership?.sacco_name ?? slug}</Text>
+        <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>{membership?.sacco_name ?? slug}</Text>
       </View>
 
       {savingsQuery.isLoading ? (
         <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={c.accent} /></View>
       ) : blockedReason ? (
         <View style={{ padding: 24 }}>
-          <Text accessibilityRole="alert" style={{ color: c.textMuted, fontSize: 13 }}>{blockedReason}</Text>
+          <Text accessibilityRole="alert" style={{ color: c.textMuted, fontSize: 14 }}>{blockedReason}</Text>
         </View>
       ) : !fosaAccount ? (
         <View style={{ padding: 24 }}>
-          <Text style={{ color: c.textMuted, fontSize: 13 }}>
+          <Text style={{ color: c.textMuted, fontSize: 14 }}>
             You need an active FOSA savings account to send an internal transfer — this is always the source.
           </Text>
         </View>
@@ -181,13 +181,13 @@ export default function TransferScreen() {
           bottomOffset={24}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>From</Text>
+          <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>From</Text>
           <View style={{ padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, marginBottom: 20 }}>
-            <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>FOSA savings</Text>
-            <Text style={{ color: c.textMuted, fontSize: 12 }}>{available === null ? 'Available balance will be checked by your SACCO.' : 'Available KES ' + available.toLocaleString()}</Text>
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>FOSA savings</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>{available === null ? 'Available balance will be checked by your SACCO.' : 'Available KES ' + available.toLocaleString()}</Text>
           </View>
 
-          <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>To</Text>
+          <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>To</Text>
           <View style={{ gap: 8, marginBottom: 20 }}>
             {(Object.keys(DESTINATION_LABELS) as DestinationKind[]).map((kind) => {
               const on = destinationKind === kind
@@ -199,8 +199,8 @@ export default function TransferScreen() {
                   disabled={disabled}
                   style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: on ? c.success : c.border, backgroundColor: on ? 'rgba(16,185,129,0.12)' : c.surface, opacity: disabled ? 0.4 : 1 }}
                 >
-                  <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{DESTINATION_LABELS[kind]}</Text>
-                  {disabled ? <Text style={{ color: c.textFaint, fontSize: 11 }}>Not available</Text> : null}
+                  <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>{DESTINATION_LABELS[kind]}</Text>
+                  {disabled ? <Text style={{ color: c.textFaint, fontSize: 12 }}>Not available</Text> : null}
                 </TouchableOpacity>
               )
             })}
@@ -208,7 +208,7 @@ export default function TransferScreen() {
 
           {destinationKind === 'LOAN_REPAYMENT' && repayableLoans.length > 0 ? (
             <View style={{ marginBottom: 20 }}>
-              <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Which loan</Text>
+              <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Which loan</Text>
               <View style={{ gap: 8 }}>
                 {repayableLoans.map((l: any) => {
                   const on = (loanId ?? repayableLoans[0]?.id) === l.id
@@ -218,8 +218,8 @@ export default function TransferScreen() {
                       onPress={() => setLoanId(l.id)}
                       style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 12, borderRadius: 10, borderWidth: 1, borderColor: on ? c.success : c.border, backgroundColor: on ? 'rgba(16,185,129,0.12)' : c.surface }}
                     >
-                      <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{l.loan_product_label}</Text>
-                      <Text style={{ color: c.textMuted, fontSize: 12 }}>KES {Number(l.balance_remaining ?? 0).toLocaleString()}</Text>
+                      <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{l.loan_product_label}</Text>
+                      <Text style={{ color: c.textMuted, fontSize: 13 }}>KES {Number(l.balance_remaining ?? 0).toLocaleString()}</Text>
                     </TouchableOpacity>
                   )
                 })}
@@ -229,7 +229,7 @@ export default function TransferScreen() {
 
           {destinationKind === 'MEMBER' ? (
             <View style={{ marginBottom: 20 }}>
-              <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Recipient's member number</Text>
+              <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Recipient's member number</Text>
               <TextInput
                 value={memberNumber}
                 onChangeText={setMemberNumber}
@@ -237,13 +237,13 @@ export default function TransferScreen() {
                 placeholderTextColor={c.textFaint}
                 style={{ color: c.text, fontSize: 15, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 12, backgroundColor: c.surface }}
               />
-              <Text style={{ color: c.textFaint, fontSize: 11, marginTop: 6 }}>
+              <Text style={{ color: c.textFaint, fontSize: 12, marginTop: 6 }}>
                 Not the short paybill number on your "how to pay" screen — this is your SACCO membership number.
               </Text>
             </View>
           ) : null}
 
-          <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Amount (KES)</Text>
+          <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Amount (KES)</Text>
           <TextInput
             value={amount}
             onChangeText={setAmount}
@@ -258,7 +258,7 @@ export default function TransferScreen() {
             disabled={transfer.isPending}
             style={{ backgroundColor: c.accent, borderRadius: 14, padding: 16, alignItems: 'center', opacity: transfer.isPending ? 0.6 : 1 }}
           >
-            {transfer.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '800' }}>Transfer</Text>}
+            {transfer.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 15, fontWeight: '800' }}>Transfer</Text>}
           </TouchableOpacity>
         </KeyboardAwareScrollView>
       )}

@@ -19,10 +19,10 @@ export default function HowToPayScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
         <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" style={{ marginBottom: 12 }}>
-          <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>← Back</Text>
+          <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>← Back</Text>
         </TouchableOpacity>
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>How to pay via paybill</Text>
-        <Text style={{ color: c.textMuted, fontSize: 11, marginTop: 2 }}>
+        <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>
           Pay directly from the M-Pesa menu on your phone — no need to open the app.
         </Text>
       </View>
@@ -35,7 +35,7 @@ export default function HowToPayScreen() {
           refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={c.accent} />}
         >
           {rows.length === 0 ? (
-            <Text style={{ color: c.textMuted, fontSize: 13 }}>No SACCO memberships found.</Text>
+            <Text style={{ color: c.textMuted, fontSize: 14 }}>No SACCO memberships found.</Text>
           ) : (
             rows.map((row) => (
               <View key={row.sacco_id} style={{ borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, padding: 16 }}>
@@ -52,7 +52,7 @@ export default function HowToPayScreen() {
 
                     {row.aliases.length > 0 ? (
                       <View style={{ gap: 8, marginBottom: 12 }}>
-                        <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 }}>
+                        <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 }}>
                           Or pay a specific account
                         </Text>
                         {row.aliases.map((alias: { alias: string; target_type: string; label: string }) => (
@@ -61,8 +61,8 @@ export default function HowToPayScreen() {
                             onPress={() => copy(alias.alias, alias.label)}
                             style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 10, borderRadius: 10, backgroundColor: c.bg, borderWidth: 1, borderColor: c.border }}
                           >
-                            <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{alias.label}</Text>
-                            <Text style={{ color: c.accent, fontSize: 12, fontWeight: '700' }}>{alias.alias}</Text>
+                            <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{alias.label}</Text>
+                            <Text style={{ color: c.accent, fontSize: 13, fontWeight: '700' }}>{alias.alias}</Text>
                           </TouchableOpacity>
                         ))}
                       </View>
@@ -70,7 +70,7 @@ export default function HowToPayScreen() {
                   </>
                 ) : null}
 
-                <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 18 }}>{row.instructions}</Text>
+                <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 19 }}>{row.instructions}</Text>
               </View>
             ))
           )}
@@ -84,7 +84,7 @@ function InfoBlock({ label, value, onCopy }: { label: string; value: string; onC
   const { colors: c } = useTheme()
   return (
     <TouchableOpacity onPress={onCopy} style={{ flex: 1, padding: 12, borderRadius: 10, backgroundColor: c.bg, borderWidth: 1, borderColor: c.border }}>
-      <Text style={{ color: c.textMuted, fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>{label}</Text>
+      <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>{label}</Text>
       <Text style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>{value}</Text>
     </TouchableOpacity>
   )

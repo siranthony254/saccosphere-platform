@@ -83,8 +83,8 @@ export default function ElectionHub() {
     return (
       <ScrollView contentContainerStyle={{ paddingHorizontal: PADDING_H, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 20 }} style={{ backgroundColor: c.bg }}>
         <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 20, alignItems: 'center' }}>
-          <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>Invalid Link</Text>
-          <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 20 }}>
+          <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', marginBottom: 4 }}>Invalid Link</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 21 }}>
             Open this screen from the election link you were sent.
           </Text>
         </View>
@@ -98,22 +98,22 @@ export default function ElectionHub() {
         <Text style={{ color: c.text, fontSize: 16, fontWeight: '700', marginBottom: 4 }}>
           {title || (electionType && ELECTION_TYPE_LABELS[electionType]) || 'SACCO Election'}
         </Text>
-        {!!electionType && <Text style={{ color: c.textMuted, fontSize: 12 }}>{ELECTION_TYPE_LABELS[electionType] || electionType}</Text>}
+        {!!electionType && <Text style={{ color: c.textMuted, fontSize: 13 }}>{ELECTION_TYPE_LABELS[electionType] || electionType}</Text>}
       </View>
 
       <Text selectable style={{color:c.text}}>{electionId}</Text>
       {resultsQuery.isError && (resultsQuery.error as any).status !== 404 && <Text style={{color:c.text}}>Could not check certified results.</Text>}
       {!resultsAvailable && !recall && (
       <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16, marginBottom: 16 }}>
-        <Text style={{ color: c.text, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 }}>Stand as a Candidate</Text>
+        <Text style={{ color: c.text, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 }}>Stand as a Candidate</Text>
         {nominated ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Icon name="success" size={16} color={c.success} />
-            <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>You're nominated. Watch for a vetting update.</Text>
+            <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>You're nominated. Watch for a vetting update.</Text>
           </View>
         ) : (
           <>
-            <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 18, marginBottom: 12 }}>
+            <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 12 }}>
               If nominations are open and you're eligible, you can put yourself forward.
             </Text>
             <TouchableOpacity
@@ -121,7 +121,7 @@ export default function ElectionHub() {
               onPress={() => nominate.mutate()}
               disabled={nominate.isPending}
             >
-              {nominate.isPending ? <ActivityIndicator color={c.accent} /> : <Text style={{ color: c.accent, fontSize: 12, fontWeight: '700' }}>Nominate Myself</Text>}
+              {nominate.isPending ? <ActivityIndicator color={c.accent} /> : <Text style={{ color: c.accent, fontSize: 13, fontWeight: '700' }}>Nominate Myself</Text>}
             </TouchableOpacity>
           </>
         )}
@@ -130,13 +130,13 @@ export default function ElectionHub() {
       )}
       {!resultsAvailable && (
         <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16, marginBottom: 16 }}>
-          <Text style={{ color: c.text, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 }}>
+          <Text style={{ color: c.text, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 }}>
             Cast Your Secret Ballot {seatsAvailable > 1 ? `(choose up to ${seatsAvailable})` : ''}
           </Text>
           {voted ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Icon name="success" size={16} color={c.success} />
-              <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>Your vote has been recorded. Thank you.</Text>
+              <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>Your vote has been recorded. Thank you.</Text>
             </View>
           ) : (
             <>
@@ -156,7 +156,7 @@ export default function ElectionHub() {
                       <View style={{ width: 20, height: 20, borderRadius: seatsAvailable === 1 ? 10 : 4, borderWidth: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? c.accent : 'transparent', borderColor: selected ? c.accent : c.textFaint }}>
                         {selected && <Icon name="check" size={12} color={c.onAccent} />}
                       </View>
-                      <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{cand.name}</Text>
+                      <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>{cand.name}</Text>
                     </TouchableOpacity>
                   )
                 })}
@@ -166,9 +166,9 @@ export default function ElectionHub() {
                 onPress={() => Alert.alert('Submit final ballot?', recall ? selectedCandidateIds.join(', ') : codes, [{text:'Cancel',style:'cancel'},{text:'Submit',onPress:()=>castVote.mutate()}])}
                 disabled={(recall ? selectedCandidateIds.length === 0 : !codes.trim()) || castVote.isPending}
               >
-                {castVote.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '700' }}>Submit Vote</Text>}
+                {castVote.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '700' }}>Submit Vote</Text>}
               </TouchableOpacity>
-              <Text style={{ color: c.textFaint, fontSize: 10, textAlign: 'center', marginTop: 10, lineHeight: 15 }}>
+              <Text style={{ color: c.textFaint, fontSize: 12, textAlign: 'center', marginTop: 10, lineHeight: 17 }}>
                 Check your selections carefully. You can only vote once.
               </Text>
             </>
@@ -179,7 +179,7 @@ export default function ElectionHub() {
       {/* Results */}
       {resultsAvailable && (
         <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16, marginBottom: 16 }}>
-          <Text style={{ color: c.text, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 }}>Certified Results</Text>
+          <Text style={{ color: c.text, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 }}>Certified Results</Text>
           <View style={{ gap: 8 }}>
             {resultsQuery.data
               .slice()
@@ -188,9 +188,9 @@ export default function ElectionHub() {
                 <View key={row.option_code} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: c.border }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     {row.is_elected && <Icon name="success" size={14} color={c.success} />}
-                    <Text style={{ color: c.text, fontSize: 12, fontWeight: row.is_elected ? '700' : '500' }}>{candidateNameFor(row.option_code)}</Text>
+                    <Text style={{ color: c.text, fontSize: 13, fontWeight: row.is_elected ? '700' : '500' }}>{candidateNameFor(row.option_code)}</Text>
                   </View>
-                  <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '600' }}>{row.votes_count} vote{row.votes_count === 1 ? '' : 's'}</Text>
+                  <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600' }}>{row.votes_count} vote{row.votes_count === 1 ? '' : 's'}</Text>
                 </View>
               ))}
           </View>

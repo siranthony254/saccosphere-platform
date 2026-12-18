@@ -49,18 +49,18 @@ export default function ConfirmDisbursement() {
       {state === 'loading' && (
         <View style={{ alignItems: 'center', paddingVertical: 24 }}>
           <ActivityIndicator color={c.success} />
-          <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 12 }}>Confirming…</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 12 }}>Confirming…</Text>
         </View>
       )}
 
       {state !== 'loading' && (
-        <Text style={{ color: state === 'done' ? c.success : c.text, fontSize: 13, lineHeight: 20, marginBottom: 24 }}>
+        <Text style={{ color: state === 'done' ? c.success : c.text, fontSize: 14, lineHeight: 21, marginBottom: 24 }}>
           {message}
         </Text>
       )}
 
       {state === 'error' && !!token && (
-        <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 18, marginBottom: 24 }}>
+        <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 24 }}>
           If you did not receive the money, raise a dispute instead.
         </Text>
       )}
@@ -70,12 +70,12 @@ export default function ConfirmDisbursement() {
           style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12, padding: 14, alignItems: 'center', marginBottom: 12 }}
           onPress={() => router.replace({ pathname: '/dispute-disbursement', params: { token: String(token) } })}
         >
-          <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>I did not receive it — raise a dispute</Text>
+          <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>I did not receive it — raise a dispute</Text>
         </TouchableOpacity>
       )}
 
       <TouchableOpacity onPress={() => router.replace('/(member)')} style={{ alignItems: 'center', marginTop: 8 }}>
-        <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>Go to dashboard</Text>
+        <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>Go to dashboard</Text>
       </TouchableOpacity>
     </SafeAreaView>
   )

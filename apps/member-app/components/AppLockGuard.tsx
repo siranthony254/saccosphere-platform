@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   title: { fontSize: 16, fontWeight: '700', marginBottom: 6 },
-  subtitle: { fontSize: 12, textAlign: 'center', marginBottom: 24, lineHeight: 18 },
+  subtitle: { fontSize: 13, textAlign: 'center', marginBottom: 24, lineHeight: 19 },
   button: { paddingHorizontal: 32, paddingVertical: 12, borderRadius: 12 },
-  buttonText: { fontSize: 13, fontWeight: '700' },
+  buttonText: { fontSize: 14, fontWeight: '700' },
 })

@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DeepSpaceBackground } from '../DeepSpaceBackground'
 import { Icon } from '../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
+import { BRAND_COLORS } from '../../theme/tokens'
 
 
 interface PaymentMethodSelectorProps {
@@ -59,10 +60,10 @@ export default function PaymentMethodSelector({
               borderColor: 'rgba(109, 40, 217, 0.2)',
             }}
           >
-            <Icon name={title.includes('Contribute') ? 'cash' : title.includes('Loan') ? 'file' : 'card'} size={24} color="#6D28D9" />
+            <Icon name={title.includes('Contribute') ? 'cash' : title.includes('Loan') ? 'file' : 'card'} size={24} color={c.accent} />
           </View>
           <Text style={{ fontSize: 24, fontWeight: '800', color: c.text }}>{title}</Text>
-          <Text style={{ fontSize: 13, color: c.textMuted, marginTop: 6, lineHeight: 20 }}>
+          <Text style={{ fontSize: 14, color: c.textMuted, marginTop: 6, lineHeight: 21 }}>
             {subtitle}
           </Text>
         </View>
@@ -90,13 +91,13 @@ export default function PaymentMethodSelector({
                   justifyContent: 'center',
                 }}
               >
-                <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '800' }}>
+                <Text style={{ color: c.onAccent, fontSize: 15, fontWeight: '800' }}>
                   {saccoName.slice(0, 2).toUpperCase()}
                 </Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 14, fontWeight: '700', color: c.text }}>{saccoName}</Text>
-                <Text style={{ fontSize: 12, color: c.success, fontWeight: '700', marginTop: 2 }}>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: c.text }}>{saccoName}</Text>
+                <Text style={{ fontSize: 13, color: c.success, fontWeight: '700', marginTop: 2 }}>
                   {amount ? `KES ${Number(amount).toLocaleString()}` : '—'}
                 </Text>
               </View>
@@ -105,7 +106,7 @@ export default function PaymentMethodSelector({
 
           <Text
             style={{
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: '800',
               letterSpacing: 1.2,
               color: c.textFaint,
@@ -140,7 +141,7 @@ export default function PaymentMethodSelector({
                 width: 52,
                 height: 52,
                 borderRadius: 14,
-                backgroundColor: '#00a550',
+                backgroundColor: BRAND_COLORS.mpesa,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
@@ -149,17 +150,17 @@ export default function PaymentMethodSelector({
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 15, fontWeight: '700', color: c.text }}>M-Pesa</Text>
-              <Text style={{ fontSize: 12, color: c.textFaint, marginTop: 4 }}>
+              <Text style={{ fontSize: 13, color: c.textFaint, marginTop: 4 }}>
                 Instant STK Push
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
                 <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.2)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
-                  <Text style={{ fontSize: 9, color: c.success, fontWeight: '800', textTransform: 'uppercase' }}>
+                  <Text style={{ fontSize: 11, color: c.success, fontWeight: '800', textTransform: 'uppercase' }}>
                     {mpesaDisabled ? 'Unavailable' : 'Instant'}
                   </Text>
                 </View>
                 {!mpesaDisabled && mpesaFee > 0 && (
-                  <Text style={{ fontSize: 10, color: c.textFaint, fontWeight: '500' }}>+ KES {mpesaFee} fee</Text>
+                  <Text style={{ fontSize: 12, color: c.textFaint, fontWeight: '500' }}>+ KES {mpesaFee} fee</Text>
                 )}
               </View>
             </View>
@@ -196,21 +197,21 @@ export default function PaymentMethodSelector({
                 borderColor: 'rgba(59, 130, 246, 0.2)',
               }}
             >
-              <Icon name="bank" size={24} color="#6D28D9" />
+              <Icon name="bank" size={24} color={c.accent} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 15, fontWeight: '700', color: c.text }}>Bank Transfer</Text>
-              <Text style={{ fontSize: 12, color: c.textFaint, marginTop: 4 }}>
+              <Text style={{ fontSize: 13, color: c.textFaint, marginTop: 4 }}>
                 Direct bank deposit
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
                 <View style={{ backgroundColor: 'rgba(245, 158, 11, 0.2)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
-                  <Text style={{ fontSize: 9, color: '#fbbf24', fontWeight: '800', textTransform: 'uppercase' }}>
+                  <Text style={{ fontSize: 11, color: c.warning, fontWeight: '800', textTransform: 'uppercase' }}>
                     {bankDisabled ? 'Unavailable' : '1-2 Days'}
                   </Text>
                 </View>
                 {!bankDisabled && (
-                  <Text style={{ fontSize: 10, color: c.textFaint, fontWeight: '500' }}>
+                  <Text style={{ fontSize: 12, color: c.textFaint, fontWeight: '500' }}>
                     {bankFee > 0 ? `+ KES ${bankFee} fee` : 'Zero fee'}
                   </Text>
                 )}
@@ -231,7 +232,7 @@ export default function PaymentMethodSelector({
               alignItems: 'center',
             }}
           >
-            <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1.5 }}>Cancel Transaction</Text>
+            <Text style={{ color: c.textMuted, fontSize: 14, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1.5 }}>Cancel Transaction</Text>
           </TouchableOpacity>
         </View>
 

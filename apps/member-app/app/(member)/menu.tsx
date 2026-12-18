@@ -201,14 +201,14 @@ export default function MenuScreen() {
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View>
               <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Menu</Text>
-              <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>SaccoSphere features and SACCO utilities</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 2 }}>SaccoSphere features and SACCO utilities</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <TouchableOpacity style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }} onPress={() => router.push('/(member)/notifications')}>
                 <Icon name="bell" size={18} color={c.text} />
               </TouchableOpacity>
               <TouchableOpacity style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }} onPress={() => router.push('/(member)/profile')}>
-                <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '700' }}>{initials}</Text>
+                <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '700' }}>{initials}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -221,12 +221,12 @@ export default function MenuScreen() {
               <Text style={{ color: c.onAccent, fontSize: 18, fontWeight: '700' }}>{initials}</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>{user ? `${user.first_name} ${user.last_name}` : 'Member'}</Text>
-              <Text style={{ color: c.textMuted, fontSize: 12 }}>{user?.email ?? 'No email saved'}</Text>
-              <Text style={{ color: c.textMuted, fontSize: 12 }}>{user?.phone ?? user?.phone_number ?? 'No phone saved'}</Text>
+              <Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>{user ? `${user.first_name} ${user.last_name}` : 'Member'}</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13 }}>{user?.email ?? 'No email saved'}</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13 }}>{user?.phone ?? user?.phone_number ?? 'No phone saved'}</Text>
             </View>
             <TouchableOpacity onPress={() => router.push('/(member)/profile')}>
-              <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>Profile</Text>
+              <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>Profile</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -234,7 +234,7 @@ export default function MenuScreen() {
         {/* Features Menu, grouped into sections instead of one long list */}
         {menuSections.map((section) => (
           <View key={section.title} style={{ backgroundColor: c.surface, marginHorizontal: 14, marginVertical: 7, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: c.border }}>
-            <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '600', letterSpacing: 1, marginBottom: 12 }}>{section.title.toUpperCase()}</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600', letterSpacing: 1, marginBottom: 12 }}>{section.title.toUpperCase()}</Text>
             {section.items.map((item, index) => (
               <TouchableOpacity
                 key={item.label}
@@ -245,8 +245,8 @@ export default function MenuScreen() {
                   <Icon name={item.icon} size={20} color={c.text} />
                 </View>
                 <View style={{ flex: 1, paddingRight: 12 }}>
-                  <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{item.label}</Text>
-                  <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>{item.helper}</Text>
+                  <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{item.label}</Text>
+                  <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 2 }}>{item.helper}</Text>
                 </View>
                 <Icon name="arrow-right" size={16} color={c.textMuted} />
               </TouchableOpacity>
@@ -256,12 +256,12 @@ export default function MenuScreen() {
 
         {/* Linked Saccos Quick Access */}
         <View style={{ backgroundColor: c.surface, marginHorizontal: 14, marginVertical: 14, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: c.border }}>
-          <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '600', letterSpacing: 1, marginBottom: 12 }}>MY SACCOS</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600', letterSpacing: 1, marginBottom: 12 }}>MY SACCOS</Text>
           {activeMemberships.length ? (
             activeMemberships.map((membership) => (
               <View key={membership.id} style={{ paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{membership.sacco_name}</Text>
+                  <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{membership.sacco_name}</Text>
                   <Badge label={membership.status} variant="success" />
                 </View>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -269,39 +269,39 @@ export default function MenuScreen() {
                     style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}
                     onPress={() => router.push({ pathname: '/sacco/[slug]', params: { slug: membership.sacco_slug } })}
                   >
-                    <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>Dashboard</Text>
+                    <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>Dashboard</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}
                     onPress={() => router.push({ pathname: '/sacco/[slug]/pay', params: { slug: membership.sacco_slug } })}
                   >
-                    <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>Pay</Text>
+                    <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>Pay</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}
                     onPress={() => router.push({ pathname: '/sacco/[slug]/statement', params: { slug: membership.sacco_slug } })}
                   >
-                    <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>Statement</Text>
+                    <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>Statement</Text>
                   </TouchableOpacity>
                 </View>
               </View>
             ))
           ) : (
             <View style={{ paddingVertical: 8 }}>
-              <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 12 }}>No active SACCOs linked yet.</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13, marginBottom: 12 }}>No active SACCOs linked yet.</Text>
               <TouchableOpacity style={{ backgroundColor: c.accent, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 16, alignItems: 'flex-start' }} onPress={() => router.push('/(member)/discover')}>
-                <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>Browse & join SACCOs</Text>
+                <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '600' }}>Browse & join SACCOs</Text>
               </TouchableOpacity>
             </View>
           )}
         </View>
 
         {/* Log out */}
-        <TouchableOpacity style={{ marginHorizontal: 14, marginVertical: 14, backgroundColor: 'rgba(239, 68, 68, 0.15)', borderRadius: 12, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: '#EF4444' }} onPress={() => logout(undefined, { onSuccess: () => router.replace('/(auth)/login') })}>
-          <Text style={{ color: '#F87171', fontSize: 12, fontWeight: '600' }}>Sign out</Text>
+        <TouchableOpacity style={{ marginHorizontal: 14, marginVertical: 14, backgroundColor: 'rgba(239, 68, 68, 0.15)', borderRadius: 12, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: c.danger }} onPress={() => logout(undefined, { onSuccess: () => router.replace('/(auth)/login') })}>
+          <Text style={{ color: c.danger, fontSize: 13, fontWeight: '600' }}>Sign out</Text>
         </TouchableOpacity>
 
-        <Text style={{ textAlign: 'center', color: c.textMuted, fontSize: 12, marginBottom: 40 }}>SaccoSphere v1.0 • SASRA Regulated</Text>
+        <Text style={{ textAlign: 'center', color: c.textMuted, fontSize: 13, marginBottom: 40 }}>SaccoSphere v1.0 • SASRA Regulated</Text>
       </ScrollView>
       </SafeAreaView>
 
@@ -325,20 +325,20 @@ export default function MenuScreen() {
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.5)', paddingHorizontal: 24 }}>
           <View style={{ backgroundColor: c.surface, width: '100%', maxWidth: 400, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: c.border }}>
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700', marginBottom: 6, textAlign: 'center' }}>Refer & Earn</Text>
-            <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 18, marginBottom: 20 }}>
+            <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 19, marginBottom: 20 }}>
               Invite your friends to SaccoSphere. When they link their first SACCO and make a contribution, you both earn KES 200.
             </Text>
 
             <View style={{ backgroundColor: c.surfaceAlt, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: c.border, alignItems: 'center', marginBottom: 20 }}>
-              <Text style={{ color: c.textMuted, fontSize: 10, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>Your Referral Code</Text>
+              <Text style={{ color: c.textMuted, fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>Your Referral Code</Text>
               <Text style={{ color: c.text, fontSize: 20, fontWeight: '700', fontFamily: 'monospace', marginBottom: 8 }}>{referralCode}</Text>
               <TouchableOpacity style={{ backgroundColor: c.accent, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 8 }} onPress={handleCopyReferral}>
-                <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>Copy Code</Text>
+                <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '600' }}>Copy Code</Text>
               </TouchableOpacity>
             </View>
 
             <TouchableOpacity style={{ borderWidth: 1, borderColor: c.border, paddingVertical: 10, borderRadius: 12, alignItems: 'center' }} onPress={() => setReferralsVisible(false)}>
-              <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>Close</Text>
+              <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>Close</Text>
             </TouchableOpacity>
           </View>
         </View>

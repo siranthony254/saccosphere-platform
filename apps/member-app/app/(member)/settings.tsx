@@ -245,7 +245,7 @@ export default function SettingsScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
         <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" style={{ marginBottom: 12 }}>
-          <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>← Back</Text>
+          <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>← Back</Text>
         </TouchableOpacity>
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Security & Settings</Text>
       </View>
@@ -255,8 +255,8 @@ export default function SettingsScreen() {
         <View style={{ backgroundColor: c.surface, borderRadius: 12, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: c.border }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View style={{ flex: 1, paddingRight: 16 }}>
-              <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>Biometric Login</Text>
-              <Text style={{ color: c.textMuted, fontSize: 12 }}>Use FaceID or Fingerprint to log in securely without entering your password.</Text>
+              <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', marginBottom: 4 }}>Biometric Login</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13 }}>Use FaceID or Fingerprint to log in securely without entering your password.</Text>
             </View>
             <TouchableOpacity 
               style={{ width: 48, height: 28, borderRadius: 14, backgroundColor: biometricEnabled ? c.success : c.surface, borderWidth: 1, borderColor: biometricEnabled ? c.success : c.border, padding: 2, justifyContent: 'center' }}
@@ -273,8 +273,8 @@ export default function SettingsScreen() {
           <View style={{ backgroundColor: c.surface, borderRadius: 12, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: c.border }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ flex: 1, paddingRight: 16 }}>
-                <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>Auto-lock</Text>
-                <Text style={{ color: c.textMuted, fontSize: 12 }}>Require FaceID or Fingerprint again if the app has been in the background for a while.</Text>
+                <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', marginBottom: 4 }}>Auto-lock</Text>
+                <Text style={{ color: c.textMuted, fontSize: 13 }}>Require FaceID or Fingerprint again if the app has been in the background for a while.</Text>
               </View>
               <TouchableOpacity
                 style={{ width: 48, height: 28, borderRadius: 14, backgroundColor: autoLockEnabled ? c.success : c.surface, borderWidth: 1, borderColor: autoLockEnabled ? c.success : c.border, padding: 2, justifyContent: 'center' }}
@@ -294,8 +294,8 @@ export default function SettingsScreen() {
           onPress={() => setPasswordModalVisible(true)}
         >
           <View>
-            <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>Change Password</Text>
-            <Text style={{ color: c.textMuted, fontSize: 12 }}>Update your account password securely.</Text>
+            <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', marginBottom: 4 }}>Change Password</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>Update your account password securely.</Text>
           </View>
           <Text style={{ color: c.textMuted, fontSize: 18 }}>{'>'}</Text>
         </TouchableOpacity>
@@ -304,24 +304,24 @@ export default function SettingsScreen() {
         <View style={{ backgroundColor: c.surface, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: c.border, marginBottom: 16 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>KYC Status</Text>
-              <Text style={{ color: c.textMuted, fontSize: 12 }}>
+              <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', marginBottom: 4 }}>KYC Status</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13 }}>
                 {kycStatus?.status_display || kycStatus?.status || user?.kyc_status || 'Not started'}
                 {kycStatus?.iprs_verified ? ' - IPRS verified' : ''}
               </Text>
             </View>
             <TouchableOpacity onPress={() => setKycModalVisible(true)} style={{ backgroundColor: c.accent, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
-              <Text style={{ color: c.onAccent, fontSize: 11, fontWeight: '700' }}>
+              <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '700' }}>
                 {kycStatus?.status === 'rejected' || kycStatus?.status === 'iprs_rejected' ? 'Resubmit' : 'Upload'}
               </Text>
             </TouchableOpacity>
           </View>
           {(kycStatus?.rejection_reason || kycStatus?.admin_review_reason || kycStatus?.iprs_error) ? (
-            <Text style={{ color: c.danger, fontSize: 11, lineHeight: 16, marginTop: 10 }}>
+            <Text style={{ color: c.danger, fontSize: 12, lineHeight: 17, marginTop: 10 }}>
               {kycStatus.rejection_reason || kycStatus.admin_review_reason || kycStatus.iprs_error}
             </Text>
           ) : null}
-          <Text style={{ color: c.textFaint, fontSize: 10, marginTop: 8 }}>
+          <Text style={{ color: c.textFaint, fontSize: 12, marginTop: 8 }}>
             Documents on file: {kycStatus?.has_passport ? 'Passport' : [kycStatus?.has_id_front ? 'ID front' : null, kycStatus?.has_id_back ? 'ID back' : null].filter(Boolean).join(', ') || 'None'}
           </Text>
         </View>
@@ -332,8 +332,8 @@ export default function SettingsScreen() {
           onPress={() => router.push('/(member)/appearance' as any)}
         >
           <View>
-            <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>Appearance</Text>
-            <Text style={{ color: c.textMuted, fontSize: 12 }}>Choose your theme and card background photos.</Text>
+            <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', marginBottom: 4 }}>Appearance</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>Choose your theme and card background photos.</Text>
           </View>
           <Text style={{ color: c.textMuted, fontSize: 18 }}>{'>'}</Text>
         </TouchableOpacity>
@@ -344,8 +344,8 @@ export default function SettingsScreen() {
           onPress={() => router.push('/(member)/privacy')}
         >
           <View>
-            <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>Privacy & Data</Text>
-            <Text style={{ color: c.textMuted, fontSize: 12 }}>Hide balances or personal details, manage consents, connect Google, export or delete your data.</Text>
+            <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', marginBottom: 4 }}>Privacy & Data</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>Hide balances or personal details, manage consents, connect Google, export or delete your data.</Text>
           </View>
           <Text style={{ color: c.textMuted, fontSize: 18 }}>{'>'}</Text>
         </TouchableOpacity>
@@ -354,33 +354,33 @@ export default function SettingsScreen() {
         <View style={{ backgroundColor: c.surface, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: c.border }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <View>
-              <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Trusted Devices</Text>
-              <Text style={{ color: c.textMuted, fontSize: 12 }}>Manage devices with biometric/trusted access.</Text>
+              <Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>Trusted Devices</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13 }}>Manage devices with biometric/trusted access.</Text>
             </View>
             {loadingDevices && <ActivityIndicator color={c.success} size="small" />}
           </View>
 
           {devicesLoadError && !loadingDevices ? (
             <View>
-              <Text style={{ color: c.danger, fontSize: 12, fontStyle: 'italic', marginBottom: 6 }}>Couldn&apos;t load trusted devices.</Text>
+              <Text style={{ color: c.danger, fontSize: 13, fontStyle: 'italic', marginBottom: 6 }}>Couldn&apos;t load trusted devices.</Text>
               <TouchableOpacity onPress={loadDevices}>
-                <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>Try again</Text>
+                <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>Try again</Text>
               </TouchableOpacity>
             </View>
           ) : devices.length === 0 && !loadingDevices ? (
-            <Text style={{ color: c.textMuted, fontSize: 12, fontStyle: 'italic' }}>No registered trusted devices found.</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13, fontStyle: 'italic' }}>No registered trusted devices found.</Text>
           ) : (
             devices.map((d: any) => (
               <View key={d.device_id || d.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, borderTopWidth: 0.5, borderTopColor: c.border }}>
                 <View style={{ flex: 1, paddingRight: 8 }}>
-                  <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{d.device_name || d.device_id || 'Device'}</Text>
-                  <Text style={{ color: c.textMuted, fontSize: 10 }}>Platform: {d.platform || 'Mobile'} · Biometric: {d.biometric_enabled ? 'Yes' : 'No'}</Text>
+                  <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{d.device_name || d.device_id || 'Device'}</Text>
+                  <Text style={{ color: c.textMuted, fontSize: 12 }}>Platform: {d.platform || 'Mobile'} · Biometric: {d.biometric_enabled ? 'Yes' : 'No'}</Text>
                 </View>
                 <TouchableOpacity
                   style={{ backgroundColor: 'rgba(239, 68, 68, 0.2)', borderWidth: 1, borderColor: 'rgba(239, 68, 68, 0.4)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}
                   onPress={() => handleRevokeDevice(d.device_id || d.id, d.device_name || d.device_id)}
                 >
-                  <Text style={{ color: '#FCA5A5', fontSize: 10, fontWeight: '600' }}>Revoke</Text>
+                  <Text style={{ color: c.danger, fontSize: 12, fontWeight: '600' }}>Revoke</Text>
                 </TouchableOpacity>
               </View>
             ))
@@ -399,7 +399,7 @@ export default function SettingsScreen() {
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700', marginBottom: 16 }}>Change Password</Text>
 
             <TextInput
-              style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontSize: 14, marginBottom: 12, color: c.text, backgroundColor: c.surface }}
+              style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontSize: 15, marginBottom: 12, color: c.text, backgroundColor: c.surface }}
               placeholder="Current Password"
               placeholderTextColor={c.textMuted}
               secureTextEntry
@@ -407,7 +407,7 @@ export default function SettingsScreen() {
               onChangeText={setOldPassword}
             />
             <TextInput
-              style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontSize: 14, marginBottom: 12, color: c.text, backgroundColor: c.surface }}
+              style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontSize: 15, marginBottom: 12, color: c.text, backgroundColor: c.surface }}
               placeholder="New Password"
               placeholderTextColor={c.textMuted}
               secureTextEntry
@@ -415,7 +415,7 @@ export default function SettingsScreen() {
               onChangeText={setNewPassword}
             />
             <TextInput
-              style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontSize: 14, marginBottom: 24, color: c.text, backgroundColor: c.surface }}
+              style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontSize: 15, marginBottom: 24, color: c.text, backgroundColor: c.surface }}
               placeholder="Confirm New Password"
               placeholderTextColor={c.textMuted}
               secureTextEntry
@@ -428,7 +428,7 @@ export default function SettingsScreen() {
               onPress={handleChangePassword}
               disabled={changingPassword || !oldPassword || !newPassword || !confirmPassword}
             >
-              {changingPassword ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '600' }}>Save Changes</Text>}
+              {changingPassword ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 15, fontWeight: '600' }}>Save Changes</Text>}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -440,7 +440,7 @@ export default function SettingsScreen() {
                 setConfirmPassword('')
               }}
             >
-              <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Cancel</Text>
+              <Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>Cancel</Text>
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
@@ -452,13 +452,13 @@ export default function SettingsScreen() {
           <View style={{ backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, borderTopWidth: 1, borderColor: c.border }}>
             <View style={{ width: 36, height: 4, backgroundColor: c.border, borderRadius: 2, alignSelf: 'center', marginBottom: 20 }} />
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700', marginBottom: 8 }}>Upload KYC Document</Text>
-            <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 24 }}>Select a document type to upload for verification.</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13, marginBottom: 24 }}>Select a document type to upload for verification.</Text>
 
             {kycImage ? (
               <View style={{ alignItems: 'center', marginBottom: 24 }}>
                 <Image source={{ uri: kycImage }} style={{ width: '100%', height: 200, borderRadius: 12, marginBottom: 12 }} resizeMode="cover" />
                 <TouchableOpacity onPress={() => setKycImage(null)}>
-                  <Text style={{ color: '#ef4444', fontSize: 12, fontWeight: '600' }}>Remove Image</Text>
+                  <Text style={{ color: c.danger, fontSize: 13, fontWeight: '600' }}>Remove Image</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -467,15 +467,15 @@ export default function SettingsScreen() {
                   style={{ flex: 1, backgroundColor: c.surface, borderRadius: 16, padding: 20, alignItems: 'center', borderWidth: 1, borderColor: c.border }}
                   onPress={() => pickImage(true)}
                 >
-                  <Icon name="camera" size={24} color="#6D28D9" style={{ marginBottom: 8 }} />
-                  <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>Take Photo</Text>
+                  <Icon name="camera" size={24} color={c.accent} style={{ marginBottom: 8 }} />
+                  <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>Take Photo</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={{ flex: 1, backgroundColor: c.surface, borderRadius: 16, padding: 20, alignItems: 'center', borderWidth: 1, borderColor: c.border }}
                   onPress={() => pickImage(false)}
                 >
-                  <Icon name="folder" size={24} color="#6D28D9" style={{ marginBottom: 8 }} />
-                  <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>Choose File</Text>
+                  <Icon name="folder" size={24} color={c.accent} style={{ marginBottom: 8 }} />
+                  <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>Choose File</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -485,7 +485,7 @@ export default function SettingsScreen() {
               onPress={handleUploadKyc}
               disabled={uploadingKyc || !kycImage}
             >
-              {uploadingKyc ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '600' }}>Upload Document</Text>}
+              {uploadingKyc ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 15, fontWeight: '600' }}>Upload Document</Text>}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -495,7 +495,7 @@ export default function SettingsScreen() {
                 setKycImage(null)
               }}
             >
-              <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Cancel</Text>
+              <Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>Cancel</Text>
             </TouchableOpacity>
           </View>
         </View>

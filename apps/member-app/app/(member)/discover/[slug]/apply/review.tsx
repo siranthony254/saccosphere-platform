@@ -29,7 +29,7 @@ export default function ApplyReviewScreen() {
     return (
       <DeepSpaceBackground>
         <View className="flex-1 items-center justify-center px-8">
-          <ActivityIndicator color="#6D28D9" />
+          <ActivityIndicator color={c.accent} />
           <Text className="text-xs mt-3" style={{ color: c.textMuted }}>Loading application details...</Text>
         </View>
       </DeepSpaceBackground>
@@ -98,8 +98,8 @@ export default function ApplyReviewScreen() {
 
         {/* Progress bar - step 2 of 3 */}
         <View className="flex-row gap-1 mx-4 mb-1.5">
-          <View className="flex-1 h-0.75 rounded bg-violet-500" />
-          <View className="flex-1 h-0.75 rounded bg-violet-500" />
+          <View className="flex-1 h-0.75 rounded" style={{ backgroundColor: c.accent }} />
+          <View className="flex-1 h-0.75 rounded" style={{ backgroundColor: c.accent }} />
           <View className="flex-1 h-0.75 rounded" style={{ backgroundColor: c.border }} />
         </View>
         <Text className="text-xs mx-4 mb-4" style={{ color: c.textFaint }}>Step 2 of 3 — Review & confirm</Text>
@@ -129,7 +129,7 @@ export default function ApplyReviewScreen() {
         {/* What happens next */}
         <View className="mx-4 border rounded-xl p-3.5 mb-2.5" style={{ backgroundColor: c.surface, borderColor: c.border }}>
           <Text className="text-xs font-semibold mb-1.5" style={{ color: c.text }}>Next: documents</Text>
-          <Text className="text-xs leading-4.5" style={{ color: c.textMuted }}>
+          <Text className="text-xs leading-[19px]" style={{ color: c.textMuted }}>
             After you submit, you&apos;ll confirm your identity documents and can attach any extra ones{' '}
             {saccoName} asks for (like a payslip or bank statement).
           </Text>
@@ -137,7 +137,7 @@ export default function ApplyReviewScreen() {
 
         {/* Warning alert */}
         <View className="mx-4 rounded-xl p-3 mb-4" style={{ backgroundColor: 'rgba(245, 158, 11, 0.15)', borderWidth: 1, borderColor: 'rgba(245, 158, 11, 0.3)' }}>
-          <Text className="text-xs leading-4.5 text-amber-500">
+          <Text className="text-xs leading-[19px] text-amber-500">
             By submitting you agree to {saccoName}&apos;s{' '}
             <Text className="font-semibold text-amber-400">bylaws and membership terms</Text>. Your monthly
             contribution will begin after approval.
@@ -146,17 +146,17 @@ export default function ApplyReviewScreen() {
 
         {/* Submit button */}
         <TouchableOpacity
-          className={`mx-4 py-3 rounded-xl items-center ${!canSubmit && !alreadySubmitted ? '' : 'bg-violet-500'}`}
-          style={!canSubmit && !alreadySubmitted ? { backgroundColor: c.surface } : undefined}
+          className="mx-4 py-3 rounded-xl items-center"
+          style={!canSubmit && !alreadySubmitted ? { backgroundColor: c.surface } : { backgroundColor: c.accent }}
           onPress={handleSubmit}
           disabled={(!canSubmit && !alreadySubmitted) || isSubmitting}
         >
           {isSubmitting ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={c.onAccent} />
           ) : (
             <Text
               className="text-xs font-semibold"
-              style={{ color: !canSubmit && !alreadySubmitted ? c.textFaint : '#FFFFFF' }}
+              style={{ color: !canSubmit && !alreadySubmitted ? c.textFaint : c.onAccent }}
             >
               {alreadySubmitted ? 'Continue to documents →' : 'Submit application'}
             </Text>

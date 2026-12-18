@@ -35,7 +35,7 @@ export default function SaccoLoanSelectorScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={c.accent} />
-        <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 12 }}>Loading SACCOs...</Text>
+        <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 12 }}>Loading SACCOs...</Text>
       </View>
     )
   }
@@ -53,7 +53,7 @@ export default function SaccoLoanSelectorScreen() {
               alignItems: 'center',
             }}
           >
-            <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>Browse SACCOs</Text>
+            <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '600' }}>Browse SACCOs</Text>
           </TouchableOpacity>
         </EmptyState>
       </View>
@@ -88,13 +88,13 @@ export default function SaccoLoanSelectorScreen() {
             marginBottom: 8,
           }}
         >
-          <Icon name="bank" size={18} color="#6D28D9" />
+          <Icon name="bank" size={18} color={c.accent} />
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ fontSize: 17, fontWeight: '700', color: c.text }}>Apply for a loan</Text>
           <BalanceToggle />
         </View>
-        <Text style={{ fontSize: 12, color: c.textMuted, marginTop: 4 }}>
+        <Text style={{ fontSize: 13, color: c.textMuted, marginTop: 4 }}>
           Choose a SACCO to apply from
         </Text>
       </View>
@@ -125,13 +125,13 @@ export default function SaccoLoanSelectorScreen() {
                 justifyContent: 'center',
               }}
             >
-              <Icon name="scale" size={16} color="#6D28D9" />
+              <Icon name="scale" size={16} color={c.accent} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 12, fontWeight: '600', color: c.text, marginBottom: 2 }}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: c.text, marginBottom: 2 }}>
                 Compare loan options
               </Text>
-              <Text style={{ fontSize: 11, color: c.textMuted, lineHeight: 16 }}>
+              <Text style={{ fontSize: 12, color: c.textMuted, lineHeight: 17 }}>
                 See interest rates and terms across all your SACCOs side-by-side
               </Text>
             </View>
@@ -144,14 +144,14 @@ export default function SaccoLoanSelectorScreen() {
                 paddingHorizontal: 12,
               }}
             >
-              <Text style={{ color: c.onAccent, fontSize: 11, fontWeight: '600' }}>Compare</Text>
+              <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>Compare</Text>
             </TouchableOpacity>
           </View>
         )}
 
         <Text
           style={{
-            fontSize: 10,
+            fontSize: 12,
             fontWeight: '600',
             letterSpacing: 0.6,
             color: c.textFaint,
@@ -199,16 +199,16 @@ export default function SaccoLoanSelectorScreen() {
                   justifyContent: 'center',
                 }}
               >
-                <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>{initials}</Text>
+                <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{initials}</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 13, fontWeight: '600', color: c.text }}>{membership.sacco_name}</Text>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: c.text }}>{membership.sacco_name}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
-                  <Text style={{ fontSize: 10, color: c.textFaint }}>
+                  <Text style={{ fontSize: 12, color: c.textFaint }}>
                     Savings: {money(totalSavings)}
                   </Text>
-                  <Text style={{ fontSize: 10, color: c.textFaint }}>·</Text>
-                  <Text style={{ fontSize: 10, color: c.success, fontWeight: '500' }}>
+                  <Text style={{ fontSize: 12, color: c.textFaint }}>·</Text>
+                  <Text style={{ fontSize: 12, color: c.success, fontWeight: '500' }}>
                     Limit: {money(membership.loan_limit)}
                   </Text>
                 </View>
@@ -223,13 +223,13 @@ export default function SaccoLoanSelectorScreen() {
                       marginTop: 4,
                     }}
                   >
-                    <Text style={{ fontSize: 9, color: '#D97706', fontWeight: '500' }}>
+                    <Text style={{ fontSize: 11, color: c.warning, fontWeight: '500' }}>
                       {activeLoanCount} active loan{activeLoanCount > 1 ? 's' : ''}
                     </Text>
                   </View>
                 )}
                 <TouchableOpacity onPress={() => handleWhatIf(membership.sacco_slug)} style={{ marginTop: 6 }}>
-                  <Text style={{ fontSize: 10, color: c.accent, fontWeight: '600' }}>Check your eligibility first →</Text>
+                  <Text style={{ fontSize: 12, color: c.accent, fontWeight: '600' }}>Check your eligibility first →</Text>
                 </TouchableOpacity>
               </View>
               <Text style={{ color: c.textFaint, fontSize: 18 }}>{'>'}</Text>
@@ -240,7 +240,7 @@ export default function SaccoLoanSelectorScreen() {
         {/* Existing active loans */}
         <Text
           style={{
-            fontSize: 10,
+            fontSize: 12,
             fontWeight: '600',
             letterSpacing: 0.6,
             color: c.textFaint,
@@ -268,17 +268,17 @@ export default function SaccoLoanSelectorScreen() {
               }}
             >
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                <Text style={{ fontSize: 12, fontWeight: '600', color: c.text }}>{loan.sacco_name}</Text>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: c.text }}>{loan.sacco_name}</Text>
                 <StatusBadge status={loan.status} />
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ fontSize: 11, color: c.textMuted }}>{loan.loan_product_label}</Text>
-                <Text style={{ fontSize: 11, fontWeight: '600', color: c.text }}>
+                <Text style={{ fontSize: 12, color: c.textMuted }}>{loan.loan_product_label}</Text>
+                <Text style={{ fontSize: 12, fontWeight: '600', color: c.text }}>
                   {money(loan.amount_requested)}
                 </Text>
               </View>
               {loan.status === 'guarantors_pending' && (
-                <Text style={{ color: c.textMuted, fontSize: 11, marginTop: 6 }}>Ref {loan.ref} · {loan.submitted_at?.slice(0, 10)} · Open to manage guarantors</Text>
+                <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 6 }}>Ref {loan.ref} · {loan.submitted_at?.slice(0, 10)} · Open to manage guarantors</Text>
               )}
               {(loan.status === 'active' || loan.status === 'disbursed') && (
                 <View style={{ marginTop: 6 }}>
@@ -300,7 +300,7 @@ export default function SaccoLoanSelectorScreen() {
                       }}
                     />
                   </View>
-                  <Text style={{ fontSize: 10, color: c.textFaint }}>
+                  <Text style={{ fontSize: 12, color: c.textFaint }}>
                     {getRepaymentProgress(loan)}% repaid · Remaining: {money(loan.balance_remaining ?? 0)}
                   </Text>
                 </View>
@@ -318,8 +318,8 @@ export default function SaccoLoanSelectorScreen() {
               alignItems: 'center',
             }}
           >
-            <Text style={{ fontSize: 11, color: c.textMuted }}>No active loans yet</Text>
-            <Text style={{ fontSize: 10, color: c.textFaint, marginTop: 2 }}>
+            <Text style={{ fontSize: 12, color: c.textMuted }}>No active loans yet</Text>
+            <Text style={{ fontSize: 12, color: c.textFaint, marginTop: 2 }}>
               Select a SACCO above to start your application
             </Text>
           </View>
@@ -347,7 +347,7 @@ function StatusBadge({ status }: { status: string }) {
   const badge = config[status] || { label: status.replace(/_/g, ' '), bg: '#F1F5F9', text: '#6B7280' }
   return (
     <View style={{ backgroundColor: badge.bg, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 20 }}>
-      <Text style={{ fontSize: 9, fontWeight: '600', color: badge.text }}>{badge.label}</Text>
+      <Text style={{ fontSize: 11, fontWeight: '600', color: badge.text }}>{badge.label}</Text>
     </View>
   )
 }

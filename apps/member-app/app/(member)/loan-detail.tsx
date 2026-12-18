@@ -43,7 +43,7 @@ export default function LoanDetailScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
         <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" style={{ marginBottom: 12 }}>
-          <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>← Back</Text>
+          <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>← Back</Text>
         </TouchableOpacity>
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Loan details</Text>
       </View>
@@ -58,7 +58,7 @@ export default function LoanDetailScreen() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <View>
                 <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>{loan.loan_product_label}</Text>
-                <Text style={{ color: c.textMuted, fontSize: 11 }}>{loan.sacco_name} · Ref {loan.ref}</Text>
+                <Text style={{ color: c.textMuted, fontSize: 12 }}>{loan.sacco_name} · Ref {loan.ref}</Text>
               </View>
               <Badge label={loan.status.replace(/_/g, ' ')} variant={STATUS_VARIANT[loan.status] ?? 'neutral'} />
             </View>
@@ -84,22 +84,22 @@ export default function LoanDetailScreen() {
 
           {loan.status === 'rejected' && loan.rejection_reason ? (
             <View style={{ backgroundColor: 'rgba(248,113,113,0.08)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(248,113,113,0.3)', padding: 16, marginBottom: 14 }}>
-              <Text style={{ color: c.danger, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}>
+              <Text style={{ color: c.danger, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}>
                 Why this was rejected
               </Text>
-              <Text style={{ color: c.text, fontSize: 13, lineHeight: 19 }}>{loan.rejection_reason}</Text>
+              <Text style={{ color: c.text, fontSize: 14, lineHeight: 20 }}>{loan.rejection_reason}</Text>
             </View>
           ) : null}
 
           {appraisal ? (
             <View style={{ backgroundColor: c.surface, borderRadius: 14, borderWidth: 1, borderColor: c.border, padding: 16, marginBottom: 14 }}>
-              <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10 }}>
+              <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10 }}>
                 Why this amount
               </Text>
               {appraisal.reasons.map((reason: string, i: number) => (
                 <View key={i} style={{ flexDirection: 'row', gap: 8, marginBottom: 6 }}>
-                  <Text style={{ color: c.textFaint, fontSize: 13 }}>•</Text>
-                  <Text style={{ color: c.text, fontSize: 12, lineHeight: 18, flex: 1 }}>{reason}</Text>
+                  <Text style={{ color: c.textFaint, fontSize: 14 }}>•</Text>
+                  <Text style={{ color: c.text, fontSize: 13, lineHeight: 19, flex: 1 }}>{reason}</Text>
                 </View>
               ))}
             </View>
@@ -120,14 +120,14 @@ export default function LoanDetailScreen() {
               }}
             >
               <View>
-                <Text style={{ color: offer.accepted ? c.text : '#fff', fontSize: 13, fontWeight: '700' }}>
+                <Text style={{ color: offer.accepted ? c.text : c.onAccent, fontSize: 14, fontWeight: '700' }}>
                   {offer.accepted ? 'Loan offer accepted' : 'Review your loan offer'}
                 </Text>
-                <Text style={{ color: offer.accepted ? c.textMuted : 'rgba(255,255,255,0.85)', fontSize: 11, marginTop: 2 }}>
+                <Text style={{ color: offer.accepted ? c.textMuted : 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 2 }}>
                   {offer.accepted ? 'Cost-of-credit disclosure' : 'See the true cost of this loan before it disburses'}
                 </Text>
               </View>
-              <Text style={{ color: offer.accepted ? c.textMuted : '#fff', fontSize: 16 }}>{'>'}</Text>
+              <Text style={{ color: offer.accepted ? c.textMuted : c.onAccent, fontSize: 16 }}>{'>'}</Text>
             </TouchableOpacity>
           ) : null}
         </ScrollView>
@@ -140,8 +140,8 @@ function Row({ label, value }: { label: string; value: string }) {
   const { colors: c } = useTheme()
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}>
-      <Text style={{ color: c.textMuted, fontSize: 12 }}>{label}</Text>
-      <Text style={{ color: c.text, fontSize: 12, fontWeight: '600', maxWidth: '60%', textAlign: 'right' }}>{value}</Text>
+      <Text style={{ color: c.textMuted, fontSize: 13 }}>{label}</Text>
+      <Text style={{ color: c.text, fontSize: 13, fontWeight: '600', maxWidth: '60%', textAlign: 'right' }}>{value}</Text>
     </View>
   )
 }

@@ -109,27 +109,27 @@ export default function ServicesScreen() {
 
         <View style={{ paddingHorizontal: 16, paddingVertical: 12, backgroundColor: c.bg, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
           <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Services</Text>
-          <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>Pick a service, then choose the SACCO it belongs to.</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 2 }}>Pick a service, then choose the SACCO it belongs to.</Text>
         </View>
 
         <View style={{ padding: 14, paddingBottom: 32 }}>
           {isLoading ? (
             <View style={{ paddingVertical: 32, alignItems: 'center' }}>
               <ActivityIndicator color={c.success} />
-              <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 12 }}>Loading SACCO services...</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 12 }}>Loading SACCO services...</Text>
             </View>
           ) : isError ? (
             <View style={{ alignItems: 'center', paddingHorizontal: 32, paddingVertical: 32, backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border }}>
-              <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 12, textAlign: 'center' }}>Unable to load your SACCO services.</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13, marginBottom: 12, textAlign: 'center' }}>Unable to load your SACCO services.</Text>
               <TouchableOpacity onPress={() => refetch()} style={{ backgroundColor: c.accent, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 8 }}>
-                <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>Try again</Text>
+                <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '600' }}>Try again</Text>
               </TouchableOpacity>
             </View>
           ) : activeMemberships.length === 0 ? (
             <LockedServicesState hasPending={pendingMemberships.length > 0} />
           ) : (
             <View style={{ backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border, padding: 14 }}>
-              <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '600', letterSpacing: 2, marginBottom: 14 }}>AVAILABLE SERVICES</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600', letterSpacing: 2, marginBottom: 14 }}>AVAILABLE SERVICES</Text>
               <TouchableOpacity style={{paddingVertical:14}} onPress={()=>router.push('/(member)/governance/participate' as import('expo-router').Href)}>
                 <Text style={{color:c.accent,fontWeight:'700'}}>Governance · Meetings, elections and recalls</Text>
               </TouchableOpacity>
@@ -149,8 +149,8 @@ export default function ServicesScreen() {
                     <Icon name={service.icon} size={22} color={c.text} />
                   </View>
                   <View style={{ flex: 1, paddingRight: 12 }}>
-                    <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{service.label}</Text>
-                    <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 4, lineHeight: 16 }}>{service.desc}</Text>
+                    <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{service.label}</Text>
+                    <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 4, lineHeight: 17 }}>{service.desc}</Text>
                   </View>
                   <Icon name="arrow-right" size={18} color={c.textMuted} />
                 </TouchableOpacity>
@@ -188,16 +188,16 @@ function LockedServicesState({ hasPending }: { hasPending: boolean }) {
   const { colors: c } = useTheme()
   return (
     <View style={{ backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border, padding: 20, alignItems: 'center' }}>
-      <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', marginBottom: 4, textAlign: 'center' }}>
+      <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', marginBottom: 4, textAlign: 'center' }}>
         {hasPending ? 'Services unlock after approval' : 'No SACCO services available'}
       </Text>
-      <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 20, marginBottom: 20, paddingHorizontal: 16 }}>
+      <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 21, marginBottom: 20, paddingHorizontal: 16 }}>
         {hasPending
           ? 'Your application is still under review. Once a SACCO approves you, its savings, loan, payment, and statement services will appear here.'
           : 'Join a SACCO first, then its savings, loan, payment, and statement services will appear here.'}
       </Text>
       <TouchableOpacity style={{ backgroundColor: c.accent, borderRadius: 12, width: '100%', paddingVertical: 12, alignItems: 'center' }} onPress={() => router.push('/(member)/discover')}>
-        <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>Browse SACCOs</Text>
+        <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '600' }}>Browse SACCOs</Text>
       </TouchableOpacity>
     </View>
   )

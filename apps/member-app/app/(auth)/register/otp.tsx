@@ -169,7 +169,7 @@ export default function RegisterOTP() {
           Step 2 of 4 — Verify your contact
         </Text>
 
-        <Text style={{ color: c.accent, fontWeight: '700', fontSize: 14, marginBottom: 14, fontFamily: 'Fraunces_700Bold' }}>
+        <Text style={{ color: c.accent, fontWeight: '700', fontSize: 15, marginBottom: 14, fontFamily: 'Fraunces_700Bold' }}>
           SaccoSphere
         </Text>
 
@@ -184,8 +184,8 @@ export default function RegisterOTP() {
             </Text>
 
             {otpError && (
-              <View className="border rounded-xl p-3 mb-4" style={{ backgroundColor: 'rgba(220, 38, 38, 0.15)', borderColor: '#EF4444' }}>
-                <Text className="text-xs leading-4" style={{ color: '#FCA5A5' }}>{otpError}</Text>
+              <View className="border rounded-xl p-3 mb-4" style={{ backgroundColor: 'rgba(220, 38, 38, 0.15)', borderColor: c.danger }}>
+                <Text className="text-xs leading-[18px]" style={{ color: c.danger }}>{otpError}</Text>
               </View>
             )}
 
@@ -248,8 +248,8 @@ export default function RegisterOTP() {
         </Text>
 
         {otpError && (
-          <View className="border rounded-xl p-3 mb-4" style={{ backgroundColor: 'rgba(220, 38, 38, 0.15)', borderColor: '#EF4444' }}>
-            <Text className="text-xs leading-4" style={{ color: '#FCA5A5' }}>
+          <View className="border rounded-xl p-3 mb-4" style={{ backgroundColor: 'rgba(220, 38, 38, 0.15)', borderColor: c.danger }}>
+            <Text className="text-xs leading-[18px]" style={{ color: c.danger }}>
               {otpError}
             </Text>
             <TouchableOpacity
@@ -340,7 +340,7 @@ export default function RegisterOTP() {
             borderLeftColor: c.success,
           }}
         >
-          <Text className="text-xs leading-5" style={{ color: c.success }}>
+          <Text className="text-xs leading-[20px]" style={{ color: c.success }}>
             Code expires in <Text style={{ fontWeight: '600' }}>{Math.floor(expiryCountdown / 60)} minutes {expiryCountdown % 60} seconds</Text>. Check your SMS or Email.
           </Text>
         </View>
@@ -351,7 +351,7 @@ export default function RegisterOTP() {
           onPress={handleVerify}
           disabled={loading || code.length < 6 || !otpSent || Boolean(otpError)}
         >
-          {loading ? <ActivityIndicator color={c.onAccent} /> : <Text className="text-white text-xs font-semibold">Verify code →</Text>}
+          {loading ? <ActivityIndicator color={c.onAccent} /> : <Text className="text-xs font-semibold" style={{ color: c.onAccent }}>Verify code →</Text>}
         </TouchableOpacity>
           </>
         )}

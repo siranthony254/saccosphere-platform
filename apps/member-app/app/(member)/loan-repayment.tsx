@@ -32,7 +32,7 @@ export default function LoanRepaymentRoute() {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={c.accent} />
-        <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 10 }}>Loading your loans...</Text>
+        <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 10 }}>Loading your loans...</Text>
       </View>
     )
   }
@@ -48,7 +48,7 @@ export default function LoanRepaymentRoute() {
           <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Pay loan</Text>
           <BalanceToggle />
         </View>
-        <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 18 }}>
+        <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 19 }}>
           Select a loan to initiate payment or inspect its full reducing-balance amortization repayment schedule.
         </Text>
       </View>
@@ -74,22 +74,22 @@ export default function LoanRepaymentRoute() {
             >
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                 <View>
-                  <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>{loan.sacco_name || membership?.sacco_name}</Text>
-                  <Text style={{ color: c.textFaint, fontSize: 11, marginTop: 2 }}>{loan.loan_product_label}</Text>
+                  <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>{loan.sacco_name || membership?.sacco_name}</Text>
+                  <Text style={{ color: c.textFaint, fontSize: 12, marginTop: 2 }}>{loan.loan_product_label}</Text>
                 </View>
                 <View style={{ backgroundColor: 'rgba(16,185,129,0.1)', borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3 }}>
-                  <Text style={{ color: c.success, fontSize: 10, fontWeight: '700' }}>{loan.status.replace(/_/g, ' ')}</Text>
+                  <Text style={{ color: c.success, fontSize: 12, fontWeight: '700' }}>{loan.status.replace(/_/g, ' ')}</Text>
                 </View>
               </View>
 
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8, borderTopWidth: 0.5, borderTopColor: c.border }}>
-                <Text style={{ color: c.textMuted, fontSize: 12 }}>Amount due</Text>
-                <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>{amountDue == null ? 'View schedule' : money(amountDue)}</Text>
+                <Text style={{ color: c.textMuted, fontSize: 13 }}>Amount due</Text>
+                <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>{amountDue == null ? 'View schedule' : money(amountDue)}</Text>
               </View>
 
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8 }}>
-                <Text style={{ color: c.textMuted, fontSize: 12 }}>Outstanding Balance</Text>
-                <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>
+                <Text style={{ color: c.textMuted, fontSize: 13 }}>Outstanding Balance</Text>
+                <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>
                   {loan.balance_remaining == null ? 'Unavailable' : money(loan.balance_remaining)}
                 </Text>
               </View>
@@ -100,7 +100,7 @@ export default function LoanRepaymentRoute() {
                   onPress={() => setSelectedScheduleLoan(loan)}
                   style={{ flex: 1, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: c.accent, alignItems: 'center', backgroundColor: 'rgba(109, 40, 217, 0.05)' }}
                 >
-                  <Text style={{ color: c.accent, fontSize: 12, fontWeight: '700' }}>View Schedule</Text>
+                  <Text style={{ color: c.accent, fontSize: 13, fontWeight: '700' }}>View Schedule</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -117,7 +117,7 @@ export default function LoanRepaymentRoute() {
                   }
                   style={{ flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: c.accent, alignItems: 'center' }}
                 >
-                  <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '700' }}>Pay via M-Pesa</Text>
+                  <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '700' }}>Pay via M-Pesa</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -132,7 +132,7 @@ export default function LoanRepaymentRoute() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <View>
                 <Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>Amortization Schedule</Text>
-                <Text style={{ color: c.textMuted, fontSize: 12 }}>{selectedScheduleLoan?.loan_product_label || 'Loan'} • KES {(selectedScheduleLoan?.amount_requested ?? 0).toLocaleString()}</Text>
+                <Text style={{ color: c.textMuted, fontSize: 13 }}>{selectedScheduleLoan?.loan_product_label || 'Loan'} • KES {(selectedScheduleLoan?.amount_requested ?? 0).toLocaleString()}</Text>
               </View>
               <TouchableOpacity onPress={() => setSelectedScheduleLoan(null)} style={{ padding: 6 }}>
                 <Icon name="close" size={18} color={c.textMuted} />
@@ -142,22 +142,22 @@ export default function LoanRepaymentRoute() {
             {loadingSchedule ? (
               <View style={{ paddingVertical: 40, alignItems: 'center' }}>
                 <ActivityIndicator color={c.accent} size="large" />
-                <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 12 }}>Fetching schedule breakdown...</Text>
+                <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 12 }}>Fetching schedule breakdown...</Text>
               </View>
             ) : scheduleError ? (
               <View style={{ paddingVertical: 30, alignItems: 'center' }}>
-                <Text style={{ color: c.danger, fontSize: 13, fontWeight: '600', marginBottom: 4 }}>Couldn&apos;t load the schedule</Text>
-                <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', marginBottom: 12 }}>Check your connection and try again.</Text>
+                <Text style={{ color: c.danger, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>Couldn&apos;t load the schedule</Text>
+                <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', marginBottom: 12 }}>Check your connection and try again.</Text>
                 <TouchableOpacity
                   onPress={() => void schedule.refetch()}
                   style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: c.accent }}
                 >
-                  <Text style={{ color: c.accent, fontSize: 12, fontWeight: '700' }}>Retry</Text>
+                  <Text style={{ color: c.accent, fontSize: 13, fontWeight: '700' }}>Retry</Text>
                 </TouchableOpacity>
               </View>
             ) : scheduleData.length === 0 ? (
               <View style={{ paddingVertical: 30, alignItems: 'center' }}>
-                <Text style={{ color: c.textMuted, fontSize: 13 }}>No schedule generated for this loan yet.</Text>
+                <Text style={{ color: c.textMuted, fontSize: 14 }}>No schedule generated for this loan yet.</Text>
               </View>
             ) : (
               <ScrollView style={{ marginTop: 4 }}>
@@ -177,7 +177,7 @@ export default function LoanRepaymentRoute() {
                       }}
                     >
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                        <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>Instalment #{item.instalment_number}</Text>
+                        <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>Instalment #{item.instalment_number}</Text>
                         <View
                           style={{
                             paddingHorizontal: 8,
@@ -188,9 +188,9 @@ export default function LoanRepaymentRoute() {
                         >
                           <Text
                             style={{
-                              fontSize: 10,
+                              fontSize: 12,
                               fontWeight: '700',
-                              color: isPaid ? c.success : isOverdue ? '#EF4444' : '#D97706',
+                              color: isPaid ? c.success : isOverdue ? c.danger : c.warning,
                             }}
                           >
                             {item.status}
@@ -199,20 +199,20 @@ export default function LoanRepaymentRoute() {
                       </View>
 
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                        <Text style={{ color: c.textMuted, fontSize: 11 }}>Due Date</Text>
-                        <Text style={{ color: c.text, fontSize: 11, fontWeight: '600' }}>{item.due_date ? new Date(item.due_date).toLocaleDateString() : '—'}</Text>
+                        <Text style={{ color: c.textMuted, fontSize: 12 }}>Due Date</Text>
+                        <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{item.due_date ? new Date(item.due_date).toLocaleDateString() : '—'}</Text>
                       </View>
 
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                        <Text style={{ color: c.textMuted, fontSize: 11 }}>Principal / Interest</Text>
-                        <Text style={{ color: c.text, fontSize: 11 }}>
+                        <Text style={{ color: c.textMuted, fontSize: 12 }}>Principal / Interest</Text>
+                        <Text style={{ color: c.text, fontSize: 12 }}>
                           {item.principal === null ? '—' : money(item.principal)} / {item.interest === null ? '—' : money(item.interest)}
                         </Text>
                       </View>
 
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 6, borderTopWidth: 0.5, borderTopColor: c.border }}>
-                        <Text style={{ color: c.text, fontSize: 12, fontWeight: '700' }}>Scheduled amount</Text>
-                        <Text style={{ color: c.accent, fontSize: 12, fontWeight: '700' }}>{money(item.amount)}</Text>
+                        <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>Scheduled amount</Text>
+                        <Text style={{ color: c.accent, fontSize: 13, fontWeight: '700' }}>{money(item.amount)}</Text>
                       </View>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                         <Text style={{ color: c.textMuted }}>Paid</Text>

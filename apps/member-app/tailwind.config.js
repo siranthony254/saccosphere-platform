@@ -88,6 +88,14 @@ module.exports = {
       spacing: {
         '4.5': '1.125rem',
       },
+      // Pixel values on purpose: NativeWind resolves rem as 14px on native
+      // (16px on web), so the default rem sizes made text-xs 10.5px on
+      // phones. These match the inline type scale (13 / 15 / 16).
+      fontSize: {
+        xs: ['13px', { lineHeight: '18px' }],
+        sm: ['15px', { lineHeight: '21px' }],
+        base: ['16px', { lineHeight: '24px' }],
+      },
     },
   },
   plugins: [],

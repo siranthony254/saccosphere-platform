@@ -56,14 +56,14 @@ export default function LoanReview() {
           </TouchableOpacity>
           <View>
             <Text className="text-xl font-bold" style={{ color: c.text }}>Final Review</Text>
-            <Text className="text-[10px] font-bold uppercase tracking-wider" style={{ color: c.textFaint }}>Step 3 of 3 - Verify details</Text>
+            <Text className="text-[12px] font-bold uppercase tracking-wider" style={{ color: c.textFaint }}>Step 3 of 3 - Verify details</Text>
           </View>
         </View>
 
         <View className="flex-row gap-2 mb-6">
-          <View className="flex-1 h-1 rounded-full bg-violet-500" />
-          <View className="flex-1 h-1 rounded-full bg-violet-500" />
-          <View className="flex-1 h-1 rounded-full bg-violet-500" />
+          <View className="flex-1 h-1 rounded-full" style={{ backgroundColor: c.accent }} />
+          <View className="flex-1 h-1 rounded-full" style={{ backgroundColor: c.accent }} />
+          <View className="flex-1 h-1 rounded-full" style={{ backgroundColor: c.accent }} />
         </View>
 
         <View className="border rounded-2xl p-5 mb-4" style={{ backgroundColor: c.surface, borderColor: c.border }}>
@@ -92,17 +92,17 @@ export default function LoanReview() {
         <View className="border rounded-2xl p-5 mb-6" style={{ backgroundColor: c.surface, borderColor: c.border }}>
           <Text className="text-sm font-bold mb-3" style={{ color: c.text }}>Guarantors</Text>
           {isExternalLoading ? (
-            <ActivityIndicator color="#8B5CF6" />
+            <ActivityIndicator color={c.accent} />
           ) : (
             externalGuarantors && externalGuarantors.length > 0 ? (
               externalGuarantors.map((g: any, index: number) => (
                 <View key={index} className="flex-row justify-between items-center py-2.5 border-b last:border-b-0" style={{ borderColor: c.border }}>
                   <Text className="text-xs" style={{ color: c.textMuted }}>{g.full_name || g.guarantor_name}</Text>
-                  <Text className="text-[10px] font-bold uppercase text-violet-400">External</Text>
+                  <Text className="text-[12px] font-bold uppercase" style={{ color: c.accent }}>External</Text>
                 </View>
               ))
             ) : (
-              <Text className="text-xs leading-5" style={{ color: c.textFaint }}>
+              <Text className="text-xs leading-[20px]" style={{ color: c.textFaint }}>
                 Guarantor requests will be sent upon confirmation. They must approve before the loan is disbursed.
               </Text>
             )
@@ -110,17 +110,17 @@ export default function LoanReview() {
         </View>
 
         <View className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 mb-8">
-          <Text className="text-amber-200 text-xs leading-5">
+          <Text className="text-amber-200 text-xs leading-[20px]">
             By confirming, you finalise this application. Your SACCO will review it after all guarantors have confirmed.
           </Text>
         </View>
 
-        <TouchableOpacity className="bg-violet-600 rounded-2xl p-4 items-center" onPress={handleConfirm}>
-          <Text className="text-white text-sm font-bold uppercase tracking-wider">Confirm & Submit application</Text>
+        <TouchableOpacity className="rounded-2xl p-4 items-center" style={{ backgroundColor: c.accent }} onPress={handleConfirm}>
+          <Text className="text-sm font-bold uppercase tracking-wider" style={{ color: c.onAccent }}>Confirm & Submit application</Text>
         </TouchableOpacity>
 
         <TouchableOpacity className="mt-6 items-center" onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back">
-          <Text className="text-[10px] font-bold uppercase tracking-widest" style={{ color: c.textFaint }}>Back to Guarantors</Text>
+          <Text className="text-[12px] font-bold uppercase tracking-widest" style={{ color: c.textFaint }}>Back to Guarantors</Text>
         </TouchableOpacity>
       </ScrollView>
     </DeepSpaceBackground>

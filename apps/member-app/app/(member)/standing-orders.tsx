@@ -112,12 +112,12 @@ export default function StandingOrdersScreen() {
             </TouchableOpacity>
             <View>
               <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>Standing Orders</Text>
-              <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>Automatic M-Pesa payments on a schedule</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 2 }}>Automatic M-Pesa payments on a schedule</Text>
             </View>
           </View>
           {!showForm && (
             <TouchableOpacity onPress={() => setShowForm(true)} style={{ backgroundColor: c.accent, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
-              <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '700' }}>+ New</Text>
+              <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '700' }}>+ New</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -131,11 +131,11 @@ export default function StandingOrdersScreen() {
           bottomOffset={24}
         >
           <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16, gap: 12 }}>
-            <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>Pay Into</Text>
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>Pay Into</Text>
             {isTargetsLoading ? (
               <ActivityIndicator color={c.accent} />
             ) : (targets ?? []).length === 0 ? (
-              <Text style={{ color: c.textMuted, fontSize: 12 }}>No eligible payment targets right now. Your SACCO may not have standing orders enabled yet.</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13 }}>No eligible payment targets right now. Your SACCO may not have standing orders enabled yet.</Text>
             ) : (
               <View style={{ gap: 8 }}>
                 {(targets ?? []).map((t) => {
@@ -147,8 +147,8 @@ export default function StandingOrdersScreen() {
                       style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 10, borderWidth: 1, borderColor: selected ? c.accent : c.border, backgroundColor: selected ? 'rgba(109,40,217,0.08)' : c.surface }}
                     >
                       <View>
-                        <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{t.alias}</Text>
-                        <Text style={{ color: c.textMuted, fontSize: 11, marginTop: 2 }}>{t.sacco} · {t.target_type}</Text>
+                        <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{t.alias}</Text>
+                        <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>{t.sacco} · {t.target_type}</Text>
                       </View>
                       {selected && <Icon name="check" size={14} color={c.accent} />}
                     </TouchableOpacity>
@@ -159,7 +159,7 @@ export default function StandingOrdersScreen() {
 
             {selectedTarget && !hasConsent && (
               <View style={{ backgroundColor: 'rgba(245,158,11,0.1)', borderWidth: 1, borderColor: 'rgba(245,158,11,0.3)', borderRadius: 10, padding: 12, gap: 8 }}>
-                <Text style={{ color: c.text, fontSize: 11, lineHeight: 17 }}>
+                <Text style={{ color: c.text, fontSize: 12, lineHeight: 18 }}>
                   You need to agree to standing-order terms before setting one up: an automatic M-Pesa payment will be requested from you on each due date, which you can cancel at any time.
                 </Text>
                 <TouchableOpacity
@@ -167,7 +167,7 @@ export default function StandingOrdersScreen() {
                   disabled={consentMutation.isPending}
                   style={{ backgroundColor: c.warning, borderRadius: 8, paddingVertical: 8, alignItems: 'center' }}
                 >
-                  {consentMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>I Agree — Enable Standing Orders</Text>}
+                  {consentMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>I Agree — Enable Standing Orders</Text>}
                 </TouchableOpacity>
               </View>
             )}
@@ -175,9 +175,9 @@ export default function StandingOrdersScreen() {
 
           {selectedTarget && hasConsent && (
             <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16, gap: 12 }}>
-              <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>Schedule</Text>
+              <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>Schedule</Text>
               <View>
-                <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 6 }}>Name (so you recognize it later)</Text>
+                <Text style={{ color: c.textMuted, fontSize: 13, marginBottom: 6 }}>Name (so you recognize it later)</Text>
                 <TextInputField value={name} onChangeText={setName} placeholder="e.g. Monthly savings top-up" />
               </View>
               <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -187,21 +187,21 @@ export default function StandingOrdersScreen() {
                     onPress={() => setFrequency(f)}
                     style={{ flex: 1, paddingVertical: 10, borderRadius: 8, alignItems: 'center', borderWidth: 1, borderColor: frequency === f ? c.accent : c.border, backgroundColor: frequency === f ? 'rgba(109,40,217,0.08)' : c.surface }}
                   >
-                    <Text style={{ color: frequency === f ? c.accent : c.text, fontSize: 12, fontWeight: '600' }}>{f === 'WEEKLY' ? 'Weekly' : 'Monthly'}</Text>
+                    <Text style={{ color: frequency === f ? c.accent : c.text, fontSize: 13, fontWeight: '600' }}>{f === 'WEEKLY' ? 'Weekly' : 'Monthly'}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
               <View>
-                <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 6 }}>Amount (KES)</Text>
+                <Text style={{ color: c.textMuted, fontSize: 13, marginBottom: 6 }}>Amount (KES)</Text>
                 <TextInputField value={amount} onChangeText={setAmount} placeholder="e.g. 2000" keyboardType="numeric" />
               </View>
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 6 }}>Start Date</Text>
+                  <Text style={{ color: c.textMuted, fontSize: 13, marginBottom: 6 }}>Start Date</Text>
                   <TextInputField value={startDate} onChangeText={setStartDate} placeholder="YYYY-MM-DD" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 6 }}>End Date</Text>
+                  <Text style={{ color: c.textMuted, fontSize: 13, marginBottom: 6 }}>End Date</Text>
                   <TextInputField value={endDate} onChangeText={setEndDate} placeholder="YYYY-MM-DD" />
                 </View>
               </View>
@@ -211,7 +211,7 @@ export default function StandingOrdersScreen() {
                 disabled={!canSubmit || createMutation.isPending}
                 style={{ backgroundColor: c.accent, borderRadius: 10, paddingVertical: 14, alignItems: 'center', opacity: canSubmit && !createMutation.isPending ? 1 : 0.4 }}
               >
-                {createMutation.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '700' }}>Set Up Standing Order</Text>}
+                {createMutation.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '700' }}>Set Up Standing Order</Text>}
               </TouchableOpacity>
             </View>
           )}
@@ -225,23 +225,23 @@ export default function StandingOrdersScreen() {
             </View>
           ) : (orders ?? []).length === 0 ? (
             <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 24, alignItems: 'center' }}>
-              <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center' }}>No standing orders yet. Set one up to automate a recurring payment.</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center' }}>No standing orders yet. Set one up to automate a recurring payment.</Text>
             </View>
           ) : (
             (orders ?? []).map((o: any) => (
               <View key={o.id} style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>{o.name}</Text>
-                    <Text style={{ color: c.textMuted, fontSize: 11, marginTop: 2 }}>{o.frequency === 'WEEKLY' ? 'Weekly' : 'Monthly'} · {money(o.amount)}</Text>
+                    <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>{o.name}</Text>
+                    <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>{o.frequency === 'WEEKLY' ? 'Weekly' : 'Monthly'} · {money(o.amount)}</Text>
                   </View>
                   <Badge label={STATUS_LABELS[o.status] ?? o.status} variant={STATUS_VARIANT[o.status] ?? 'neutral'} />
                 </View>
                 {!!o.failure_reason && (
-                  <Text style={{ color: c.danger, fontSize: 11, marginTop: 8 }}>{o.failure_reason}</Text>
+                  <Text style={{ color: c.danger, fontSize: 12, marginTop: 8 }}>{o.failure_reason}</Text>
                 )}
                 {o.missed_periods > 0 && (
-                  <Text style={{ color: c.warning, fontSize: 11, marginTop: 6 }}>{o.missed_periods} missed payment{o.missed_periods === 1 ? '' : 's'} so far.</Text>
+                  <Text style={{ color: c.warning, fontSize: 12, marginTop: 6 }}>{o.missed_periods} missed payment{o.missed_periods === 1 ? '' : 's'} so far.</Text>
                 )}
                 {LIVE_STATUSES.includes(o.status) && o.status !== 'CANCEL_REQUESTED' && (
                   <TouchableOpacity
@@ -253,7 +253,7 @@ export default function StandingOrdersScreen() {
                     }
                     style={{ marginTop: 12, alignSelf: 'flex-start' }}
                   >
-                    <Text style={{ color: c.danger, fontSize: 12, fontWeight: '600' }}>Cancel</Text>
+                    <Text style={{ color: c.danger, fontSize: 13, fontWeight: '600' }}>Cancel</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -274,7 +274,7 @@ function TextInputField({ value, onChangeText, placeholder, keyboardType }: { va
       placeholder={placeholder}
       placeholderTextColor={c.textFaint}
       keyboardType={keyboardType}
-      style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 12, color: c.text, fontSize: 13 }}
+      style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 12, color: c.text, fontSize: 14 }}
     />
   )
 }

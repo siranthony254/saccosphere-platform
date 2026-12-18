@@ -38,15 +38,15 @@ export default function DisputeDisbursement() {
       contentContainerStyle={{ paddingHorizontal: PADDING_H, paddingBottom: insets.bottom + 20, paddingTop: insets.top + 20 }}
     >
       <Text style={{ color: c.accent, fontWeight: '700', fontSize: 20, marginBottom: 8 }}>Report non-receipt</Text>
-      <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 18, marginBottom: 24 }}>
+      <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 24 }}>
         Tell us what happened. Your SACCO will be asked to preserve all disbursement records while this is investigated.
       </Text>
 
       {(state === 'form' || state === 'submitting') && (
         <>
-          <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '500', marginBottom: 6 }}>What went wrong? (optional)</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '500', marginBottom: 6 }}>What went wrong? (optional)</Text>
           <TextInput
-            style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontSize: 14, marginBottom: 24, color: c.text, backgroundColor: c.surface, minHeight: 96, textAlignVertical: 'top' }}
+            style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontSize: 15, marginBottom: 24, color: c.text, backgroundColor: c.surface, minHeight: 96, textAlignVertical: 'top' }}
             value={reason}
             onChangeText={setReason}
             placeholder="e.g. No M-Pesa message arrived and my balance did not change"
@@ -59,19 +59,19 @@ export default function DisputeDisbursement() {
             onPress={handleSubmit}
             disabled={state === 'submitting'}
           >
-            {state === 'submitting' ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>Submit dispute</Text>}
+            {state === 'submitting' ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '600' }}>Submit dispute</Text>}
           </TouchableOpacity>
         </>
       )}
 
       {(state === 'done' || state === 'error') && (
-        <Text style={{ color: state === 'done' ? c.success : c.text, fontSize: 13, lineHeight: 20, marginBottom: 24 }}>
+        <Text style={{ color: state === 'done' ? c.success : c.text, fontSize: 14, lineHeight: 21, marginBottom: 24 }}>
           {message}
         </Text>
       )}
 
       <TouchableOpacity onPress={() => router.replace('/(member)')} style={{ alignItems: 'center', marginTop: 8 }}>
-        <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>Go to dashboard</Text>
+        <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>Go to dashboard</Text>
       </TouchableOpacity>
     </KeyboardAwareScreen>
   )

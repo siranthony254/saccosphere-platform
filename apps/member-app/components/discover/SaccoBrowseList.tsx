@@ -42,15 +42,15 @@ export function SaccoBrowseList({ title, subtitle, onSelectSacco }: SaccoBrowseL
           <Text style={{ color: c.textMuted, fontSize: 18 }}>Back</Text>
         </TouchableOpacity>
         <View style={{ marginLeft: 12 }}>
-          <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>{title}</Text>
-          <Text style={{ color: c.textFaint, fontSize: 12 }}>{saccos.length} available</Text>
-          <Text style={{ color: c.textFaint, fontSize: 10, marginTop: 4 }}>{subtitle}</Text>
+          <Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>{title}</Text>
+          <Text style={{ color: c.textFaint, fontSize: 13 }}>{saccos.length} available</Text>
+          <Text style={{ color: c.textFaint, fontSize: 12, marginTop: 4 }}>{subtitle}</Text>
         </View>
       </View>
 
       <View style={{ backgroundColor: c.surfaceAlt, borderRadius: 12, padding: 12, marginBottom: 12 }}>
         <TextInput
-          style={{ color: c.text, fontSize: 12 }}
+          style={{ color: c.text, fontSize: 13 }}
           placeholder="Search by name, sector, county..."
           placeholderTextColor={c.textFaint}
           value={search}
@@ -74,7 +74,7 @@ export function SaccoBrowseList({ title, subtitle, onSelectSacco }: SaccoBrowseL
                 borderColor: selected ? c.accent : c.border,
               }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '500', color: selected ? '#fff' : c.textMuted }}>
+              <Text style={{ fontSize: 13, fontWeight: '500', color: selected ? c.onAccent : c.textMuted }}>
                 {sector}
               </Text>
             </TouchableOpacity>
@@ -82,20 +82,20 @@ export function SaccoBrowseList({ title, subtitle, onSelectSacco }: SaccoBrowseL
         })}
       </View>
 
-      <Text style={{ color: c.textFaint, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>
+      <Text style={{ color: c.textFaint, fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>
         Most popular
       </Text>
 
       {isError ? (
         <View style={{ paddingVertical: 32, alignItems: 'center' }}>
-          <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 8 }}>Could not load SACCOs.</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, marginBottom: 8 }}>Could not load SACCOs.</Text>
           <TouchableOpacity onPress={() => refetch()}>
-            <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>Try again</Text>
+            <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>Try again</Text>
           </TouchableOpacity>
         </View>
       ) : isLoading ? (
         <View style={{ paddingVertical: 32, alignItems: 'center' }}>
-          <Text style={{ color: c.textMuted, fontSize: 12 }}>Loading SACCOs...</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13 }}>Loading SACCOs...</Text>
         </View>
       ) : (
         saccos.map((sacco) => {
@@ -108,34 +108,34 @@ export function SaccoBrowseList({ title, subtitle, onSelectSacco }: SaccoBrowseL
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                 <View style={{ width: 40, height: 40, borderRadius: 8, justifyContent: 'center', alignItems: 'center', backgroundColor: sacco.color }}>
-                  <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{sacco.initials}</Text>
+                  <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{sacco.initials}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{sacco.name}</Text>
-                  <Text style={{ color: c.textFaint, fontSize: 12 }}>{sacco.sector} · {sacco.county}</Text>
+                  <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{sacco.name}</Text>
+                  <Text style={{ color: c.textFaint, fontSize: 13 }}>{sacco.sector} · {sacco.county}</Text>
                 </View>
                 <View style={{ backgroundColor: isOpen ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
-                  <Text style={{ color: isOpen ? c.success : c.warning, fontSize: 12, fontWeight: '600' }}>
+                  <Text style={{ color: isOpen ? c.success : c.warning, fontSize: 13, fontWeight: '600' }}>
                     {isOpen ? 'Open' : 'Restricted'}
                   </Text>
                 </View>
               </View>
               <View style={{ flexDirection: 'row', gap: 6, marginBottom: 8 }}>
                 <View style={{ flex: 1, backgroundColor: c.surfaceAlt, borderRadius: 8, padding: 6, alignItems: 'center' }}>
-                  <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{sacco.member_count.toLocaleString()}</Text>
-                  <Text style={{ color: c.textFaint, fontSize: 12 }}>Members</Text>
+                  <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{sacco.member_count.toLocaleString()}</Text>
+                  <Text style={{ color: c.textFaint, fontSize: 13 }}>Members</Text>
                 </View>
                 <View style={{ flex: 1, backgroundColor: c.surfaceAlt, borderRadius: 8, padding: 6, alignItems: 'center' }}>
-                  <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{sacco.default_interest_rate}%</Text>
-                  <Text style={{ color: c.textFaint, fontSize: 12 }}>Rate p.a.</Text>
+                  <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{sacco.default_interest_rate}%</Text>
+                  <Text style={{ color: c.textFaint, fontSize: 13 }}>Rate p.a.</Text>
                 </View>
                 <View style={{ flex: 1, backgroundColor: c.surfaceAlt, borderRadius: 8, padding: 6, alignItems: 'center' }}>
-                  <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{sacco.loan_multiplier}x</Text>
-                  <Text style={{ color: c.textFaint, fontSize: 12 }}>Limit</Text>
+                  <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{sacco.loan_multiplier}x</Text>
+                  <Text style={{ color: c.textFaint, fontSize: 13 }}>Limit</Text>
                 </View>
               </View>
               <View style={{ backgroundColor: isOpen ? c.accentSoft : c.surfaceAlt, paddingVertical: 8, borderRadius: 8, alignItems: 'center' }}>
-                <Text style={{ color: isOpen ? c.accent : c.textFaint, fontSize: 12, fontWeight: '600' }}>
+                <Text style={{ color: isOpen ? c.accent : c.textFaint, fontSize: 13, fontWeight: '600' }}>
                   {isOpen ? 'Apply to join' : 'Restricted membership'}
                 </Text>
               </View>

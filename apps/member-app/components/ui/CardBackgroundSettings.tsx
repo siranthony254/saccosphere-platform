@@ -46,7 +46,7 @@ export function CardBackgroundSettings() {
                 borderColor: active ? c.accent : c.border,
               }}
             >
-              <Text style={{ fontSize: 11, fontWeight: '600', color: active ? '#fff' : c.textMuted }} numberOfLines={1}>
+              <Text style={{ fontSize: 12, fontWeight: '600', color: active ? c.onAccent : c.textMuted }} numberOfLines={1}>
                 {target.label}
               </Text>
             </TouchableOpacity>
@@ -70,7 +70,7 @@ export function CardBackgroundSettings() {
           />
         )}
         <View style={{ position: 'absolute', bottom: 10, left: 12 }}>
-          <Text style={{ color: currentPreset ? '#fff' : c.textMuted, fontSize: 11, fontWeight: '700' }}>
+          <Text style={{ color: currentPreset ? '#fff' : c.textMuted, fontSize: 12, fontWeight: '700' }}>
             {currentPreset ? currentPreset.label : 'No background set'}
           </Text>
         </View>

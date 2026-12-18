@@ -129,7 +129,7 @@ export default function ProfileScreen() {
           <Text style={{ color: profileTextColor, fontSize: 16, fontWeight: '600' }}>{displayName}</Text>
           <PersonalDetailsToggle size={14} color={profileTextMutedColor} />
         </View>
-        <Text style={{ color: profileTextMutedColor, fontSize: 12, marginBottom: 10 }}>
+        <Text style={{ color: profileTextMutedColor, fontSize: 13, marginBottom: 10 }}>
           Joined {user?.created_at ? new Date(user.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : 'recently'}
         </Text>
         <Badge
@@ -141,45 +141,45 @@ export default function ProfileScreen() {
 
       {/* SACCO memberships summary */}
       <View style={{ backgroundColor: c.surface, marginHorizontal: 14, marginVertical: 14, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: c.border }}>
-        <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '600', letterSpacing: 1, marginBottom: 12 }}>MY SACCOS</Text>
+        <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600', letterSpacing: 1, marginBottom: 12 }}>MY SACCOS</Text>
         {activeMemberships.length > 0 ? (
           activeMemberships.map((membership) => (
             <View key={membership.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
-              <Text style={{ color: c.textMuted, fontSize: 12 }}>{membership.sacco_name}</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13 }}>{membership.sacco_name}</Text>
               <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.15)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
-                <Text style={{ color: c.success, fontSize: 12, fontWeight: '600', textTransform: 'capitalize' }}>{membership.status}</Text>
+                <Text style={{ color: c.success, fontSize: 13, fontWeight: '600', textTransform: 'capitalize' }}>{membership.status}</Text>
               </View>
             </View>
           ))
         ) : (
-          <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 12 }}>No active SACCOs linked yet.</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, marginBottom: 12 }}>No active SACCOs linked yet.</Text>
         )}
         <TouchableOpacity onPress={() => router.push('/(member)/discover')}>
-          <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600', marginTop: 12 }}>+ Link another SACCO</Text>
+          <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600', marginTop: 12 }}>+ Link another SACCO</Text>
         </TouchableOpacity>
       </View>
 
       {/* Settings list */}
       <View style={{ backgroundColor: c.surface, marginHorizontal: 14, marginVertical: 14, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: c.border }}>
-        <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '600', letterSpacing: 1, marginBottom: 12 }}>ACCOUNT SETTINGS</Text>
+        <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600', letterSpacing: 1, marginBottom: 12 }}>ACCOUNT SETTINGS</Text>
         {settings.map((s, i) => (
           <TouchableOpacity key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: i === settings.length - 1 ? 'transparent' : c.border }} onPress={s.action}>
             <View style={{ width: 34, height: 34, borderRadius: 8, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={s.icon} size={18} color={c.text} />
             </View>
-            <Text style={{ flex: 1, color: c.text, fontSize: 12, fontWeight: '500' }}>{s.label}</Text>
-            {s.value && <Text style={{ color: c.textMuted, fontSize: 12, marginRight: 4 }}>{s.value}</Text>}
+            <Text style={{ flex: 1, color: c.text, fontSize: 13, fontWeight: '500' }}>{s.label}</Text>
+            {s.value && <Text style={{ color: c.textMuted, fontSize: 13, marginRight: 4 }}>{s.value}</Text>}
             <Icon name="arrow-right" size={16} color={c.textMuted} />
           </TouchableOpacity>
         ))}
       </View>
 
       {/* Sign out */}
-      <TouchableOpacity style={{ marginHorizontal: 14, marginVertical: 14, backgroundColor: 'rgba(239, 68, 68, 0.15)', borderRadius: 12, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: '#EF4444' }} onPress={() => logout(undefined, { onSuccess: () => router.replace('/(auth)/login') })}>
-        <Text style={{ color: '#F87171', fontSize: 12, fontWeight: '600' }}>Sign out</Text>
+      <TouchableOpacity style={{ marginHorizontal: 14, marginVertical: 14, backgroundColor: 'rgba(239, 68, 68, 0.15)', borderRadius: 12, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: c.danger }} onPress={() => logout(undefined, { onSuccess: () => router.replace('/(auth)/login') })}>
+        <Text style={{ color: c.danger, fontSize: 13, fontWeight: '600' }}>Sign out</Text>
       </TouchableOpacity>
 
-      <Text style={{ textAlign: 'center', color: c.textMuted, fontSize: 12, marginBottom: 40 }}>SaccoSphere v1.0 · SASRA regulated · CBK licensed</Text>
+      <Text style={{ textAlign: 'center', color: c.textMuted, fontSize: 13, marginBottom: 40 }}>SaccoSphere v1.0 · SASRA regulated · CBK licensed</Text>
     </ScrollView>
     </SafeAreaView>
   )

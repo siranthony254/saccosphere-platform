@@ -6,9 +6,7 @@ export default function AuthLayout() {
       screenOptions={{
         headerShown: false,
         headerBackTitle: 'Back',
-        headerStyle: { backgroundColor: '#ffffff' },
         headerShadowVisible: false,
-        headerTintColor: '#0d7a4e',
         contentStyle: { backgroundColor: 'transparent' },
       }}
     />

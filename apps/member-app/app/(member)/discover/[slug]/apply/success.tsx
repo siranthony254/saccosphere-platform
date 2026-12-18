@@ -41,12 +41,12 @@ export default function ApplySuccessScreen() {
         {/* Success ring */}
         <View className="items-center pt-10 mb-4">
           <View className="w-16 h-16 rounded-full mb-4 items-center justify-center bg-violet-500/20">
-            <View className="w-8 h-8 rounded-full items-center justify-center bg-violet-500">
-              <Icon name="check" size={18} color="#ffffff" />
+            <View className="w-8 h-8 rounded-full items-center justify-center" style={{ backgroundColor: c.accent }}>
+              <Icon name="check" size={18} color={c.onAccent} />
             </View>
           </View>
           <Text className="text-base font-bold mb-1" style={{ color: c.text }}>Application submitted!</Text>
-          <Text className="text-xs text-center leading-5 mx-8 mb-6" style={{ color: c.textMuted }}>
+          <Text className="text-xs text-center leading-[20px] mx-8 mb-6" style={{ color: c.textMuted }}>
             {saccoName} has received your membership application. You&apos;ll be notified once it&apos;s reviewed.
           </Text>
         </View>
@@ -80,8 +80,8 @@ export default function ApplySuccessScreen() {
         {/* Application tracker */}
         <View className="mx-4 mb-6">
           <View className="flex-row items-start gap-2.5 mb-4">
-            <View className="w-5.5 h-5.5 rounded-full items-center justify-center bg-violet-500">
-              <Icon name="check" size={12} color="#ffffff" />
+            <View className="w-5.5 h-5.5 rounded-full items-center justify-center" style={{ backgroundColor: c.accent }}>
+              <Icon name="check" size={12} color={c.onAccent} />
             </View>
             <View className="flex-1">
               <Text className="text-xs font-medium" style={{ color: c.text }}>Application submitted</Text>
@@ -122,10 +122,10 @@ export default function ApplySuccessScreen() {
 
         {/* CTA buttons */}
         <TouchableOpacity
-          className="mx-4 py-3 rounded-xl items-center mb-3 bg-violet-500"
+          className="mx-4 py-3 rounded-xl items-center mb-3" style={{ backgroundColor: c.accent }}
           onPress={() => router.replace('/(member)')}
         >
-          <Text className="text-white text-xs font-semibold">Back to dashboard</Text>
+          <Text className="text-xs font-semibold" style={{ color: c.onAccent }}>Back to dashboard</Text>
         </TouchableOpacity>
 
         <TouchableOpacity

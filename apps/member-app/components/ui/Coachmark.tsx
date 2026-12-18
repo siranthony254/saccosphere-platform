@@ -55,7 +55,7 @@ export function Coachmark({ id, text, style }: Props) {
       ]}
     >
       <Pressable onPress={() => markSeen(id)} hitSlop={8}>
-        <Text style={{ color: '#fff', fontSize: 11, lineHeight: 15 }}>{text}</Text>
+        <Text style={{ color: '#fff', fontSize: 12, lineHeight: 16 }}>{text}</Text>
       </Pressable>
     </Animated.View>
   )

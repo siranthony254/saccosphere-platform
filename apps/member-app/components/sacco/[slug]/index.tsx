@@ -6,9 +6,11 @@ import { DeepSpaceBackground } from '../../DeepSpaceBackground'
 import { useMembershipBySacco } from '../../../hooks/useMembership'
 import { useIsAuthenticated } from '../../../store/useAuthStore'
 import { isActiveMembership } from '../../../lib/membership'
+import { useTheme } from '../../../theme/ThemeProvider'
 
 export default function SaccoDetailRoute() {
   const { slug } = useLocalSearchParams<{ slug: string }>()
+  const { colors: c } = useTheme()
   const isAuthenticated = useIsAuthenticated()
   const { data: membership, isLoading } = useMembershipBySacco(slug)
 
@@ -19,7 +21,7 @@ export default function SaccoDetailRoute() {
     return (
       <DeepSpaceBackground>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator color="#6D28D9" />
+          <ActivityIndicator color={c.accent} />
         </View>
       </DeepSpaceBackground>
     )

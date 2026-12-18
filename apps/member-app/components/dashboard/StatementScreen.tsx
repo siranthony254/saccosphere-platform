@@ -108,7 +108,7 @@ export default function StatementScreen() {
             </TouchableOpacity>
             <View>
               <Text className="text-base font-bold" style={{ color: c.text }}>Savings statement</Text>
-              <Text className="text-[10px] uppercase font-bold tracking-wider" style={{ color: c.textFaint }}>{membership?.sacco_name || 'SACCO'}</Text>
+              <Text className="text-[12px] uppercase font-bold tracking-wider" style={{ color: c.textFaint }}>{membership?.sacco_name || 'SACCO'}</Text>
             </View>
           </View>
           <TouchableOpacity
@@ -236,7 +236,7 @@ function TxnRow({ txn }: { txn: SavingsRow }) {
       </View>
       <View className="flex-1">
         <Text className="text-xs font-bold" style={{ color: c.text }}>{txn.description}</Text>
-        <Text className="text-[10px] uppercase font-bold mt-0.5" style={{ color: c.textFaint }}>
+        <Text className="text-[12px] uppercase font-bold mt-0.5" style={{ color: c.textFaint }}>
           {new Date(txn.created_at).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })} · {txn.category.split('_').join(' ')}
         </Text>
       </View>

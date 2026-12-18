@@ -69,7 +69,7 @@ export default function MembershipExitScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
         <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" style={{ marginBottom: 12 }}>
-          <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>← Back</Text>
+          <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>← Back</Text>
         </TouchableOpacity>
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Leave {membership?.sacco_name ?? slug}</Text>
       </View>
@@ -80,13 +80,13 @@ export default function MembershipExitScreen() {
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
           {!exitStatus || notFound ? (
             <>
-              <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 20 }}>
+              <Text style={{ color: c.textMuted, fontSize: 14, lineHeight: 20, marginBottom: 20 }}>
                 Leaving starts a notice period (set by your SACCO, typically 60 days). Any outstanding loan is
                 offset against your BOSA/FOSA deposits first; share capital is never used for that and
                 transfers to another member instead of being refunded. Once the notice period elapses and
                 nothing is blocking it, your remaining deposits are queued for refund.
               </Text>
-              <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
+              <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
                 Reason (optional)
               </Text>
               <TextInput
@@ -95,23 +95,23 @@ export default function MembershipExitScreen() {
                 placeholder="Why are you leaving?"
                 placeholderTextColor={c.textFaint}
                 multiline
-                style={{ color: c.text, fontSize: 14, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 12, backgroundColor: c.surface, minHeight: 80, marginBottom: 20 }}
+                style={{ color: c.text, fontSize: 15, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 12, backgroundColor: c.surface, minHeight: 80, marginBottom: 20 }}
               />
               <TouchableOpacity
                 onPress={handleRequestExit}
                 disabled={requestExit.isPending}
                 style={{ backgroundColor: c.danger, borderRadius: 14, padding: 16, alignItems: 'center', opacity: requestExit.isPending ? 0.6 : 1 }}
               >
-                {requestExit.isPending ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>Start exit notice</Text>}
+                {requestExit.isPending ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 15, fontWeight: '800' }}>Start exit notice</Text>}
               </TouchableOpacity>
             </>
           ) : (
             <>
               <View style={{ backgroundColor: c.surface, borderRadius: 14, borderWidth: 1, borderColor: c.border, padding: 16, marginBottom: 16 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>Status</Text>
+                  <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>Status</Text>
                   <Text style={{
-                    fontSize: 12, fontWeight: '700',
+                    fontSize: 13, fontWeight: '700',
                     color: STATUS_COPY[exitStatus.status]?.tone === 'success' ? c.success : STATUS_COPY[exitStatus.status]?.tone === 'warning' ? c.warning : c.textMuted,
                   }}>
                     {STATUS_COPY[exitStatus.status]?.label ?? exitStatus.status}
@@ -134,13 +134,13 @@ export default function MembershipExitScreen() {
 
               {exitStatus.blockers.length > 0 ? (
                 <View style={{ backgroundColor: 'rgba(245,158,11,0.08)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(245,158,11,0.3)', padding: 16, marginBottom: 16 }}>
-                  <Text style={{ color: c.warning, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
+                  <Text style={{ color: c.warning, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
                     What's blocking your exit
                   </Text>
                   {exitStatus.blockers.map((b: { code: string; detail: string }, i: number) => (
                     <View key={i} style={{ marginBottom: 8 }}>
-                      <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{BLOCKER_LABELS[b.code] ?? b.code}</Text>
-                      <Text style={{ color: c.textMuted, fontSize: 11, marginTop: 2, lineHeight: 16 }}>{b.detail}</Text>
+                      <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{BLOCKER_LABELS[b.code] ?? b.code}</Text>
+                      <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2, lineHeight: 17 }}>{b.detail}</Text>
                     </View>
                   ))}
                 </View>
@@ -148,11 +148,11 @@ export default function MembershipExitScreen() {
 
               {exitStatus.refund_entries.length > 0 ? (
                 <View style={{ backgroundColor: c.surface, borderRadius: 14, borderWidth: 1, borderColor: c.border, padding: 16, marginBottom: 16 }}>
-                  <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Refund</Text>
+                  <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Refund</Text>
                   {exitStatus.refund_entries.map((e: { id: string; payout_method: string; status: string; amount: number }) => (
                     <View key={e.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
-                      <Text style={{ color: c.textMuted, fontSize: 12 }}>{e.payout_method} · {e.status}</Text>
-                      <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{money(e.amount)}</Text>
+                      <Text style={{ color: c.textMuted, fontSize: 13 }}>{e.payout_method} · {e.status}</Text>
+                      <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{money(e.amount)}</Text>
                     </View>
                   ))}
                 </View>
@@ -164,12 +164,12 @@ export default function MembershipExitScreen() {
                   disabled={cancelExit.isPending}
                   style={{ borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 16, alignItems: 'center', opacity: cancelExit.isPending ? 0.6 : 1 }}
                 >
-                  {cancelExit.isPending ? <ActivityIndicator color={c.text} /> : <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>Cancel my exit</Text>}
+                  {cancelExit.isPending ? <ActivityIndicator color={c.text} /> : <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>Cancel my exit</Text>}
                 </TouchableOpacity>
               ) : null}
 
               <TouchableOpacity onPress={() => refetch()} style={{ marginTop: 16, alignItems: 'center' }}>
-                <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>Refresh status</Text>
+                <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>Refresh status</Text>
               </TouchableOpacity>
             </>
           )}
@@ -182,8 +182,8 @@ export default function MembershipExitScreen() {
 function Row({ label, value, c }: { label: string; value: string; c: any }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
-      <Text style={{ color: c.textMuted, fontSize: 12 }}>{label}</Text>
-      <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{value}</Text>
+      <Text style={{ color: c.textMuted, fontSize: 13 }}>{label}</Text>
+      <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{value}</Text>
     </View>
   )
 }

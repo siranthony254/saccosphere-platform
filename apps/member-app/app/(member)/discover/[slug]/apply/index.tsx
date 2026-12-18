@@ -82,7 +82,7 @@ export default function ApplyStep1Screen() {
     return (
       <DeepSpaceBackground>
         <View className="flex-1 items-center justify-center px-8">
-          <ActivityIndicator color="#6D28D9" />
+          <ActivityIndicator color={c.accent} />
           <Text className="text-xs mt-3" style={{ color: c.textMuted }}>Loading form fields...</Text>
         </View>
       </DeepSpaceBackground>
@@ -149,16 +149,16 @@ export default function ApplyStep1Screen() {
 
         {/* Progress bar - step 1 of 3 */}
         <View className="flex-row gap-1 mx-4 mb-1.5">
-          <View className="flex-1 h-0.75 rounded bg-violet-500" />
+          <View className="flex-1 h-0.75 rounded" style={{ backgroundColor: c.accent }} />
           <View className="flex-1 h-0.75 rounded" style={{ backgroundColor: c.border }} />
           <View className="flex-1 h-0.75 rounded" style={{ backgroundColor: c.border }} />
         </View>
         <Text className="text-xs mx-4 mb-4" style={{ color: c.textFaint }}>Step 1 of 3 — Application details</Text>
 
         {/* User info from KYC - read only */}
-        <View className="mx-4 mb-4 rounded-xl p-3 flex-row items-start justify-between" style={{ backgroundColor: c.surface, borderLeftWidth: 3, borderLeftColor: '#6D28D9' }}>
+        <View className="mx-4 mb-4 rounded-xl p-3 flex-row items-start justify-between" style={{ backgroundColor: c.surface, borderLeftWidth: 3, borderLeftColor: c.accent }}>
           <View style={{ flex: 1 }}>
-            <Text className="text-xs leading-4.5" style={{ color: c.text }}>
+            <Text className="text-xs leading-[19px]" style={{ color: c.text }}>
               Applying as: {personalDetailsHidden ? '••••• •••••' : `${userProfile?.first_name} ${userProfile?.last_name}`}
             </Text>
             <Text className="text-xs mt-1" style={{ color: c.textMuted }}>
@@ -179,7 +179,7 @@ export default function ApplyStep1Screen() {
             value={employer}
             onChangeText={setEmployer}
             placeholder="e.g. Safaricom Ltd"
-            placeholderTextColor="#9ca3af"
+            placeholderTextColor={c.textFaint}
           />
         </View>
 
@@ -189,15 +189,13 @@ export default function ApplyStep1Screen() {
             {employmentOptions.map((option) => (
               <TouchableOpacity
                 key={option}
-                className={`px-3 py-2 rounded-lg border ${
-                  employmentType === option ? 'bg-violet-500 border-violet-500' : ''
-                }`}
-                style={employmentType === option ? undefined : { backgroundColor: c.surface, borderColor: c.border }}
+                className="px-3 py-2 rounded-lg border"
+                style={employmentType === option ? { backgroundColor: c.accent, borderColor: c.accent } : { backgroundColor: c.surface, borderColor: c.border }}
                 onPress={() => setEmploymentType(option)}
               >
                 <Text
                   className="text-xs"
-                  style={{ color: employmentType === option ? '#FFFFFF' : c.textMuted }}
+                  style={{ color: employmentType === option ? c.onAccent : c.textMuted }}
                 >
                   {option}
                 </Text>
@@ -214,7 +212,7 @@ export default function ApplyStep1Screen() {
             value={monthlyIncome}
             onChangeText={setMonthlyIncome}
             placeholder="85,000"
-            placeholderTextColor="#9ca3af"
+            placeholderTextColor={c.textFaint}
             keyboardType="numeric"
           />
         </View>
@@ -224,7 +222,7 @@ export default function ApplyStep1Screen() {
           <View key={field.key} className="mx-4 mb-3">
             <Text className="text-xs font-medium mb-1" style={{ color: c.textMuted }}>
               {field.label}
-              {field.required && <Text className="text-red-400"> *</Text>}
+              {field.required && <Text style={{ color: c.danger }}> *</Text>}
             </Text>
 
             {field.type === 'select' && field.options ? (
@@ -232,15 +230,13 @@ export default function ApplyStep1Screen() {
                 {field.options.map((option) => (
                   <TouchableOpacity
                     key={option}
-                    className={`px-3 py-2 rounded-lg border ${
-                      customFieldValues[field.key] === option ? 'bg-violet-500 border-violet-500' : ''
-                    }`}
-                    style={customFieldValues[field.key] === option ? undefined : { backgroundColor: c.surface, borderColor: c.border }}
+                    className="px-3 py-2 rounded-lg border"
+                    style={customFieldValues[field.key] === option ? { backgroundColor: c.accent, borderColor: c.accent } : { backgroundColor: c.surface, borderColor: c.border }}
                     onPress={() => handleCustomFieldChange(field.key, option)}
                   >
                     <Text
                       className="text-xs"
-                      style={{ color: customFieldValues[field.key] === option ? '#FFFFFF' : c.textMuted }}
+                      style={{ color: customFieldValues[field.key] === option ? c.onAccent : c.textMuted }}
                     >
                       {option}
                     </Text>
@@ -254,7 +250,7 @@ export default function ApplyStep1Screen() {
                 value={customFieldValues[field.key] ?? ''}
                 onChangeText={(value) => handleCustomFieldChange(field.key, value)}
                 placeholder={field.placeholder ?? ''}
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={c.textFaint}
                 multiline
                 numberOfLines={3}
                 textAlignVertical="top"
@@ -275,7 +271,7 @@ export default function ApplyStep1Screen() {
                 value={customFieldValues[field.key] ?? ''}
                 onChangeText={(value) => handleCustomFieldChange(field.key, value)}
                 placeholder={field.placeholder ?? ''}
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={c.textFaint}
                 keyboardType={
                   field.type === 'number' || field.type === 'phone' ? 'numeric' : 'default'
                 }
@@ -296,10 +292,10 @@ export default function ApplyStep1Screen() {
             value={contribution}
             onChangeText={setContribution}
             placeholder="3,000"
-            placeholderTextColor="#9ca3af"
+            placeholderTextColor={c.textFaint}
             keyboardType="numeric"
           />
-          <Text className="text-violet-400 text-xs mt-1.5">
+          <Text className="text-xs mt-1.5" style={{ color: c.accent }}>
             This will be deducted via M-Pesa on the {config?.contributions.deduction_day ?? 25}th of
             each month
           </Text>
@@ -307,12 +303,12 @@ export default function ApplyStep1Screen() {
 
         {/* Continue button */}
         <TouchableOpacity
-          className={`mx-4 py-3 rounded-xl items-center ${!canContinue ? '' : 'bg-violet-500'}`}
-          style={!canContinue ? { backgroundColor: c.surface } : undefined}
+          className="mx-4 py-3 rounded-xl items-center"
+          style={!canContinue ? { backgroundColor: c.surface } : { backgroundColor: c.accent }}
           onPress={handleContinue}
           disabled={!canContinue}
         >
-          <Text className="text-xs font-semibold" style={{ color: !canContinue ? c.textFaint : '#FFFFFF' }}>
+          <Text className="text-xs font-semibold" style={{ color: !canContinue ? c.textFaint : c.onAccent }}>
             Continue →
           </Text>
         </TouchableOpacity>

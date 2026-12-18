@@ -101,7 +101,7 @@ export default function AssistantScreen() {
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>SACCO Assistant</Text>
-            <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>Answers questions — can't make payments or changes for you</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 2 }}>Answers questions — can't make payments or changes for you</Text>
           </View>
           {!!conversations?.length && (
             <TouchableOpacity disabled={send.isPending} onPress={() => setShowHistory(!showHistory)}>
@@ -146,18 +146,18 @@ export default function AssistantScreen() {
           ) : disabledReason ? (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingTop: 60 }}>
               <Icon name="info" size={28} color={c.textMuted} />
-              <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', maxWidth: 260 }}>{disabledReason}</Text>
+              <Text style={{ color: c.textMuted, fontSize: 14, textAlign: 'center', maxWidth: 260 }}>{disabledReason}</Text>
             </View>
           ) : messages.length === 0 ? (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingTop: 40 }}>
               <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="bulb" size={26} color={c.onAccent} />
               </View>
-              <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>Ask me anything about your SACCO</Text>
+              <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>Ask me anything about your SACCO</Text>
               <View style={{ gap: 8, width: '100%' }}>
                 {SUGGESTIONS.map((s) => (
                   <TouchableOpacity key={s} onPress={() => handleSend(s)} style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12 }}>
-                    <Text style={{ color: c.text, fontSize: 12 }}>{s}</Text>
+                    <Text style={{ color: c.text, fontSize: 13 }}>{s}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -178,7 +178,7 @@ export default function AssistantScreen() {
                   {m.pending ? (
                     <ActivityIndicator color={c.textMuted} size="small" />
                   ) : (
-                    <Text style={{ color: m.role === 'USER' ? c.onAccent : c.text, fontSize: 13, lineHeight: 19 }}>{m.content}</Text>
+                    <Text style={{ color: m.role === 'USER' ? c.onAccent : c.text, fontSize: 14, lineHeight: 20 }}>{m.content}</Text>
                   )}
                 </View>
               </View>
@@ -195,7 +195,7 @@ export default function AssistantScreen() {
               placeholderTextColor={c.textFaint}
               maxLength={2000}
               multiline
-              style={{ flex: 1, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, color: c.text, fontSize: 13, maxHeight: 100 }}
+              style={{ flex: 1, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, color: c.text, fontSize: 14, maxHeight: 100 }}
             />
             <TouchableOpacity
               onPress={() => handleSend()}

@@ -121,8 +121,8 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     color: 'rgba(255,255,255,0.8)',
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 18,
     marginBottom: 14,
     maxWidth: '90%',
   },
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   },
   ctaLabel: {
     color: '#fff',
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   dots: {

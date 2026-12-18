@@ -175,7 +175,7 @@ export default function ApplyDocumentsScreen() {
     return (
       <DeepSpaceBackground>
         <View className="flex-1 items-center justify-center px-8">
-          <ActivityIndicator color="#6D28D9" />
+          <ActivityIndicator color={c.accent} />
           <Text className="text-xs mt-3" style={{ color: c.textMuted }}>Loading document requirements...</Text>
         </View>
       </DeepSpaceBackground>
@@ -201,9 +201,9 @@ export default function ApplyDocumentsScreen() {
 
         {/* Progress bar - step 3 of 3 */}
         <View className="flex-row gap-1 mx-4 mb-1.5">
-          <View className="flex-1 h-0.75 rounded bg-violet-500" />
-          <View className="flex-1 h-0.75 rounded bg-violet-500" />
-          <View className="flex-1 h-0.75 rounded bg-violet-500" />
+          <View className="flex-1 h-0.75 rounded" style={{ backgroundColor: c.accent }} />
+          <View className="flex-1 h-0.75 rounded" style={{ backgroundColor: c.accent }} />
+          <View className="flex-1 h-0.75 rounded" style={{ backgroundColor: c.accent }} />
         </View>
         <Text className="text-xs mx-4 mb-4" style={{ color: c.textFaint }}>Step 3 of 3 — Documents</Text>
 
@@ -224,7 +224,7 @@ export default function ApplyDocumentsScreen() {
             <Text className="text-xs mb-2 mx-4" style={{ color: c.textFaint }}>Already on file from your account verification</Text>
             {kycVerifiedDocs.map((doc: RequiredDocument) => (
               <View key={doc.key} className="flex-row gap-2.5 mx-4 mb-3">
-                <View className="w-6 h-6 rounded-full justify-center items-center bg-mint-500">
+                <View className="w-6 h-6 rounded-full justify-center items-center" style={{ backgroundColor: c.success }}>
                   <Icon name="check" size={12} color="#ffffff" />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -236,7 +236,7 @@ export default function ApplyDocumentsScreen() {
               </View>
             ))}
             <View className="mx-4 mb-4 rounded-xl p-3 border" style={{ borderColor: c.border, backgroundColor: c.surfaceAlt }}>
-              <Text className="text-xs leading-4.5" style={{ color: c.textFaint }}>
+              <Text className="text-xs leading-[19px]" style={{ color: c.textFaint }}>
                 {saccoName} will confirm your identity verification status directly rather than receiving these images
                 as part of this application.
               </Text>
@@ -265,7 +265,7 @@ export default function ApplyDocumentsScreen() {
                   {isUploading ? (
                     <ActivityIndicator size="small" color={c.accent} />
                   ) : (
-                    <Icon name={isUploaded ? 'check' : 'file'} size={16} color={isUploaded ? c.success : '#6B7280'} />
+                    <Icon name={isUploaded ? 'check' : 'file'} size={16} color={isUploaded ? c.success : c.textMuted} />
                   )}
                   <View className="flex-1">
                     <Text className="text-xs font-semibold mb-0.5" style={{ color: c.text }}>{doc.label}</Text>
@@ -310,7 +310,7 @@ export default function ApplyDocumentsScreen() {
               {isUploading ? (
                 <ActivityIndicator size="small" color={c.accent} />
               ) : (
-                <Icon name={isUploaded ? 'check' : 'file'} size={16} color={isUploaded ? c.success : '#6B7280'} />
+                <Icon name={isUploaded ? 'check' : 'file'} size={16} color={isUploaded ? c.success : c.textMuted} />
               )}
               <View className="flex-1">
                 <Text className="text-xs font-semibold mb-0.5" style={{ color: c.text }}>{doc.label}</Text>
@@ -331,7 +331,7 @@ export default function ApplyDocumentsScreen() {
             Registration fee (KES {registrationFee.toLocaleString()})
           </Text>
           <View className="rounded-xl p-3 border" style={{ borderColor: c.border, backgroundColor: c.surface }}>
-            <Text className="text-xs leading-4.5" style={{ color: c.textMuted }}>
+            <Text className="text-xs leading-[19px]" style={{ color: c.textMuted }}>
               No payment is needed to submit. {saccoName} will send M-Pesa payment instructions
               once your application is approved.
             </Text>
@@ -340,14 +340,14 @@ export default function ApplyDocumentsScreen() {
 
         {/* Finish button */}
         <TouchableOpacity
-          className={`mx-4 py-3 rounded-xl items-center ${!isReady ? '' : 'bg-violet-500'}`}
-          style={!isReady ? { backgroundColor: c.surface } : undefined}
+          className="mx-4 py-3 rounded-xl items-center"
+          style={!isReady ? { backgroundColor: c.surface } : { backgroundColor: c.accent }}
           onPress={handleFinish}
           disabled={!isReady}
         >
           <Text
             className="text-xs font-semibold"
-            style={{ color: !isReady ? c.textFaint : '#FFFFFF' }}
+            style={{ color: !isReady ? c.textFaint : c.onAccent }}
           >
             Finish →
           </Text>

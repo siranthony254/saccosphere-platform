@@ -40,7 +40,7 @@ export default function MemberTabLayout() {
               },
             }),
           },
-          tabBarLabelStyle: { fontSize: 10, fontWeight: '700', marginTop: 1 },
+          tabBarLabelStyle: { fontSize: 12, fontWeight: '700', marginTop: 1 },
           tabBarItemStyle: { paddingVertical: 2, gap: 2 },
         }}
       >

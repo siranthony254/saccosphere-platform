@@ -70,7 +70,7 @@ export default function SaccoDetailScreen() {
               <BalanceToggle color={hasBalancesBackdrop ? 'rgba(255,255,255,0.75)' : undefined} />
             </View>
             <View className="px-2.5 py-0.5 rounded-full mt-1" style={{ backgroundColor: hasBalancesBackdrop ? 'rgba(255,255,255,0.2)' : c.surfaceAlt }}>
-              <Text className="text-[10px] font-medium" style={{ color: hasBalancesBackdrop ? '#fff' : c.textMuted }}>Active Member</Text>
+              <Text className="text-[12px] font-medium" style={{ color: hasBalancesBackdrop ? '#fff' : c.textMuted }}>Active Member</Text>
             </View>
           </View>
         </CardBackdrop>
@@ -125,7 +125,7 @@ export default function SaccoDetailScreen() {
             <View className="flex-row justify-between items-center mb-3">
               <Text className="text-xs font-semibold" style={{ color: c.text }}>Active loan</Text>
               <View className="px-2 py-0.5 rounded-lg" style={{ backgroundColor: c.warning + '33', borderWidth: 1, borderColor: c.warning + '4D' }}>
-                <Text className="text-[10px] font-bold uppercase" style={{ color: c.warning }}>Repaying</Text>
+                <Text className="text-[12px] font-bold uppercase" style={{ color: c.warning }}>Repaying</Text>
               </View>
             </View>
             <View className="flex-row justify-between py-2">
@@ -141,10 +141,10 @@ export default function SaccoDetailScreen() {
               }} />
             </View>
             <View className="flex-row justify-between mt-2">
-              <Text className="text-[10px]" style={{ color: c.textFaint }}>
+              <Text className="text-[12px]" style={{ color: c.textFaint }}>
                 {getLoanProgress(activeLoan.amount_requested, activeLoan.balance_remaining)}% repaid
               </Text>
-              <Text className="text-[10px]" style={{ color: c.textFaint }}>Next: {activeLoan.next_payment_date || 'TBD'}</Text>
+              <Text className="text-[12px]" style={{ color: c.textFaint }}>Next: {activeLoan.next_payment_date || 'TBD'}</Text>
             </View>
 
             <TouchableOpacity

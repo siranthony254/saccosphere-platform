@@ -26,6 +26,7 @@ import { api, setAccessToken } from '@saccosphere/api-client'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Icon } from '../../components/ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
+import { BRAND_COLORS } from '../../theme/tokens'
 
 // Fixed gutter: screens sit in a phone-width column on web (app/_layout.tsx),
 // so there is no need to measure the window (a one-time module-level
@@ -196,7 +197,7 @@ export default function LoginScreen() {
         {isGooglePending ? (
           <ActivityIndicator size="small" color={c.text} />
         ) : (
-          <View className="w-4 h-4 rounded-full" style={{ backgroundColor: '#4285F4' }} />
+          <View className="w-4 h-4 rounded-full" style={{ backgroundColor: BRAND_COLORS.google }} />
         )}
         <Text className="text-xs font-medium" style={{ color: c.text }}>
           {isGooglePending ? 'Signing in...' : 'Continue with Google'}
@@ -221,7 +222,7 @@ export default function LoginScreen() {
           <TextInput
             className="border rounded-xl p-3 text-sm mb-2"
             style={{
-              borderColor: errors.email ? '#EF4444' : c.border,
+              borderColor: errors.email ? c.danger : c.border,
               color: c.text,
               backgroundColor: c.surface,
             }}
@@ -234,7 +235,7 @@ export default function LoginScreen() {
           />
         )}
       />
-      {errors.email && <Text className="text-red-500 text-xs mb-1">{errors.email.message}</Text>}
+      {errors.email && <Text className="text-xs mb-1" style={{ color: c.danger }}>{errors.email.message}</Text>}
 
       {/* Password + Forgot password */}
       <View className="flex-row justify-between items-center mb-1">
@@ -253,7 +254,7 @@ export default function LoginScreen() {
         render={({ field: { onChange, value } }) => (
           <View
             className="flex-row items-center border rounded-xl mb-1"
-            style={{ borderColor: errors.password ? '#EF4444' : c.border, backgroundColor: c.surface }}
+            style={{ borderColor: errors.password ? c.danger : c.border, backgroundColor: c.surface }}
           >
             <TextInput
               className="flex-1 p-3 pr-2 text-sm"
@@ -277,24 +278,24 @@ export default function LoginScreen() {
           </View>
         )}
       />
-      {errors.password && <Text className="text-red-500 text-xs mb-1">{errors.password.message}</Text>}
+      {errors.password && <Text className="text-xs mb-1" style={{ color: c.danger }}>{errors.password.message}</Text>}
 
       {/* Submit */}
           <TouchableOpacity 
-            className={`bg-violet-500 rounded-xl p-3.5 items-center mt-2 ${isPending || isBiometricPending ? 'opacity-80' : ''}`}
+            className={`rounded-xl p-3.5 items-center mt-2 ${isPending || isBiometricPending ? 'opacity-80' : ''}`} style={{ backgroundColor: c.accent }}
             onPress={onSubmit}
             disabled={isPending || isBiometricPending}
           >
             {isPending ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={c.onAccent} />
             ) : (
-              <Text className="text-white text-sm font-semibold">Sign in</Text>
+              <Text className="text-sm font-semibold" style={{ color: c.onAccent }}>Sign in</Text>
             )}
           </TouchableOpacity>
 
           {biometricAvailable && (
             <TouchableOpacity 
-              className={`bg-mint-600 rounded-xl p-3.5 items-center mt-4 flex-row justify-center gap-2 ${isPending || isBiometricPending ? 'opacity-80' : ''}`}
+              className={`rounded-xl p-3.5 items-center mt-4 flex-row justify-center gap-2 ${isPending || isBiometricPending ? 'opacity-80' : ''}`} style={{ backgroundColor: c.success }}
               onPress={handleBiometricLogin}
               disabled={isPending || isBiometricPending}
             >

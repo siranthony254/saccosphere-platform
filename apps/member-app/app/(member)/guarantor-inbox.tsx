@@ -68,25 +68,25 @@ export default function GuarantorInbox() {
             <>
               {data ? (
                 <View style={{ backgroundColor: c.surface, borderRadius: 16, padding: 16, marginBottom: 20, borderWidth: 1, borderColor: c.border, gap: 10 }}>
-                  <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 }}>Your guarantee capacity</Text>
+                  <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 }}>Your guarantee capacity</Text>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ color: c.textMuted, fontSize: 12 }}>Total savings</Text>
-                    <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>KES {data.total_savings.toLocaleString()}</Text>
+                    <Text style={{ color: c.textMuted, fontSize: 13 }}>Total savings</Text>
+                    <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>KES {data.total_savings.toLocaleString()}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ color: c.textMuted, fontSize: 12 }}>Currently guaranteeing</Text>
-                    <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>KES {data.active_guarantees.toLocaleString()}</Text>
+                    <Text style={{ color: c.textMuted, fontSize: 13 }}>Currently guaranteeing</Text>
+                    <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>KES {data.active_guarantees.toLocaleString()}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ color: c.textMuted, fontSize: 12 }}>Available capacity</Text>
-                    <Text style={{ color: c.success, fontSize: 12, fontWeight: '700' }}>KES {data.available_capacity.toLocaleString()}</Text>
+                    <Text style={{ color: c.textMuted, fontSize: 13 }}>Available capacity</Text>
+                    <Text style={{ color: c.success, fontSize: 13, fontWeight: '700' }}>KES {data.available_capacity.toLocaleString()}</Text>
                   </View>
                 </View>
               ) : null}
 
               {pending.length > 0 ? (
                 <>
-                  <Text style={{ color: c.text, fontSize: 13, fontWeight: '700', marginBottom: 10 }}>Needs your response</Text>
+                  <Text style={{ color: c.text, fontSize: 14, fontWeight: '700', marginBottom: 10 }}>Needs your response</Text>
                   {pending.map((p) => (
                     <View key={p.id} style={{ backgroundColor: c.surface, borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: c.border }}>
                       <View style={{ flexDirection: 'row', gap: 12, marginBottom: 12 }}>
@@ -94,15 +94,15 @@ export default function GuarantorInbox() {
                           <Icon name="guarantor" size={20} color={c.accent} />
                         </View>
                         <View style={{ flex: 1 }}>
-                          <Text style={{ color: c.text, fontSize: 14, fontWeight: '700', marginBottom: 2 }}>{p.borrower_name}</Text>
-                          <Text style={{ color: c.textMuted, fontSize: 12 }}>{p.sacco_name} · KES {p.guarantee_amount.toLocaleString()}</Text>
+                          <Text style={{ color: c.text, fontSize: 15, fontWeight: '700', marginBottom: 2 }}>{p.borrower_name}</Text>
+                          <Text style={{ color: c.textMuted, fontSize: 13 }}>{p.sacco_name} · KES {p.guarantee_amount.toLocaleString()}</Text>
                         </View>
                       </View>
                       <TouchableOpacity
                         onPress={() => openRequest(p)}
                         style={{ backgroundColor: c.accent, borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
                       >
-                        <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '700' }}>Review Request</Text>
+                        <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '700' }}>Review Request</Text>
                       </TouchableOpacity>
                     </View>
                   ))}
@@ -111,19 +111,19 @@ export default function GuarantorInbox() {
 
               {resolved.length > 0 ? (
                 <>
-                  <Text style={{ color: c.text, fontSize: 13, fontWeight: '700', marginTop: pending.length > 0 ? 8 : 0, marginBottom: 10 }}>All guarantees</Text>
+                  <Text style={{ color: c.text, fontSize: 14, fontWeight: '700', marginTop: pending.length > 0 ? 8 : 0, marginBottom: 10 }}>All guarantees</Text>
                   {resolved.map((p) => {
                     const style = STATUS_STYLE[p.status] ?? STATUS_STYLE.EXPIRED
                     return (
                       <View key={p.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 14, borderRadius: 12, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, marginBottom: 8 }}>
                         <View style={{ flex: 1 }}>
-                          <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{p.borrower_name}</Text>
-                          <Text style={{ color: c.textMuted, fontSize: 11 }}>{p.sacco_name}</Text>
+                          <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>{p.borrower_name}</Text>
+                          <Text style={{ color: c.textMuted, fontSize: 12 }}>{p.sacco_name}</Text>
                         </View>
                         <View style={{ alignItems: 'flex-end' }}>
-                          <Text style={{ color: c.text, fontSize: 12, fontWeight: '700' }}>KES {p.current_exposure.toLocaleString()}</Text>
+                          <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>KES {p.current_exposure.toLocaleString()}</Text>
                           <View style={{ backgroundColor: style.bg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginTop: 4 }}>
-                            <Text style={{ fontSize: 10, fontWeight: '700', color: c.text }}>{style.label}</Text>
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: c.text }}>{style.label}</Text>
                           </View>
                         </View>
                       </View>

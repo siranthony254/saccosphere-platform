@@ -49,8 +49,8 @@ export default function GuarantorRequest() {
         style={{ backgroundColor: c.bg }}
       >
         <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 20, alignItems: 'center' }}>
-          <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>Invalid Request</Text>
-          <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 20 }}>
+          <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', marginBottom: 4 }}>Invalid Request</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 21 }}>
             No response token provided. Please open the link from the SMS or in-app notification.
           </Text>
         </View>
@@ -65,8 +65,8 @@ export default function GuarantorRequest() {
         style={{ backgroundColor: c.bg }}
       >
         <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 20, alignItems: 'center' }}>
-          <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>Response Recorded</Text>
-          <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 20 }}>
+          <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', marginBottom: 4 }}>Response Recorded</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 21 }}>
             Thank you for responding to this guarantor request. The borrower and SACCO administration have been notified.
           </Text>
         </View>
@@ -84,38 +84,38 @@ export default function GuarantorRequest() {
     >
       <View style={{ marginBottom: 16 }}>
         <Text style={{ color: c.text, fontSize: 16, fontWeight: '700', marginBottom: 4 }}>Guarantor & Savings Freeze Request</Text>
-        <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 20 }}>
+        <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 21 }}>
           Review the request and the collateral lien warning below before you accept.
         </Text>
       </View>
 
       {/* Borrower & Loan Details Card */}
       <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16, marginBottom: 16 }}>
-        <Text style={{ color: c.text, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }}>Borrower & Loan Details</Text>
+        <Text style={{ color: c.text, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }}>Borrower & Loan Details</Text>
         <View style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: c.border }}>
-            <Text style={{ color: c.textMuted, fontSize: 12 }}>Borrower</Text>
-            <Text style={{ color: c.text, fontSize: 12, fontWeight: '700' }}>{borrowerName || 'See your SMS'}</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>Borrower</Text>
+            <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>{borrowerName || 'See your SMS'}</Text>
           </View>
           {!!saccoName && (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: c.border }}>
-              <Text style={{ color: c.textMuted, fontSize: 12 }}>SACCO</Text>
-              <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{saccoName}</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13 }}>SACCO</Text>
+              <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{saccoName}</Text>
             </View>
           )}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: c.border }}>
-            <Text style={{ color: c.textMuted, fontSize: 12 }}>Loan Product</Text>
-            <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{loanProduct || 'Loan'}</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>Loan Product</Text>
+            <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{loanProduct || 'Loan'}</Text>
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
-            <Text style={{ color: c.textMuted, fontSize: 12 }}>Requested Guarantee Amount</Text>
-            <Text style={{ color: c.accent, fontSize: 12, fontWeight: '700' }}>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>Requested Guarantee Amount</Text>
+            <Text style={{ color: c.accent, fontSize: 13, fontWeight: '700' }}>
               {guaranteeAmount != null ? `KES ${guaranteeAmount.toLocaleString()}` : 'See your SMS'}
             </Text>
           </View>
         </View>
         {!borrowerName && (
-          <Text style={{ color: c.textFaint, fontSize: 10, lineHeight: 16, marginTop: 12 }}>
+          <Text style={{ color: c.textFaint, fontSize: 12, lineHeight: 18, marginTop: 12 }}>
             The full details were sent to you by SMS. Only Accept or Decline below.
           </Text>
         )}
@@ -125,17 +125,17 @@ export default function GuarantorRequest() {
       <View style={{ backgroundColor: 'rgba(245,158,11,0.1)', borderWidth: 1, borderColor: 'rgba(245,158,11,0.3)', borderRadius: 12, padding: 16, marginBottom: 20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
           <Icon name="lock" size={16} color={c.warning} />
-          <Text style={{ color: c.warning, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>Savings Freeze & Lien Notice</Text>
+          <Text style={{ color: c.warning, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>Savings Freeze & Lien Notice</Text>
         </View>
-        <Text style={{ color: c.text, fontSize: 12, lineHeight: 20, marginBottom: 12 }}>
+        <Text style={{ color: c.text, fontSize: 13, lineHeight: 21, marginBottom: 12 }}>
           Accepting this request places a <Text style={{ fontWeight: '700', color: c.warning }}>collateral lien hold</Text> on your SACCO savings equal to <Text style={{ fontWeight: '700' }}>{amountLabel}</Text> until the loan is settled.
         </Text>
 
         {guaranteeAmount != null && (
           <View style={{ backgroundColor: c.surface, borderRadius: 8, padding: 12, gap: 6, borderWidth: 1, borderColor: 'rgba(245,158,11,0.2)', marginBottom: 12 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ color: c.warning, fontSize: 11, fontWeight: '700' }}>Amount to be frozen</Text>
-              <Text style={{ color: c.warning, fontSize: 11, fontWeight: '700' }}>KES {guaranteeAmount.toLocaleString()}</Text>
+              <Text style={{ color: c.warning, fontSize: 12, fontWeight: '700' }}>Amount to be frozen</Text>
+              <Text style={{ color: c.warning, fontSize: 12, fontWeight: '700' }}>KES {guaranteeAmount.toLocaleString()}</Text>
             </View>
           </View>
         )}
@@ -154,7 +154,7 @@ export default function GuarantorRequest() {
           >
             {agreedToLien && <Icon name="check" size={12} color="#ffffff" />}
           </View>
-          <Text style={{ color: c.text, fontSize: 11, fontWeight: '500', flex: 1 }}>
+          <Text style={{ color: c.text, fontSize: 12, fontWeight: '500', flex: 1 }}>
             I acknowledge and agree to freeze {amountLabel} of my savings until the loan is settled.
           </Text>
         </TouchableOpacity>
@@ -162,12 +162,12 @@ export default function GuarantorRequest() {
 
       {/* Response Form Card */}
       <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16, marginBottom: 16 }}>
-        <Text style={{ color: c.text, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }}>Your Response</Text>
+        <Text style={{ color: c.text, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }}>Your Response</Text>
 
         <View style={{ marginBottom: 16 }}>
-          <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '500', marginBottom: 6 }}>Notes / Conditions (Optional)</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '500', marginBottom: 6 }}>Notes / Conditions (Optional)</Text>
           <TextInput
-            style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, color: c.text, fontSize: 12 }}
+            style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, color: c.text, fontSize: 13 }}
             placeholder="Add any notes for the borrower or SACCO..."
             placeholderTextColor={c.textFaint}
             multiline
@@ -186,7 +186,7 @@ export default function GuarantorRequest() {
             {respond.isPending ? (
               <ActivityIndicator color={c.onAccent} />
             ) : (
-              <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '700' }}>Agree & Accept Guarantee Hold</Text>
+              <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '700' }}>Agree & Accept Guarantee Hold</Text>
             )}
           </TouchableOpacity>
 
@@ -198,13 +198,13 @@ export default function GuarantorRequest() {
             {respond.isPending ? (
               <ActivityIndicator color={c.textFaint} />
             ) : (
-              <Text style={{ color: c.danger, fontSize: 12, fontWeight: '600' }}>Decline Guarantee Request</Text>
+              <Text style={{ color: c.danger, fontSize: 13, fontWeight: '600' }}>Decline Guarantee Request</Text>
             )}
           </TouchableOpacity>
         </View>
       </View>
 
-      <Text style={{ color: c.textMuted, fontSize: 10, textAlign: 'center', lineHeight: 16 }}>
+      <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 18 }}>
         By accepting, you agree to the SACCO Bylaws collateral lien rules. Funds are auto-released once the borrower repays the loan.
       </Text>
     </KeyboardAwareScrollView>

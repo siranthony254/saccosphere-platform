@@ -46,25 +46,25 @@ export default function LoanDisbursed() {
     >
       {/* Success Icon */}
       <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(16,185,129,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 16 }}>
-        <Icon name="cash" size={40} color="#10b981" />
+        <Icon name="cash" size={40} color={c.success} />
       </View>
 
       {/* Title */}
       <Text style={{ color: c.text, fontSize: 16, fontWeight: '700', marginBottom: 8 }}>Loan approved!</Text>
-      <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 20, marginBottom: 24 }}>
+      <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 21, marginBottom: 24 }}>
         Your loan has been approved and sent to your M-Pesa account.
       </Text>
 
       {/* Disbursement Card — mint-600 is a fixed brand colour, safe for
           white text regardless of theme. */}
-      <View style={{ borderRadius: 16, padding: 20, marginBottom: 16, width: '100%', alignItems: 'center', backgroundColor: '#059669' }}>
-        <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '600', marginBottom: 4, letterSpacing: 0.5, textTransform: 'uppercase' }}>
+      <View style={{ borderRadius: 16, padding: 20, marginBottom: 16, width: '100%', alignItems: 'center', backgroundColor: c.success }}>
+        <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: '600', marginBottom: 4, letterSpacing: 0.5, textTransform: 'uppercase' }}>
           Amount received
         </Text>
         <Text style={{ color: '#fff', fontSize: 30, fontWeight: '700', marginBottom: 8 }}>
           KES {amount ? Number(amount).toLocaleString() : '---'}
         </Text>
-        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12 }}>
+        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13 }}>
           Sent to {phone ? maskPhone(phone) : '---'}
         </Text>
       </View>
@@ -81,15 +81,15 @@ export default function LoanDisbursed() {
             key={row.label}
             style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.border }}
           >
-            <Text style={{ color: c.textMuted, fontSize: 12 }}>{row.label}</Text>
-            <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{row.value}</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>{row.label}</Text>
+            <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{row.value}</Text>
           </View>
         ))}
       </View>
 
       {/* Info Box */}
       <View style={{ backgroundColor: 'rgba(16,185,129,0.1)', borderRadius: 12, padding: 12, width: '100%', marginBottom: 24 }}>
-        <Text style={{ color: c.success, fontSize: 12, lineHeight: 18 }}>
+        <Text style={{ color: c.success, fontSize: 13, lineHeight: 19 }}>
           Your repayment schedule and first instalment date are available in the Loans tab.
         </Text>
       </View>
@@ -99,7 +99,7 @@ export default function LoanDisbursed() {
         style={{ width: '100%', backgroundColor: c.accent, paddingVertical: 12, borderRadius: 12, alignItems: 'center' }}
         onPress={() => router.replace(`/sacco/${slug}`)}
       >
-        <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '600' }}>Back to dashboard</Text>
+        <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '600' }}>Back to dashboard</Text>
       </TouchableOpacity>
 
       {/* Spacer */}

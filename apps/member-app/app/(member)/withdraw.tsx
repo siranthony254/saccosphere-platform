@@ -152,13 +152,13 @@ export default function WithdrawScreen() {
         <View style={{ flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center', gap: 16 }}>
           {stillWorking ? <ActivityIndicator color={c.accent} size="large" /> : null}
           <Text style={{ color: c.text, fontSize: 18, fontWeight: '800', textAlign: 'center' }}>{headline}</Text>
-          <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center' }}>{body}</Text>
+          <Text style={{ color: c.textMuted, fontSize: 14, textAlign: 'center' }}>{body}</Text>
           {(
             <TouchableOpacity
               onPress={() => router.back()}
               style={{ backgroundColor: c.accent, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 28, marginTop: 8 }}
             >
-              <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '800' }}>{stillWorking ? 'Back to account' : 'Done'}</Text>
+              <Text style={{ color: c.onAccent, fontSize: 15, fontWeight: '800' }}>{stillWorking ? 'Back to account' : 'Done'}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -170,10 +170,10 @@ export default function WithdrawScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
         <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" style={{ marginBottom: 12 }}>
-          <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>← Back</Text>
+          <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>← Back</Text>
         </TouchableOpacity>
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Withdraw savings</Text>
-        <Text style={{ color: c.textMuted, fontSize: 11, marginTop: 2 }}>{membership?.sacco_name ?? slug}</Text>
+        <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>{membership?.sacco_name ?? slug}</Text>
       </View>
 
       {savingsQuery.isLoading ? (
@@ -182,11 +182,11 @@ export default function WithdrawScreen() {
         <Text style={{ color: c.danger, padding: 24 }}>Unable to load your savings accounts.</Text>
       ) : blockedReason ? (
         <View style={{ padding: 24 }}>
-          <Text accessibilityRole="alert" style={{ color: c.textMuted, fontSize: 13 }}>{blockedReason}</Text>
+          <Text accessibilityRole="alert" style={{ color: c.textMuted, fontSize: 14 }}>{blockedReason}</Text>
         </View>
       ) : savings.length === 0 ? (
         <View style={{ padding: 24 }}>
-          <Text style={{ color: c.textMuted, fontSize: 13 }}>No withdrawable savings account was found for this SACCO.</Text>
+          <Text style={{ color: c.textMuted, fontSize: 14 }}>No withdrawable savings account was found for this SACCO.</Text>
         </View>
       ) : (
         <KeyboardAwareScrollView
@@ -197,7 +197,7 @@ export default function WithdrawScreen() {
         >
           {savings.length > 1 ? (
             <>
-              <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>From account</Text>
+              <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>From account</Text>
               <View style={{ gap: 8, marginBottom: 20 }}>
                 {savings.map((s: any) => {
                   const on = (selectedSaving?.id ?? savings[0]?.id) === s.id
@@ -207,8 +207,8 @@ export default function WithdrawScreen() {
                       onPress={() => setSavingId(s.id)}
                       style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: on ? c.success : c.border, backgroundColor: on ? 'rgba(16,185,129,0.12)' : c.surface }}
                     >
-                      <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{s.savings_type}</Text>
-                      <Text style={{ color: c.textMuted, fontSize: 12 }}>KES {Number(s.amount ?? 0).toLocaleString()}</Text>
+                      <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>{s.savings_type}</Text>
+                      <Text style={{ color: c.textMuted, fontSize: 13 }}>KES {Number(s.amount ?? 0).toLocaleString()}</Text>
                     </TouchableOpacity>
                   )
                 })}
@@ -216,7 +216,7 @@ export default function WithdrawScreen() {
             </>
           ) : null}
 
-          <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Amount (KES)</Text>
+          <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Amount (KES)</Text>
           <TextInput
             value={amount}
             onChangeText={setAmount}
@@ -225,9 +225,9 @@ export default function WithdrawScreen() {
             placeholderTextColor={c.textFaint}
             style={{ color: c.text, fontSize: 34, fontWeight: '800', borderBottomWidth: 2, borderBottomColor: c.accent, paddingBottom: 10, marginBottom: 8 }}
           />
-          <Text style={{ color: c.textMuted, fontSize: 11, marginBottom: 20 }}>{available === null ? 'Available balance will be checked by your SACCO.' : 'Available KES ' + available.toLocaleString()}</Text>
+          <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 20 }}>{available === null ? 'Available balance will be checked by your SACCO.' : 'Available KES ' + available.toLocaleString()}</Text>
 
-          <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Registered M-Pesa number</Text>
+          <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Registered M-Pesa number</Text>
           <Text style={{ color: c.text, marginBottom: 14 }}>{phone || 'Unavailable'}</Text>
           <Text style={{ color: c.textMuted }}>If your SACCO requires verification, enter your authenticator or SMS code before submitting.</Text>
           <TouchableOpacity onPress={requestStepUpOtp} disabled={!!stop || withdraw.isPending}>
@@ -253,7 +253,7 @@ export default function WithdrawScreen() {
             disabled={withdraw.isPending || !!stop || !quoteReady}
             style={{ backgroundColor: c.accent, borderRadius: 14, padding: 16, alignItems: 'center', opacity: withdraw.isPending || stop || !quoteReady ? 0.6 : 1 }}
           >
-            {withdraw.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '800' }}>Withdraw to M-Pesa</Text>}
+            {withdraw.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 15, fontWeight: '800' }}>Withdraw to M-Pesa</Text>}
           </TouchableOpacity>
         </KeyboardAwareScrollView>
       )}
@@ -265,8 +265,8 @@ function FeeRow({ label, value, bold }: { label: string; value: string; bold?: b
   const { colors: c } = useTheme()
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}>
-      <Text style={{ color: c.textMuted, fontSize: 12 }}>{label}</Text>
-      <Text style={{ color: bold ? c.success : c.text, fontSize: 12, fontWeight: bold ? '800' : '600' }}>{value}</Text>
+      <Text style={{ color: c.textMuted, fontSize: 13 }}>{label}</Text>
+      <Text style={{ color: bold ? c.success : c.text, fontSize: 13, fontWeight: bold ? '800' : '600' }}>{value}</Text>
     </View>
   )
 }

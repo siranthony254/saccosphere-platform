@@ -113,7 +113,7 @@ export default function LoanStep1() {
   if (!config) return (
     <DeepSpaceBackground>
       <View className="flex-1 items-center justify-center">
-        <ActivityIndicator color="#6D28D9" />
+        <ActivityIndicator color={c.accent} />
         <Text className="text-xs mt-3" style={{ color: c.textFaint }}>Loading loan products...</Text>
       </View>
     </DeepSpaceBackground>
@@ -137,7 +137,7 @@ export default function LoanStep1() {
           </View>
 
           <View className="bg-red-500/10 border border-red-500/30 rounded-2xl p-6 items-center">
-            <Icon name="warning" size={24} color="#f87171" style={{ marginBottom: 12 }} />
+            <Icon name="warning" size={24} color={c.danger} style={{ marginBottom: 12 }} />
             <Text className="text-lg font-bold mb-2" style={{ color: c.text }}>Not Eligible</Text>
             <Text className="text-sm text-center" style={{ color: c.textMuted }}>{eligibility.reason ?? 'You are not eligible for a loan at this time'}</Text>
           </View>
@@ -163,7 +163,7 @@ export default function LoanStep1() {
           </View>
 
           <View className="bg-yellow-500/10 border border-yellow-500/30 rounded-2xl p-6 items-center">
-            <Icon name="cash" size={24} color="#facc15" style={{ marginBottom: 12 }} />
+            <Icon name="cash" size={24} color={c.warning} style={{ marginBottom: 12 }} />
             <Text className="text-lg font-bold mb-2" style={{ color: c.text }}>No Loan Limit</Text>
             <Text className="text-sm text-center" style={{ color: c.textMuted }}>Your current loan limit is KES 0. Please build your savings to increase your limit.</Text>
           </View>
@@ -189,7 +189,7 @@ export default function LoanStep1() {
           </View>
 
           <View className="bg-yellow-500/10 border border-yellow-500/30 rounded-2xl p-6 items-center">
-            <Icon name="cash" size={24} color="#facc15" style={{ marginBottom: 12 }} />
+            <Icon name="cash" size={24} color={c.warning} style={{ marginBottom: 12 }} />
             <Text className="text-lg font-bold mb-2" style={{ color: c.text }}>No loan products yet</Text>
             <Text className="text-sm text-center" style={{ color: c.textMuted }}>
               This SACCO hasn&apos;t set up any loan products yet, so there&apos;s nothing to apply for. Contact them to get this set up.
@@ -212,37 +212,37 @@ export default function LoanStep1() {
           </TouchableOpacity>
           <View>
             <Text className="text-xl font-bold" style={{ color: c.text }}>Apply for loan</Text>
-            <Text className="text-[10px] font-bold uppercase tracking-wider" style={{ color: c.textFaint }}>Loan details</Text>
+            <Text className="text-[12px] font-bold uppercase tracking-wider" style={{ color: c.textFaint }}>Loan details</Text>
           </View>
         </View>
 
         <View className="flex-row gap-2 mb-6">
-          <View className="flex-1 h-1 rounded-full bg-violet-500" />
+          <View className="flex-1 h-1 rounded-full" style={{ backgroundColor: c.accent }} />
           <View className="flex-1 h-1 rounded-full" style={{ backgroundColor: c.border }} />
           <View className="flex-1 h-1 rounded-full" style={{ backgroundColor: c.border }} />
         </View>
 
         {/* Loan product selector */}
-        <Text className="text-[10px] font-bold uppercase mb-3 ml-1" style={{ color: c.textMuted }}>Loan type</Text>
+        <Text className="text-[12px] font-bold uppercase mb-3 ml-1" style={{ color: c.textMuted }}>Loan type</Text>
         <View className="gap-2 mb-6">
           {config.loan_products.map(p => {
             const selected = selectedProduct?.key === p.key
             return (
               <TouchableOpacity
                 key={p.key}
-                className={`flex-row justify-between p-4 border rounded-2xl ${selected ? 'border-violet-500 bg-violet-500/10' : ''}`}
-                style={!selected ? { backgroundColor: c.surface, borderColor: c.border } : undefined}
+                className={`flex-row justify-between p-4 border rounded-2xl ${selected ? 'bg-violet-500/10' : ''}`}
+                style={selected ? { borderColor: c.accent } : { backgroundColor: c.surface, borderColor: c.border }}
                 onPress={() => setProductKey(p.key)}
               >
                 <Text className="text-xs font-bold" style={{ color: selected ? c.text : c.textMuted }}>{p.label}</Text>
-                <Text className="text-[10px] font-bold" style={{ color: c.textFaint }}>{p.interest_rate_pct}% p.a.</Text>
+                <Text className="text-[12px] font-bold" style={{ color: c.textFaint }}>{p.interest_rate_pct}% p.a.</Text>
               </TouchableOpacity>
             )
           })}
         </View>
 
         {/* Amount */}
-        <Text className="text-[10px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Loan amount (KES)</Text>
+        <Text className="text-[12px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Loan amount (KES)</Text>
         <TextInput
           className="border rounded-2xl p-4 text-base mb-1.5"
           style={{ borderColor: c.border, backgroundColor: c.surface, color: c.text }}
@@ -252,28 +252,28 @@ export default function LoanStep1() {
           placeholder={maxAmount ? String(Math.round(maxAmount)) : '0'}
           placeholderTextColor={c.textFaint}
         />
-        <Text className="text-[10px] font-medium mb-6 ml-1" style={{ color: c.textFaint }}>Your limit: KES {maxAmount.toLocaleString()}</Text>
+        <Text className="text-[12px] font-medium mb-6 ml-1" style={{ color: c.textFaint }}>Your limit: KES {maxAmount.toLocaleString()}</Text>
 
         {/* Period */}
-        <Text className="text-[10px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Repayment period</Text>
+        <Text className="text-[12px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Repayment period</Text>
         <View className="flex-row flex-wrap gap-2 mb-6">
           {[6, 12, 24, 36, 48].filter(m => m >= (selectedProduct?.min_months ?? 6) && m <= (selectedProduct?.max_months ?? 48)).map(m => {
             const selected = months === m.toString()
             return (
               <TouchableOpacity
                 key={m}
-                className={`px-5 py-2.5 rounded-xl border ${selected ? 'bg-violet-500 border-violet-500' : ''}`}
-                style={!selected ? { backgroundColor: c.surface, borderColor: c.border } : undefined}
+                className="px-5 py-2.5 rounded-xl border"
+                style={selected ? { backgroundColor: c.accent, borderColor: c.accent } : { backgroundColor: c.surface, borderColor: c.border }}
                 onPress={() => setMonths(m.toString())}
               >
-                <Text className="text-xs font-bold" style={{ color: selected ? '#FFFFFF' : c.textFaint }}>{m} mo</Text>
+                <Text className="text-xs font-bold" style={{ color: selected ? c.onAccent : c.textFaint }}>{m} mo</Text>
               </TouchableOpacity>
             )
           })}
         </View>
 
         {/* Purpose */}
-        <Text className="text-[10px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Purpose of loan</Text>
+        <Text className="text-[12px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Purpose of loan</Text>
         <TextInput
           className="border rounded-2xl p-4 text-base mb-6"
           style={{ borderColor: c.border, backgroundColor: c.surface, color: c.text }}
@@ -305,11 +305,11 @@ export default function LoanStep1() {
         </View>
 
         <TouchableOpacity
-          className={`bg-violet-600 rounded-2xl p-4 items-center ${(!purpose || !numericAmount || isPending) ? 'opacity-50' : ''}`}
+          className={`rounded-2xl p-4 items-center ${(!purpose || !numericAmount || isPending) ? 'opacity-50' : ''}`} style={{ backgroundColor: c.accent }}
           onPress={handleNext}
           disabled={submitted || !purpose || !numericAmount || isPending}
         >
-          {isPending ? <ActivityIndicator color="#fff" /> : <Text className="text-white text-sm font-bold uppercase tracking-wider">Submit application</Text>}
+          {isPending ? <ActivityIndicator color={c.onAccent} /> : <Text className="text-sm font-bold uppercase tracking-wider" style={{ color: c.onAccent }}>Submit application</Text>}
         </TouchableOpacity>
       </ScrollView>
     </DeepSpaceBackground>

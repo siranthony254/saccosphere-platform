@@ -39,7 +39,7 @@ export default function DepositProtectionScreen() {
           </TouchableOpacity>
           <View>
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>Deposit Protection</Text>
-            <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>How much of your savings is covered per SACCO</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 2 }}>How much of your savings is covered per SACCO</Text>
           </View>
         </View>
       </View>
@@ -48,9 +48,9 @@ export default function DepositProtectionScreen() {
         <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
             <Icon name="security" size={16} color={c.accent} />
-            <Text style={{ color: c.text, fontSize: 12, fontWeight: '700' }}>Deposit Guarantee Fund</Text>
+            <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>Deposit Guarantee Fund</Text>
           </View>
-          <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 18 }}>
+          <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 19 }}>
             Each SACCO you belong to protects a portion of your BOSA and FOSA savings up to a set limit. Share capital isn't covered — it's a separate, non-withdrawable membership stake, not a deposit.
           </Text>
         </View>
@@ -62,7 +62,7 @@ export default function DepositProtectionScreen() {
           </View>
         ) : rows.length === 0 ? (
           <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 24, alignItems: 'center' }}>
-            <Text style={{ color: c.textMuted, fontSize: 12 }}>No active SACCO memberships yet.</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>No active SACCO memberships yet.</Text>
           </View>
         ) : (
           rows.map((row) => {
@@ -73,24 +73,24 @@ export default function DepositProtectionScreen() {
             const coveredPct = limit > 0 ? Math.min(100, Math.round((withinCover / limit) * 100)) : 0
             return (
               <View key={row.sacco_id} style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16 }}>
-                <Text style={{ color: c.text, fontSize: 13, fontWeight: '700', marginBottom: 10 }}>{row.sacco_name}</Text>
+                <Text style={{ color: c.text, fontSize: 14, fontWeight: '700', marginBottom: 10 }}>{row.sacco_name}</Text>
 
                 <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surfaceAlt, overflow: 'hidden', marginBottom: 10 }}>
                   <View style={{ height: 6, width: `${coveredPct}%`, backgroundColor: aboveCover > 0 ? c.warning : c.success, borderRadius: 3 }} />
                 </View>
 
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
-                  <Text style={{ color: c.textMuted, fontSize: 12 }}>Your BOSA + FOSA savings</Text>
-                  <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>{money(covered)}</Text>
+                  <Text style={{ color: c.textMuted, fontSize: 13 }}>Your BOSA + FOSA savings</Text>
+                  <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{money(covered)}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
-                  <Text style={{ color: c.textMuted, fontSize: 12 }}>Protected up to</Text>
-                  <Text style={{ color: c.success, fontSize: 12, fontWeight: '700' }}>{money(limit)}</Text>
+                  <Text style={{ color: c.textMuted, fontSize: 13 }}>Protected up to</Text>
+                  <Text style={{ color: c.success, fontSize: 13, fontWeight: '700' }}>{money(limit)}</Text>
                 </View>
                 {aboveCover > 0 && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
-                    <Text style={{ color: c.warning, fontSize: 12 }}>Above the protected limit</Text>
-                    <Text style={{ color: c.warning, fontSize: 12, fontWeight: '700' }}>{money(aboveCover)}</Text>
+                    <Text style={{ color: c.warning, fontSize: 13 }}>Above the protected limit</Text>
+                    <Text style={{ color: c.warning, fontSize: 13, fontWeight: '700' }}>{money(aboveCover)}</Text>
                   </View>
                 )}
               </View>
@@ -98,7 +98,7 @@ export default function DepositProtectionScreen() {
           })
         )}
 
-        <Text style={{ color: c.textFaint, fontSize: 10, lineHeight: 15, marginTop: 4 }}>
+        <Text style={{ color: c.textFaint, fontSize: 12, lineHeight: 17, marginTop: 4 }}>
           This is an indicator, not an active payout — the Deposit Guarantee Fund scheme takes effect once gazetted by the regulator.
         </Text>
       </ScrollView>

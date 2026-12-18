@@ -67,7 +67,7 @@ export default function NotificationsScreen() {
           disabled={!hasUnread || markAllRead.isPending}
           onPress={() => markAllRead.mutate()}
         >
-          <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600', opacity: !hasUnread || markAllRead.isPending ? 0.4 : 1 }}>Mark all read</Text>
+          <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600', opacity: !hasUnread || markAllRead.isPending ? 0.4 : 1 }}>Mark all read</Text>
         </TouchableOpacity>
       </View>
 
@@ -81,7 +81,7 @@ export default function NotificationsScreen() {
               onPress={() => setActiveFilter(label)}
               style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, borderWidth: 1, backgroundColor: active ? c.accent : c.surface, borderColor: active ? c.accent : c.border }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '500', color: active ? '#fff' : c.textMuted }}>{label}</Text>
+              <Text style={{ fontSize: 13, fontWeight: '500', color: active ? c.onAccent : c.textMuted }}>{label}</Text>
             </TouchableOpacity>
           )
         })}
@@ -95,18 +95,18 @@ export default function NotificationsScreen() {
         <View style={{ paddingHorizontal: 14 }}>
           {unread.length > 0 && (
             <>
-              <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '600', letterSpacing: 1, marginBottom: 8 }}>New · {unread.length} unread</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600', letterSpacing: 1, marginBottom: 8 }}>New · {unread.length} unread</Text>
               {unread.map(n => <NotifItem key={n.id} notification={n} />)}
             </>
           )}
           {read.length > 0 && (
             <>
-              <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '600', letterSpacing: 1, marginBottom: 8, marginTop: 16 }}>Earlier</Text>
+              <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600', letterSpacing: 1, marginBottom: 8, marginTop: 16 }}>Earlier</Text>
               {read.map(n => <NotifItem key={n.id} notification={n} />)}
             </>
           )}
           {unread.length === 0 && read.length === 0 && (
-            <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', marginTop: 24 }}>No notifications in this category.</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', marginTop: 24 }}>No notifications in this category.</Text>
           )}
         </View>
       )}
@@ -138,11 +138,11 @@ function NotifItem({ notification: n }: { notification: Notification }) {
         <Icon name={icon} size={18} color={!n.is_read ? c.success : c.text} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: c.text, fontSize: 12, fontWeight: '600', marginBottom: 2 }}>{n.title}</Text>
-        <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 18, marginBottom: 4 }}>{n.message}</Text>
-        <Text style={{ color: c.textMuted, fontSize: 12 }}>{timeAgo}</Text>
+        <Text style={{ color: c.text, fontSize: 13, fontWeight: '600', marginBottom: 2 }}>{n.title}</Text>
+        <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 4 }}>{n.message}</Text>
+        <Text style={{ color: c.textMuted, fontSize: 13 }}>{timeAgo}</Text>
       </View>
-      {!n.is_read && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#EF4444', marginTop: 4, flexShrink: 0 }} />}
+      {!n.is_read && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.danger, marginTop: 4, flexShrink: 0 }} />}
     </TouchableOpacity>
   )
 
@@ -171,7 +171,7 @@ function NotifItem({ notification: n }: { notification: Notification }) {
           }}
         >
           <Icon name="check" size={18} color="#fff" />
-          <Text style={{ color: '#fff', fontSize: 10, fontWeight: '600', marginTop: 4 }}>Mark read</Text>
+          <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600', marginTop: 4 }}>Mark read</Text>
         </TouchableOpacity>
       )}
       overshootRight={false}

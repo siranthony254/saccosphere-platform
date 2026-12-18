@@ -66,11 +66,11 @@ export function CategoryTabs({ activeId, onSelect }: Props) {
                 borderColor: c.border,
               }}
             >
-              <Icon name={category.icon} size={20} color={active ? '#fff' : c.textMuted} />
+              <Icon name={category.icon} size={20} color={active ? c.onAccent : c.textMuted} />
             </View>
             <Text
               numberOfLines={1}
-              style={{ fontSize: 10, fontWeight: '600', color: active ? c.accent : c.textMuted, textAlign: 'center' }}
+              style={{ fontSize: 12, fontWeight: '600', color: active ? c.accent : c.textMuted, textAlign: 'center' }}
             >
               {category.label}
             </Text>

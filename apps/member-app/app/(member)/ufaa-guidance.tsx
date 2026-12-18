@@ -29,7 +29,7 @@ export default function UfaaGuidanceScreen() {
           </TouchableOpacity>
           <View>
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>Unclaimed Funds (UFAA)</Text>
-            <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>Claiming money surrendered to the Unclaimed Financial Assets Authority</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 2 }}>Claiming money surrendered to the Unclaimed Financial Assets Authority</Text>
           </View>
         </View>
       </View>
@@ -43,18 +43,18 @@ export default function UfaaGuidanceScreen() {
         ) : (
           <>
             <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 14 }}>
-              <Text style={{ color: c.text, fontSize: 12, lineHeight: 18 }}>{data?.summary}</Text>
+              <Text style={{ color: c.text, fontSize: 13, lineHeight: 19 }}>{data?.summary}</Text>
             </View>
 
             <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16 }}>
-              <Text style={{ color: c.text, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }}>How to claim</Text>
+              <Text style={{ color: c.text, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }}>How to claim</Text>
               <View style={{ gap: 12 }}>
                 {data?.steps.map((step, index) => (
                   <View key={index} style={{ flexDirection: 'row', gap: 10 }}>
                     <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ color: c.onAccent, fontSize: 11, fontWeight: '700' }}>{index + 1}</Text>
+                      <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '700' }}>{index + 1}</Text>
                     </View>
-                    <Text style={{ color: c.text, fontSize: 12, lineHeight: 18, flex: 1 }}>{step}</Text>
+                    <Text style={{ color: c.text, fontSize: 13, lineHeight: 19, flex: 1 }}>{step}</Text>
                   </View>
                 ))}
               </View>
@@ -63,7 +63,7 @@ export default function UfaaGuidanceScreen() {
             {!!data?.note && (
               <View style={{ flexDirection: 'row', gap: 8, backgroundColor: 'rgba(245,158,11,0.1)', borderWidth: 1, borderColor: 'rgba(245,158,11,0.3)', borderRadius: 12, padding: 14 }}>
                 <Icon name="info" size={16} color={c.warning} />
-                <Text style={{ color: c.text, fontSize: 11, lineHeight: 17, flex: 1 }}>{data.note}</Text>
+                <Text style={{ color: c.text, fontSize: 12, lineHeight: 18, flex: 1 }}>{data.note}</Text>
               </View>
             )}
           </>

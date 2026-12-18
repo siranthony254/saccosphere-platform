@@ -233,3 +233,13 @@ export function resolveTheme(themeId: string | null | undefined, systemDark: boo
 // Back-compat re-exports (older imports referenced these names).
 export const darkTheme = midnightTheme
 export const lightTheme = paperTheme
+
+/**
+ * Third-party brand colours. These must look the same in every theme, so
+ * they live here as constants instead of in `ThemeColors`. Everything else
+ * on screen should come from `useTheme().colors`.
+ */
+export const BRAND_COLORS = {
+  google: '#4285F4',
+  mpesa: '#00A550',
+} as const

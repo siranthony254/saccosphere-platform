@@ -36,16 +36,16 @@ export default function LoanCompareScreen() {
 
         {best && (
           <View className="bg-violet-500/10 border border-violet-500/20 rounded-2xl p-4 mb-6">
-            <Text className="text-violet-200 text-xs leading-5">
+            <Text className="text-violet-200 text-xs leading-[20px]">
               <Text className="font-semibold" style={{ color: c.text }}>Smart suggestion:</Text> For KES {parseFloat(amount).toLocaleString()} over {months} months,{' '}
-              <Text className="font-bold text-violet-400">{best.sacco_name}</Text> saves you the most in interest.
+              <Text className="font-bold" style={{ color: c.accent }}>{best.sacco_name}</Text> saves you the most in interest.
             </Text>
           </View>
         )}
 
         <View className="flex-row gap-3 mb-6">
           <View className="flex-1">
-            <Text className="text-[10px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Amount (KES)</Text>
+            <Text className="text-[12px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Amount (KES)</Text>
             <TextInput
               className="border rounded-2xl p-4 text-base"
               style={{ borderColor: c.border, backgroundColor: c.surface, color: c.text }}
@@ -56,18 +56,18 @@ export default function LoanCompareScreen() {
             />
           </View>
           <View className="w-25">
-            <Text className="text-[10px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Months</Text>
+            <Text className="text-[12px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Months</Text>
             <View className="flex-row gap-1">
               {['12', '24', '36'].map(m => {
                 const selected = months === m
                 return (
                   <TouchableOpacity
                     key={m}
-                    className={`flex-1 p-2.5 rounded-xl border items-center justify-center ${selected ? 'bg-violet-500 border-violet-500' : ''}`}
-                    style={!selected ? { backgroundColor: c.surface, borderColor: c.border } : undefined}
+                    className="flex-1 p-2.5 rounded-xl border items-center justify-center"
+                    style={selected ? { backgroundColor: c.accent, borderColor: c.accent } : { backgroundColor: c.surface, borderColor: c.border }}
                     onPress={() => setMonths(m)}
                   >
-                    <Text className="text-xs font-bold" style={{ color: selected ? '#FFFFFF' : c.textFaint }}>{m}</Text>
+                    <Text className="text-xs font-bold" style={{ color: selected ? c.onAccent : c.textFaint }}>{m}</Text>
                   </TouchableOpacity>
                 )
               })}
@@ -85,8 +85,8 @@ export default function LoanCompareScreen() {
               style={{ backgroundColor: c.surface, ...(item === best ? {} : { borderColor: c.border }) }}
             >
               {item === best && (
-                <View className="absolute -top-2.5 right-4 bg-violet-500 px-3 py-0.5 rounded-full">
-                  <Text className="text-white text-[10px] font-bold uppercase">Best rate</Text>
+                <View className="absolute -top-2.5 right-4 px-3 py-0.5 rounded-full" style={{ backgroundColor: c.accent }}>
+                  <Text className="text-[12px] font-bold uppercase" style={{ color: c.onAccent }}>Best rate</Text>
                 </View>
               )}
               <View className="flex-row items-center gap-3 mb-4">
@@ -95,7 +95,7 @@ export default function LoanCompareScreen() {
                 </View>
                 <View>
                   <Text className="text-xs font-semibold" style={{ color: c.text }}>{item.sacco_name}</Text>
-                  <Text className="text-[10px]" style={{ color: c.textFaint }}>{item.loan_product_label}</Text>
+                  <Text className="text-[12px]" style={{ color: c.textFaint }}>{item.loan_product_label}</Text>
                 </View>
               </View>
               <View className="flex-row justify-around rounded-xl p-3 mb-4" style={{ backgroundColor: c.surfaceAlt }}>
@@ -106,15 +106,15 @@ export default function LoanCompareScreen() {
                 ].map(s => (
                   <View key={s.label} className="items-center">
                     <Text className="text-xs font-bold" style={{ color: c.text }}>{s.value}</Text>
-                    <Text className="text-[10px] mt-0.5 uppercase" style={{ color: c.textFaint }}>{s.label}</Text>
+                    <Text className="text-[12px] mt-0.5 uppercase" style={{ color: c.textFaint }}>{s.label}</Text>
                   </View>
                 ))}
               </View>
               <TouchableOpacity
-                className={`rounded-xl p-3.5 items-center ${item === best ? 'bg-violet-600' : 'border border-violet-500/50'}`}
+                className={`rounded-xl p-3.5 items-center ${item === best ? '' : 'border border-violet-500/50'}`} style={(item === best) ? { backgroundColor: c.accent } : undefined}
                 onPress={() => router.push({ pathname: '/sacco/[slug]/loans/apply', params: { slug: item.sacco_slug } })}
               >
-                <Text className={`text-xs font-semibold ${item === best ? 'text-white' : 'text-violet-400'}`}>
+                <Text className="text-xs font-semibold" style={{ color: item === best ? c.onAccent : c.accent }}>
                   Apply at {item.sacco_name} →
                 </Text>
               </TouchableOpacity>
@@ -122,7 +122,7 @@ export default function LoanCompareScreen() {
           ))
         )}
 
-        <Text className="text-[10px] text-center mt-4" style={{ color: c.textFaint }}>
+        <Text className="text-[12px] text-center mt-4" style={{ color: c.textFaint }}>
           Rates as of {new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' })}. Subject to SACCO board approval.
         </Text>
       </KeyboardAwareScrollView>

@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   cardLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     flexShrink: 1,
   },

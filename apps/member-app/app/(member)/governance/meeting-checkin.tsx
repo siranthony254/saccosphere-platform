@@ -54,8 +54,8 @@ export default function MeetingCheckIn() {
     return (
       <ScrollView contentContainerStyle={{ paddingHorizontal: PADDING_H, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 20 }} style={{ backgroundColor: c.bg }}>
         <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 20, alignItems: 'center' }}>
-          <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>Invalid Link</Text>
-          <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 20 }}>
+          <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', marginBottom: 4 }}>Invalid Link</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 21 }}>
             Open this screen from the meeting notice link you were sent.
           </Text>
         </View>
@@ -67,7 +67,7 @@ export default function MeetingCheckIn() {
     <ScrollView contentContainerStyle={{ paddingHorizontal: PADDING_H, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 20 }} style={{ backgroundColor: c.bg }}>
       <View style={{ marginBottom: 16 }}>
         <Text style={{ color: c.text, fontSize: 16, fontWeight: '700', marginBottom: 4 }}>Meeting Check-In</Text>
-        <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 20 }}>
+        <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 21 }}>
           Confirm your attendance so this meeting counts toward quorum.
         </Text>
       </View>
@@ -75,19 +75,19 @@ export default function MeetingCheckIn() {
       <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16, marginBottom: 20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
           <Icon name="calendar" size={16} color={c.accent} />
-          <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>{title || (meetingType && MEETING_TYPE_LABELS[meetingType]) || 'SACCO Meeting'}</Text>
+          <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>{title || (meetingType && MEETING_TYPE_LABELS[meetingType]) || 'SACCO Meeting'}</Text>
         </View>
         {!!meetingType && (
-          <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 4 }}>{MEETING_TYPE_LABELS[meetingType] || meetingType}</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, marginBottom: 4 }}>{MEETING_TYPE_LABELS[meetingType] || meetingType}</Text>
         )}
-        {!!venue && <Text style={{ color: c.textMuted, fontSize: 12 }}>{venue}</Text>}
+        {!!venue && <Text style={{ color: c.textMuted, fontSize: 13 }}>{venue}</Text>}
       </View>
 
       {checkedIn ? (
         <View style={{ backgroundColor: 'rgba(16,185,129,0.1)', borderWidth: 1, borderColor: c.success, borderRadius: 12, padding: 16, alignItems: 'center' }}>
           <Icon name="success" size={28} color={c.success} />
-          <Text style={{ color: c.text, fontSize: 14, fontWeight: '700', marginTop: 8, marginBottom: 4 }}>You're checked in</Text>
-          <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center' }}>Your attendance has been recorded for this meeting.</Text>
+          <Text style={{ color: c.text, fontSize: 15, fontWeight: '700', marginTop: 8, marginBottom: 4 }}>You're checked in</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center' }}>Your attendance has been recorded for this meeting.</Text>
         </View>
       ) : (
         <>
@@ -96,10 +96,10 @@ export default function MeetingCheckIn() {
             onPress={() => checkIn.mutate()}
             disabled={checkIn.isPending}
           >
-            {checkIn.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '700' }}>Check In Now</Text>}
+            {checkIn.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '700' }}>Check In Now</Text>}
           </TouchableOpacity>
           {!!errorText && (
-            <Text style={{ color: c.danger, fontSize: 12, textAlign: 'center', marginTop: 12 }}>{errorText}</Text>
+            <Text style={{ color: c.danger, fontSize: 13, textAlign: 'center', marginTop: 12 }}>{errorText}</Text>
           )}
         </>
       )}

@@ -20,8 +20,8 @@ export function Badge({ label, variant = 'neutral', size = 'sm', className = '' 
   }
 
   const sizes = {
-    sm: 'px-2 py-0.5 rounded-md text-[10px]',
-    md: 'px-3 py-1 rounded-lg text-[12px]',
+    sm: 'px-2 py-0.5 rounded-md text-[12px]',
+    md: 'px-3 py-1 rounded-lg text-[13px]',
   }
 
   return (

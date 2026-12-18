@@ -85,10 +85,10 @@ export default function PaymentSuccessScreen({
         </Text>
         <Text
           style={{
-            fontSize: 14,
+            fontSize: 15,
             color: c.textMuted,
             textAlign: 'center',
-            lineHeight: 22,
+            lineHeight: 23,
             marginBottom: 32,
             paddingHorizontal: 10,
           }}
@@ -130,7 +130,7 @@ export default function PaymentSuccessScreen({
             marginBottom: 32,
           }}
         >
-          <Text style={{ fontSize: 12, color: '#4ade80', lineHeight: 18, fontWeight: '500' }}>
+          <Text style={{ fontSize: 13, color: c.success, lineHeight: 19, fontWeight: '500' }}>
             Your {purposeLabel.toLowerCase()} has been confirmed. Keep the checkout ID for follow-up.
           </Text>
         </View>
@@ -148,7 +148,7 @@ export default function PaymentSuccessScreen({
             marginBottom: 12,
           }}
         >
-          <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1 }}>Back to Dashboard</Text>
+          <Text style={{ color: c.onAccent, fontSize: 15, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1 }}>Back to Dashboard</Text>
         </TouchableOpacity>
 
         {onViewReceipt && (
@@ -156,7 +156,7 @@ export default function PaymentSuccessScreen({
             onPress={onViewReceipt}
             style={{ alignItems: 'center', paddingVertical: 10 }}
           >
-            <Text style={{ color: c.textFaint, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1.5 }}>View transaction</Text>
+            <Text style={{ color: c.textFaint, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1.5 }}>View transaction</Text>
           </TouchableOpacity>
         )}
 
@@ -188,11 +188,11 @@ function SuccessRow({
         borderBottomColor: c.border,
       }}
     >
-      <Text style={{ fontSize: 12, color: c.textMuted }}>{label}</Text>
+      <Text style={{ fontSize: 13, color: c.textMuted }}>{label}</Text>
       <Text
         style={[
-          { fontSize: 12, fontWeight: '700', color: valueColor || c.text },
-          monospace && { fontFamily: 'monospace', fontSize: 11, letterSpacing: 0.5 },
+          { fontSize: 13, fontWeight: '700', color: valueColor || c.text },
+          monospace && { fontFamily: 'monospace', fontSize: 12, letterSpacing: 0.5 },
         ]}
       >
         {value}

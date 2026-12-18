@@ -62,13 +62,13 @@ export default function ResetPassword() {
       contentContainerStyle={{ paddingHorizontal: PADDING_H, paddingBottom: insets.bottom + 20, paddingTop: insets.top + 20 }}
     >
       <Text style={{ color: c.accent, fontWeight: '700', fontSize: 20, marginBottom: 8 }}>Reset Password</Text>
-      <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 18, marginBottom: 32 }}>
+      <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 32 }}>
         Enter the 6-digit code sent to {phoneOrEmail || 'your phone'} and choose a new password.
       </Text>
 
-      <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '500', marginBottom: 6 }}>6-digit code</Text>
+      <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '500', marginBottom: 6 }}>6-digit code</Text>
       <TextInput
-        style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontSize: 14, marginBottom: 16, color: c.text, backgroundColor: c.surface, letterSpacing: 4 }}
+        style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontSize: 15, marginBottom: 16, color: c.text, backgroundColor: c.surface, letterSpacing: 4 }}
         value={code}
         onChangeText={(text) => setCode(text.replace(/[^0-9]/g, '').slice(0, 6))}
         placeholder="123456"
@@ -78,10 +78,10 @@ export default function ResetPassword() {
         placeholderTextColor={c.textMuted}
       />
 
-      <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '500', marginBottom: 6 }}>New password</Text>
+      <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '500', marginBottom: 6 }}>New password</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: c.border, borderRadius: 12, marginBottom: 16, backgroundColor: c.surface }}>
         <TextInput
-          style={{ flex: 1, padding: 12, fontSize: 14, color: c.text }}
+          style={{ flex: 1, padding: 12, fontSize: 15, color: c.text }}
           value={newPassword}
           onChangeText={setNewPassword}
           placeholder="At least 8 characters, with a number"
@@ -89,13 +89,13 @@ export default function ResetPassword() {
           placeholderTextColor={c.textMuted}
         />
         <TouchableOpacity style={{ padding: 12 }} onPress={() => setShowPassword(!showPassword)}>
-          <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>{showPassword ? 'Hide' : 'Show'}</Text>
+          <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>{showPassword ? 'Hide' : 'Show'}</Text>
         </TouchableOpacity>
       </View>
 
-      <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '500', marginBottom: 6 }}>Confirm new password</Text>
+      <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '500', marginBottom: 6 }}>Confirm new password</Text>
       <TextInput
-        style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontSize: 14, marginBottom: 24, color: c.text, backgroundColor: c.surface }}
+        style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontSize: 15, marginBottom: 24, color: c.text, backgroundColor: c.surface }}
         value={confirmPassword}
         onChangeText={setConfirmPassword}
         placeholder="Re-enter your new password"
@@ -104,15 +104,15 @@ export default function ResetPassword() {
       />
 
       <TouchableOpacity
-        className={`bg-violet-500 rounded-xl p-3.5 items-center mb-4 ${(code.length !== 6 || !newPassword || !confirmPassword) ? 'opacity-50' : ''}`}
+        className={`rounded-xl p-3.5 items-center mb-4 ${(code.length !== 6 || !newPassword || !confirmPassword) ? 'opacity-50' : ''}`} style={{ backgroundColor: c.accent }}
         onPress={handleConfirmReset}
         disabled={code.length !== 6 || !newPassword || !confirmPassword || loading}
       >
-        {loading ? <ActivityIndicator color="#fff" /> : <Text className="text-white text-xs font-semibold">Confirm Reset</Text>}
+        {loading ? <ActivityIndicator color={c.onAccent} /> : <Text className="text-xs font-semibold" style={{ color: c.onAccent }}>Confirm Reset</Text>}
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => router.replace('/(auth)/login')} style={{ alignItems: 'center' }}>
-        <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>← Back to login</Text>
+        <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>← Back to login</Text>
       </TouchableOpacity>
     </KeyboardAwareScreen>
   )

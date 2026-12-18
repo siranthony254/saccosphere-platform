@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   },
   tag: {
     color: WHITE,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
   },
   tagMeasure: {

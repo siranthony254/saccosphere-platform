@@ -27,7 +27,7 @@ export default function TransactionDetailScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
         <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" style={{ marginBottom: 12 }}>
-          <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>← Back</Text>
+          <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>← Back</Text>
         </TouchableOpacity>
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Transaction</Text>
       </View>
@@ -42,7 +42,7 @@ export default function TransactionDetailScreen() {
             <Text style={{ color: txn.direction === 'credit' ? c.success : c.danger, fontSize: 30, fontWeight: '800' }}>
               {txn.direction === 'unknown' ? '' : txn.direction === 'credit' ? '+' : '-'}{money(txn.amount)}
             </Text>
-            <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 4 }}>{txn.description}</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 4 }}>{txn.description}</Text>
             <View style={{ marginTop: 8 }}>
               <Badge label={txn.status} variant={STATUS_VARIANT[txn.status] ?? 'neutral'} />
             </View>
@@ -71,8 +71,8 @@ function Row({ label, value }: { label: string; value: string }) {
   const { colors: c } = useTheme()
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7 }}>
-      <Text style={{ color: c.textMuted, fontSize: 12 }}>{label}</Text>
-      <Text style={{ color: c.text, fontSize: 12, fontWeight: '600', maxWidth: '60%', textAlign: 'right' }}>{value}</Text>
+      <Text style={{ color: c.textMuted, fontSize: 13 }}>{label}</Text>
+      <Text style={{ color: c.text, fontSize: 13, fontWeight: '600', maxWidth: '60%', textAlign: 'right' }}>{value}</Text>
     </View>
   )
 }

@@ -122,22 +122,22 @@ export default function PrivacyScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
         <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" style={{ marginBottom: 12 }}>
-          <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>← Back</Text>
+          <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>← Back</Text>
         </TouchableOpacity>
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Privacy & Data</Text>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
         {/* On-screen privacy */}
-        <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 10 }}>
+        <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 10 }}>
           On-screen privacy
         </Text>
         <View style={{ backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border, marginBottom: 20 }}>
           {/* Hide balances */}
           <View style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
             <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>Hide balances</Text>
-              <Text style={{ color: c.textMuted, fontSize: 11, lineHeight: 16, marginTop: 2 }}>
+              <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Hide balances</Text>
+              <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 17, marginTop: 2 }}>
                 Mask your savings, loan and transaction amounts across the app. Tap the eye on any balance to switch it back.
               </Text>
             </View>
@@ -154,8 +154,8 @@ export default function PrivacyScreen() {
           {/* Hide personal details */}
           <View style={{ flexDirection: 'row', alignItems: 'center', padding: 14 }}>
             <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>Hide personal details</Text>
-              <Text style={{ color: c.textMuted, fontSize: 11, lineHeight: 16, marginTop: 2 }}>
+              <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Hide personal details</Text>
+              <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 17, marginTop: 2 }}>
                 Mask your name, ID number and phone number across the app — useful if someone else can see your screen.
               </Text>
             </View>
@@ -171,14 +171,14 @@ export default function PrivacyScreen() {
         </View>
 
         {/* Consents */}
-        <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 10 }}>
+        <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 10 }}>
           Your consents
         </Text>
         <View style={{ backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border, marginBottom: 20 }}>
           {isLoading ? (
             <View style={{ padding: 24, alignItems: 'center' }}><ActivityIndicator color={c.accent} /></View>
           ) : consents.length === 0 ? (
-            <Text style={{ color: c.textMuted, fontSize: 12, padding: 16 }}>No consent records yet.</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13, padding: 16 }}>No consent records yet.</Text>
           ) : (
             consents.map((row: any, i: number) => {
               const granted = isGranted(row)
@@ -189,10 +189,10 @@ export default function PrivacyScreen() {
                   style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderTopWidth: i === 0 ? 0 : 0.5, borderTopColor: c.border }}
                 >
                   <View style={{ flex: 1, paddingRight: 12 }}>
-                    <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>
+                    <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>
                       {row.consent_type_display ?? row.consent_type}
                     </Text>
-                    <Text style={{ color: c.textMuted, fontSize: 11, lineHeight: 16, marginTop: 2 }}>
+                    <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 17, marginTop: 2 }}>
                       {CONSENT_COPY[row.consent_type] ?? ''}
                     </Text>
                   </View>
@@ -219,8 +219,8 @@ export default function PrivacyScreen() {
           style={{ backgroundColor: c.surface, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: c.border, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}
         >
           <View style={{ flex: 1, paddingRight: 12 }}>
-            <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>Connect Google account</Text>
-            <Text style={{ color: c.textMuted, fontSize: 12 }}>Sign in faster next time with Google.</Text>
+            <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', marginBottom: 4 }}>Connect Google account</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>Sign in faster next time with Google.</Text>
           </View>
           {linkGoogle.isPending ? <ActivityIndicator color={c.success} /> : <Text style={{ color: c.textMuted, fontSize: 18 }}>{'>'}</Text>}
         </TouchableOpacity>
@@ -232,18 +232,18 @@ export default function PrivacyScreen() {
           style={{ backgroundColor: c.surface, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: c.border, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}
         >
           <View style={{ flex: 1, paddingRight: 12 }}>
-            <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', marginBottom: 4 }}>Export my data</Text>
-            <Text style={{ color: c.textMuted, fontSize: 12 }}>Your consent history and who has accessed your records.</Text>
+            <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', marginBottom: 4 }}>Export my data</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>Your consent history and who has accessed your records.</Text>
           </View>
           {exportData.isPending ? <ActivityIndicator color={c.success} /> : <Icon name="file" size={18} color={c.textMuted} />}
         </TouchableOpacity>
 
         {/* Danger zone */}
-        <Text style={{ color: c.danger, fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 10 }}>
+        <Text style={{ color: c.danger, fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 10 }}>
           Delete my account & data
         </Text>
         <View style={{ backgroundColor: 'rgba(239,68,68,0.08)', borderRadius: 12, borderWidth: 1, borderColor: 'rgba(239,68,68,0.3)', padding: 16 }}>
-          <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 18, marginBottom: 12 }}>
+          <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 12 }}>
             This requests permanent erasure of your personal data. If a regulatory or dispute hold applies, the request is queued until it clears. Type DELETE to confirm.
           </Text>
           <TextInput
@@ -259,7 +259,7 @@ export default function PrivacyScreen() {
             disabled={deleting || confirmDelete.trim().toUpperCase() !== 'DELETE'}
             style={{ backgroundColor: c.danger, borderRadius: 10, padding: 14, alignItems: 'center', opacity: deleting || confirmDelete.trim().toUpperCase() !== 'DELETE' ? 0.5 : 1 }}
           >
-            {deleting ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>Request data erasure</Text>}
+            {deleting ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>Request data erasure</Text>}
           </TouchableOpacity>
         </View>
       </ScrollView>

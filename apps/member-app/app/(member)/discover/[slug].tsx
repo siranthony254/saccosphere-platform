@@ -19,7 +19,7 @@ export default function SaccoProfileScreen() {
     return (
       <DeepSpaceBackground>
         <View className="flex-1 items-center justify-center px-8">
-          <ActivityIndicator color="#6D28D9" />
+          <ActivityIndicator color={c.accent} />
           <Text className="text-xs mt-3" style={{ color: c.textMuted }}>Loading SACCO details...</Text>
         </View>
       </DeepSpaceBackground>
@@ -33,7 +33,7 @@ export default function SaccoProfileScreen() {
           <Text className="text-xs mb-3" style={{ color: c.textMuted }}>Failed to load SACCO details.</Text>
           <Text className="text-xs mb-2" style={{ color: c.textFaint }}>Slug: {slug}</Text>
           <TouchableOpacity onPress={() => refetch()}>
-            <Text className="text-violet-500 text-xs font-semibold">Try again</Text>
+            <Text className="text-xs font-semibold" style={{ color: c.accent }}>Try again</Text>
           </TouchableOpacity>
         </View>
       </DeepSpaceBackground>
@@ -62,7 +62,7 @@ export default function SaccoProfileScreen() {
         {/* Hero header */}
         <View
           className="mx-4 mt-4 rounded-xl px-5 pb-5 pt-6 items-center"
-          style={{ backgroundColor: sacco.color ?? '#6D28D9' }}
+          style={{ backgroundColor: sacco.color ?? c.accent }}
         >
           <View className="w-13 h-13 rounded-xl bg-white/15 items-center justify-center mb-2.5">
             <Text className="text-white text-lg font-bold">{sacco.initials}</Text>
@@ -117,10 +117,8 @@ export default function SaccoProfileScreen() {
         {/* Apply button */}
         <View className="mx-4 mt-5">
           <TouchableOpacity
-            className={`w-full py-3 rounded-xl items-center ${
-              sacco.membership_type === 'open' ? 'bg-violet-500' : ''
-            }`}
-            style={sacco.membership_type !== 'open' ? { backgroundColor: c.surface } : undefined}
+            className="w-full py-3 rounded-xl items-center"
+            style={{ backgroundColor: sacco.membership_type === 'open' ? c.accent : c.surface }}
             onPress={() => {
               if (sacco.membership_type === 'open') {
                 router.push({
@@ -133,12 +131,12 @@ export default function SaccoProfileScreen() {
           >
             <Text
               className="text-xs font-semibold"
-              style={{ color: sacco.membership_type === 'open' ? '#FFFFFF' : c.textFaint }}
+              style={{ color: sacco.membership_type === 'open' ? c.onAccent : c.textFaint }}
             >
               {sacco.membership_type === 'open' ? 'Apply to join →' : 'Restricted membership'}
             </Text>
           </TouchableOpacity>
-          <Text className="text-[10px] text-center mt-2" style={{ color: c.textFaint }}>
+          <Text className="text-[12px] text-center mt-2" style={{ color: c.textFaint }}>
             Applications are reviewed within 5–7 business days
           </Text>
         </View>

@@ -92,18 +92,18 @@ export default function ExternalGuarantorsScreen() {
           </TouchableOpacity>
           <View>
             <Text className="text-xl font-bold" style={{ color: c.text }}>Loan guarantors</Text>
-            <Text className="text-[10px] font-bold uppercase tracking-wider" style={{ color: c.textFaint }}>Ref {loanId}</Text>
+            <Text className="text-[12px] font-bold uppercase tracking-wider" style={{ color: c.textFaint }}>Ref {loanId}</Text>
           </View>
         </View>
 
         <View className="flex-row gap-2 mb-6">
-          <View className="flex-1 h-1 rounded-full bg-violet-500" />
-          <View className="flex-1 h-1 rounded-full bg-violet-500" />
+          <View className="flex-1 h-1 rounded-full" style={{ backgroundColor: c.accent }} />
+          <View className="flex-1 h-1 rounded-full" style={{ backgroundColor: c.accent }} />
           <View className="flex-1 h-1 rounded-full" style={{ backgroundColor: c.border }} />
         </View>
 
       <Text className="text-sm font-semibold mb-2" style={{ color: c.text }}>Add External Guarantor</Text>
-      <Text className="text-xs leading-5 mb-5" style={{ color: c.textMuted }}>
+      <Text className="text-xs leading-[20px] mb-5" style={{ color: c.textMuted }}>
         Provide details of someone who is not a member of the SACCO but is willing to guarantee your loan. They will be contacted to provide their consent and KYC details.
       </Text>
 
@@ -116,10 +116,10 @@ export default function ExternalGuarantorsScreen() {
               <View key={g.id || i} className="flex-row justify-between items-center py-2 border-b" style={{ borderColor: c.border }}>
                 <View>
                   <Text className="text-xs font-medium" style={{ color: c.text }}>{g.full_name || g.guarantor_name}</Text>
-                  <Text className="text-[10px]" style={{ color: c.textMuted }}>{g.phone_number || g.guarantor_phone} · ID: ••••{String(g.id_number || '').slice(-4)} · KES {g.guarantee_amount}</Text>
+                  <Text className="text-[12px]" style={{ color: c.textMuted }}>{g.phone_number || g.guarantor_phone} · ID: ••••{String(g.id_number || '').slice(-4)} · KES {g.guarantee_amount}</Text>
                 </View>
                 <View className="px-2 py-1 rounded bg-violet-500/10 border border-violet-500/20">
-                  <Text className="text-violet-500 text-[10px] font-bold uppercase">{g.status?.replace(/_/g,' ') || 'Unavailable'}</Text>
+                  <Text className="text-[12px] font-bold uppercase" style={{ color: c.accent }}>{g.status?.replace(/_/g,' ') || 'Unavailable'}</Text>
                 </View>
               </View>
             ))}
@@ -129,7 +129,7 @@ export default function ExternalGuarantorsScreen() {
 
       <View className="gap-4 mb-6">
         <View>
-          <Text className="text-xs font-medium mb-1.5" style={{ color: c.textMuted }}>Full Name <Text className="text-red-500">*</Text></Text>
+          <Text className="text-xs font-medium mb-1.5" style={{ color: c.textMuted }}>Full Name <Text style={{ color: c.danger }}>*</Text></Text>
           <TextInput
             className="border rounded-xl p-3 text-xs"
             style={{ backgroundColor: c.surfaceAlt, borderColor: c.border, color: c.text }}
@@ -141,7 +141,7 @@ export default function ExternalGuarantorsScreen() {
         </View>
 
         <View>
-          <Text className="text-xs font-medium mb-1.5" style={{ color: c.textMuted }}>Phone Number <Text className="text-red-500">*</Text></Text>
+          <Text className="text-xs font-medium mb-1.5" style={{ color: c.textMuted }}>Phone Number <Text style={{ color: c.danger }}>*</Text></Text>
           <TextInput
             className="border rounded-xl p-3 text-xs"
             style={{ backgroundColor: c.surfaceAlt, borderColor: c.border, color: c.text }}
@@ -154,7 +154,7 @@ export default function ExternalGuarantorsScreen() {
         </View>
 
         <View>
-          <Text className="text-xs font-medium mb-1.5" style={{ color: c.textMuted }}>ID Number <Text className="text-red-500">*</Text></Text>
+          <Text className="text-xs font-medium mb-1.5" style={{ color: c.textMuted }}>ID Number <Text style={{ color: c.danger }}>*</Text></Text>
           <TextInput
             className="border rounded-xl p-3 text-xs"
             style={{ backgroundColor: c.surfaceAlt, borderColor: c.border, color: c.text }}
@@ -211,11 +211,11 @@ export default function ExternalGuarantorsScreen() {
         <Text style={{color:c.accent}}>{photos[side]?'Remove':'Attach'} ID {side==='id_front'?'front':'back'} (optional)</Text>
       </TouchableOpacity>)}
       <TouchableOpacity
-        className={`bg-violet-500 rounded-xl p-3.5 items-center mb-4 ${(!isValid || isPending) ? 'opacity-50' : ''}`}
+        className={`rounded-xl p-3.5 items-center mb-4 ${(!isValid || isPending) ? 'opacity-50' : ''}`} style={{ backgroundColor: c.accent }}
         onPress={() => submitExternal()}
         disabled={!isValid || isPending}
       >
-        {isPending ? <ActivityIndicator color="#fff" /> : <Text className="text-white text-xs font-semibold">Submit External Guarantor</Text>}
+        {isPending ? <ActivityIndicator color={c.onAccent} /> : <Text className="text-xs font-semibold" style={{ color: c.onAccent }}>Submit External Guarantor</Text>}
       </TouchableOpacity>
 
       <TouchableOpacity

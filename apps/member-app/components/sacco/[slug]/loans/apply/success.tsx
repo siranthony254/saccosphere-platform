@@ -30,20 +30,20 @@ export default function LoanSubmittedSuccess() {
       >
         {/* Success Ring */}
         <View className="w-20 h-20 rounded-full bg-mint-500/10 justify-center items-center mb-6 border border-mint-500/20">
-          <View className="w-10 h-10 rounded-full bg-mint-500 justify-center items-center">
+          <View className="w-10 h-10 rounded-full justify-center items-center" style={{ backgroundColor: c.success }}>
             <Icon name="check" size={20} color="#ffffff" />
           </View>
         </View>
 
         {/* Title */}
         <Text className="text-xl font-bold mb-3" style={{ color: c.text }}>Application Submitted</Text>
-        <Text className="text-xs text-center leading-5 mb-8 px-6" style={{ color: c.textMuted }}>
+        <Text className="text-xs text-center leading-[20px] mb-8 px-6" style={{ color: c.textMuted }}>
           Your loan application has been received by the SACCO. Your guarantors have been notified for approval.
         </Text>
 
         {/* Reference Box */}
         <View className="border rounded-2xl px-6 py-2 mb-8" style={{ backgroundColor: c.surface, borderColor: c.border }}>
-          <Text className="text-violet-400 text-xs font-bold text-center tracking-widest uppercase">
+          <Text className="text-xs font-bold text-center tracking-widest uppercase" style={{ color: c.accent }}>
             REF: {loanRef}
           </Text>
         </View>
@@ -51,7 +51,7 @@ export default function LoanSubmittedSuccess() {
         {/* Details Card */}
         <View className="border rounded-2xl p-5 w-full mb-8" style={{ backgroundColor: c.surface, borderColor: c.border }}>
           {[
-            { label: 'Status', value: 'Under Review', color: '#fbbf24' },
+            { label: 'Status', value: 'Under Review', color: c.warning },
             { label: 'Expected decision', value: '3–5 business days' },
             { label: 'Disbursement method', value: 'M-Pesa' },
           ].map((row, i, arr) => (
@@ -68,10 +68,10 @@ export default function LoanSubmittedSuccess() {
 
         {/* CTA Buttons */}
         <TouchableOpacity
-          className="w-full bg-violet-600 py-4 rounded-2xl items-center mb-4"
+          className="w-full py-4 rounded-2xl items-center mb-4" style={{ backgroundColor: c.accent }}
           onPress={() => router.replace(`/sacco/${slug}`)}
         >
-          <Text className="text-white text-sm font-bold uppercase tracking-wider">Back to SACCO Dashboard</Text>
+          <Text className="text-sm font-bold uppercase tracking-wider" style={{ color: c.onAccent }}>Back to SACCO Dashboard</Text>
         </TouchableOpacity>
 
         <TouchableOpacity

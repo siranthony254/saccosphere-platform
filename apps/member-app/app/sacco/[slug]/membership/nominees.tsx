@@ -98,10 +98,10 @@ export default function NomineesScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
         <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" style={{ marginBottom: 12 }}>
-          <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>← Back</Text>
+          <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>← Back</Text>
         </TouchableOpacity>
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Nominees</Text>
-        <Text style={{ color: c.textMuted, fontSize: 11, marginTop: 2 }}>
+        <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>
           Who your savings and share capital go to if something happens to you. Saving here replaces your
           whole nominee list — percentages must add up to exactly 100%.
         </Text>
@@ -114,10 +114,10 @@ export default function NomineesScreen() {
           {rows.map((r, i) => (
             <View key={i} style={{ backgroundColor: c.surface, borderRadius: 14, borderWidth: 1, borderColor: c.border, padding: 14, marginBottom: 12 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>Nominee {i + 1}</Text>
+                <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>Nominee {i + 1}</Text>
                 {rows.length > 1 ? (
                   <TouchableOpacity onPress={() => removeRow(i)}>
-                    <Text style={{ color: c.danger, fontSize: 12, fontWeight: '600' }}>Remove</Text>
+                    <Text style={{ color: c.danger, fontSize: 13, fontWeight: '600' }}>Remove</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -127,7 +127,7 @@ export default function NomineesScreen() {
               <Field label="Phone number" value={r.phone_number} onChangeText={(v) => updateRow(i, { phone_number: v })} keyboardType="phone-pad" c={c} />
               <Field label="Percentage" value={r.percentage} onChangeText={(v) => updateRow(i, { percentage: v })} keyboardType="decimal-pad" c={c} />
 
-              <Text style={{ color: c.textMuted, fontSize: 11, marginBottom: 6, marginTop: 4 }}>Relationship</Text>
+              <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 6, marginTop: 4 }}>Relationship</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
                 {RELATIONSHIPS.map((rel) => {
                   const on = r.relationship === rel
@@ -137,14 +137,14 @@ export default function NomineesScreen() {
                       onPress={() => updateRow(i, { relationship: rel })}
                       style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: on ? c.success : c.border, backgroundColor: on ? 'rgba(16,185,129,0.12)' : 'transparent' }}
                     >
-                      <Text style={{ fontSize: 11, fontWeight: '600', color: on ? c.success : c.textMuted }}>{rel}</Text>
+                      <Text style={{ fontSize: 12, fontWeight: '600', color: on ? c.success : c.textMuted }}>{rel}</Text>
                     </TouchableOpacity>
                   )
                 })}
               </View>
 
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>This nominee is a minor</Text>
+                <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>This nominee is a minor</Text>
                 <Switch value={r.is_minor} onValueChange={(v) => updateRow(i, { is_minor: v })} />
               </View>
 
@@ -159,21 +159,21 @@ export default function NomineesScreen() {
           ))}
 
           <TouchableOpacity onPress={addRow} style={{ borderWidth: 1, borderColor: c.border, borderStyle: 'dashed', borderRadius: 12, padding: 12, alignItems: 'center', marginBottom: 16 }}>
-            <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>+ Add another nominee</Text>
+            <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>+ Add another nominee</Text>
           </TouchableOpacity>
 
-          <Text style={{ color: Math.round(totalPct * 100) === 10000 ? c.success : c.textMuted, fontSize: 12, fontWeight: '700', textAlign: 'center', marginBottom: 12 }}>
+          <Text style={{ color: Math.round(totalPct * 100) === 10000 ? c.success : c.textMuted, fontSize: 13, fontWeight: '700', textAlign: 'center', marginBottom: 12 }}>
             Total: {totalPct.toFixed(2)}%
           </Text>
 
-          {error ? <Text style={{ color: c.danger, fontSize: 12, textAlign: 'center', marginBottom: 12 }}>{error}</Text> : null}
+          {error ? <Text style={{ color: c.danger, fontSize: 13, textAlign: 'center', marginBottom: 12 }}>{error}</Text> : null}
 
           <TouchableOpacity
             onPress={handleSave}
             disabled={setNominees.isPending}
             style={{ backgroundColor: c.accent, borderRadius: 14, padding: 16, alignItems: 'center', opacity: setNominees.isPending ? 0.6 : 1 }}
           >
-            {setNominees.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '800' }}>Save nominees</Text>}
+            {setNominees.isPending ? <ActivityIndicator color={c.onAccent} /> : <Text style={{ color: c.onAccent, fontSize: 15, fontWeight: '800' }}>Save nominees</Text>}
           </TouchableOpacity>
         </ScrollView>
       )}
@@ -184,13 +184,13 @@ export default function NomineesScreen() {
 function Field({ label, value, onChangeText, keyboardType, c }: { label: string; value: string; onChangeText: (v: string) => void; keyboardType?: 'phone-pad' | 'decimal-pad'; c: any }) {
   return (
     <View style={{ marginBottom: 8 }}>
-      <Text style={{ color: c.textMuted, fontSize: 11, marginBottom: 4 }}>{label}</Text>
+      <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 4 }}>{label}</Text>
       <TextInput
         value={value}
         onChangeText={onChangeText}
         keyboardType={keyboardType}
         placeholderTextColor={c.textFaint}
-        style={{ color: c.text, fontSize: 13, borderWidth: 1, borderColor: c.border, borderRadius: 8, padding: 10, backgroundColor: c.bg }}
+        style={{ color: c.text, fontSize: 14, borderWidth: 1, borderColor: c.border, borderRadius: 8, padding: 10, backgroundColor: c.bg }}
       />
     </View>
   )

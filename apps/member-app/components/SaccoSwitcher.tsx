@@ -47,7 +47,7 @@ export default function SaccoSwitcher({ visible, onClose, currentSacco }: SaccoS
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {unread > 0 && (
               <View style={{ minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 10, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: c.onAccent, fontSize: 10, fontWeight: '700' }}>{unread > 99 ? '99+' : unread}</Text>
+                <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '700' }}>{unread > 99 ? '99+' : unread}</Text>
               </View>
             )}
             {isCurrent && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.accent }} />}
@@ -66,8 +66,8 @@ export default function SaccoSwitcher({ visible, onClose, currentSacco }: SaccoS
             <Icon name="plus" size={20} color={c.accent} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: c.text, fontSize: 12, fontWeight: '500' }}>Add another SACCO</Text>
-            <Text style={{ color: c.textFaint, fontSize: 12 }}>Browse and join new SACCOs</Text>
+            <Text style={{ color: c.text, fontSize: 13, fontWeight: '500' }}>Add another SACCO</Text>
+            <Text style={{ color: c.textFaint, fontSize: 13 }}>Browse and join new SACCOs</Text>
           </View>
         </TouchableOpacity>
       }

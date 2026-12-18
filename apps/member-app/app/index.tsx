@@ -69,7 +69,7 @@ export default function LandingScreen() {
               className="w-8 h-8 rounded-lg items-center justify-center"
               style={{ backgroundColor: c.accent }}
             >
-              <Text className="text-white font-bold text-xs">S</Text>
+              <Text className="font-bold text-xs" style={{ color: c.onAccent }}>S</Text>
             </View>
             <Text
               className="font-bold text-lg"
@@ -139,7 +139,7 @@ export default function LandingScreen() {
                   style={{ backgroundColor: c.accent }}
                   onPress={() => router.push('/(auth)/register')}
                 >
-                  <Text className="text-white text-xs font-semibold">Create account</Text>
+                  <Text className="text-xs font-semibold" style={{ color: c.onAccent }}>Create account</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   className="flex-1 py-3 px-5 rounded-xl items-center"

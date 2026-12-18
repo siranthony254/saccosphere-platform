@@ -324,7 +324,7 @@ export default function LinkSaccos() {
         {pending ? (
           <ActivityIndicator color={c.onAccent} />
         ) : (
-          <Text className="text-white text-xs font-semibold">Finish setup →</Text>
+          <Text className="text-xs font-semibold" style={{ color: c.onAccent }}>Finish setup →</Text>
         )}
       </TouchableOpacity>
 

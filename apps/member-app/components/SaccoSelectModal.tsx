@@ -44,7 +44,7 @@ export default function SaccoSelectModal({
           onPress={onClose}
           style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, paddingVertical: 12, borderRadius: 12, alignItems: 'center', marginTop: 12 }}
         >
-          <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '600' }}>Cancel</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600' }}>Cancel</Text>
         </TouchableOpacity>
       }
     />

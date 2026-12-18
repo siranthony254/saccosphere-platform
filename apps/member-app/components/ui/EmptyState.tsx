@@ -40,7 +40,7 @@ export function EmptyState({ icon, title, description, children }: Props) {
       </View>
       <Text style={{ color: c.text, fontSize: 15, fontWeight: '700', marginBottom: 6, textAlign: 'center' }}>{title}</Text>
       {description && (
-        <Text style={{ color: c.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 18 }}>{description}</Text>
+        <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 19 }}>{description}</Text>
       )}
       {children && <View style={{ marginTop: 16, width: '100%' }}>{children}</View>}
     </View>
