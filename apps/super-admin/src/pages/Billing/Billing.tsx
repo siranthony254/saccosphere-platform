@@ -1,6 +1,7 @@
 import { BillingQuote, InvoiceCharges, invoiceTypeLabel } from '@saccosphere/ui'
 import { MissingGroupCounts } from './MissingGroupCounts'
 import { MissingPricing } from './MissingPricing'
+import { StartBilling } from './StartBilling'
 import { ManualCharge } from './ManualCharge'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
@@ -125,7 +126,7 @@ export function Billing() {
       <PageHeader
         title="Billing & Invoices"
         subtitle="Monthly, onboarding, Connect activation and one-off invoices across all SACCOs"
-        info="Review subscriptions, Connect usage and transaction charges, add one-off charges, record payments or manage exemptions."
+        info="Start billing for new SACCOs, review subscriptions, Connect usage and transaction charges, add one-off charges, record payments or manage exemptions."
       />
 
       {notice && (
@@ -133,6 +134,7 @@ export function Billing() {
           {notice.text}
         </p>
       )}
+      <StartBilling />
       <MissingPricing onSelect={selectSacco} disabled={saccoLocked} />
       <MissingGroupCounts />
       <div className="flex gap-2.5 mb-4">
