@@ -5,13 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ContactCard } from '../../components/support/ContactCard'
 import { Icon } from '../../components/ui/Icon'
 import { MenuSection } from '../../components/ui/MenuSection'
-import { useSupportContacts } from '../../hooks/useSupport'
+import { useSupportContacts, useSupportRequests } from '../../hooks/useSupport'
 import { useTheme } from '../../theme/ThemeProvider'
 
 const QUESTIONS = [
   { q: 'Who should I contact?', a: 'Ask your SACCO about your savings, loans, dividends or membership. Ask SaccoSphere about the app itself, such as signing in or a page that will not open.' },
   { q: 'Is my money safe?', a: "SaccoSphere never holds your money. It moves straight between your M-Pesa and your SACCO's Paybill." },
-  { q: 'A payment is missing. What do I do?', a: 'Give it a few minutes, then check Activity on the Home page. If it is still missing, contact your SACCO with the M-Pesa code from your SMS.' },
+  { q: 'A payment is missing. What do I do?', a: 'Give it a few minutes, then check Activity on the Home page. If it is still missing, use Report a problem and include the M-Pesa code from your SMS.' },
   { q: 'Will anyone ask for my PIN?', a: 'No. Nobody from SaccoSphere or your SACCO should ask for your M-Pesa PIN, your password or a code sent to your phone. Do not share them with anyone.' },
 ]
 
@@ -19,6 +19,8 @@ export default function SupportScreen() {
   const { colors: c } = useTheme()
   const insets = useSafeAreaInsets()
   const { platform, saccos, isLoading, isError, refetch } = useSupportContacts()
+  const { data: requests = [] } = useSupportRequests()
+  const openCount = requests.filter((r) => r.status !== 'RESOLVED').length
   const [openQuestion, setOpenQuestion] = useState<string | null>(null)
 
   return (
@@ -33,7 +35,11 @@ export default function SupportScreen() {
       <ScrollView contentContainerStyle={{ paddingTop: 7, paddingBottom: insets.bottom + 32 }}>
         <MenuSection
           title="Quick help"
-          items={[{ label: 'Ask the SACCO Assistant', helper: 'Answers about your account and how things work, any time', icon: 'assistant', action: () => router.push('/(member)/assistant') }]}
+          items={[
+            { label: 'Ask the SACCO Assistant', helper: 'Answers about your account and how things work, any time', icon: 'assistant', action: () => router.push('/(member)/assistant') },
+            { label: 'Report a problem', helper: 'Send it to your SACCO or SaccoSphere and follow the answer here', icon: 'warning', action: () => router.push('/(member)/report-problem') },
+            ...(requests.length > 0 ? [{ label: 'My requests', helper: openCount > 0 ? `${openCount} not resolved yet` : 'All resolved', icon: 'file' as const, action: () => router.push('/(member)/support-requests') }] : []),
+          ]}
         />
 
         {isLoading ? <ActivityIndicator color={c.accent} style={{ marginVertical: 16 }} /> : null}

@@ -2,6 +2,7 @@ import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'rea
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useTransaction } from '../../hooks/useTransactions'
+import { ReportLink } from '../../components/support/ReportLink'
 import { Badge } from '../../components/ui/Badge'
 import { useMoney } from '../../lib/money'
 import { useTheme } from '../../theme/ThemeProvider'
@@ -61,6 +62,10 @@ export default function TransactionDetailScreen() {
               value={new Date(txn.date).toLocaleString('en-KE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
             />
           </View>
+          <ReportLink
+            label="Problem with this payment?"
+            params={{ saccoId: txn.sacco_id ?? '', transactionId: txn.id, about: `${txn.description} · ${txn.ref}` }}
+          />
         </ScrollView>
       )}
     </SafeAreaView>

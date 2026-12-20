@@ -102,6 +102,9 @@ export default function MemberTabLayout() {
         <Tabs.Screen name="withdraw" options={{ href: null }} />
         <Tabs.Screen name="privacy" options={{ href: null }} />
         <Tabs.Screen name="support" options={{ href: null }} />
+        <Tabs.Screen name="report-problem" options={{ href: null }} />
+        <Tabs.Screen name="support-requests" options={{ href: null }} />
+        <Tabs.Screen name="support-request" options={{ href: null }} />
         <Tabs.Screen name="dividends" options={{ href: null }} />
         <Tabs.Screen name="guarantor-inbox" options={{ href: null }} />
         <Tabs.Screen name="notifications" options={{ href: null }} />

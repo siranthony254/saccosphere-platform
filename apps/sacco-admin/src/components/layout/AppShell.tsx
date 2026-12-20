@@ -9,6 +9,7 @@ import { useApplications } from '../../hooks/useApplications'
 import { useAdminLoans } from '../../hooks/useLoans'
 import { useKycQueue } from '../../hooks/useKyc'
 import { useCapabilities } from '../../hooks/useCapabilities'
+import { useWaitingRequestCount } from '../../hooks/useSupportInbox'
 
 export function AppShell() {
   const { sidebarCollapsed, billingSuspended, setBillingSuspended } = useLayoutStore()
@@ -32,6 +33,7 @@ export function AppShell() {
 
   const pendingAppsCount = applications?.count ?? 0
   const pendingLoansCount = loans?.count ?? 0
+  const waitingRequests = useWaitingRequestCount()
   const pendingKycCount = kycQueue?.length ?? 0
 
 
@@ -61,6 +63,7 @@ export function AppShell() {
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard', badge: null, description: "A snapshot of your SACCO right now — members, savings, loans and what needs your attention today." },
     { path: '/approvals', label: 'Maker-Checker', icon: 'user-check', badge: null, description: 'Sensitive actions that need a second admin to approve before they take effect, so no single person can move money alone.' },
     { path: '/members', label: 'Members', icon: 'users', badge: null, description: 'Search, view and manage everyone who belongs to this SACCO.' },
+    { path: '/member-requests', label: 'Member requests', icon: 'message', badge: waitingRequests > 0 ? (waitingRequests > 99 ? '99+' : String(waitingRequests)) : null, description: 'Problems your members reported from the app. Reply and resolve them here.' },
     { path: '/applications', label: 'Applications', icon: 'file-text', badge: pendingAppsCount > 0 ? String(pendingAppsCount) : null, description: 'People who have applied to join this SACCO and are waiting on your decision.' },
     { path: '/loans', label: 'Loan approvals', icon: 'coins', badge: pendingLoansCount > 0 ? String(pendingLoansCount) : null, description: 'Loan requests waiting for a decision, plus every loan already issued.' },
     { path: '/disbursements', label: 'Disbursements', icon: 'send', badge: null, description: 'Money being paid out to members — track every disbursement and its status.' },

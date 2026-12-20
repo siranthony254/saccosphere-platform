@@ -823,7 +823,9 @@ function TransactionRow({ transaction }: { transaction: Transaction }) {
   }
 
   return (
-    <View
+    <TouchableOpacity
+      accessibilityRole="button"
+      onPress={() => router.push({ pathname: '/(member)/transaction-detail', params: { id: transaction.id } })}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -858,7 +860,7 @@ function TransactionRow({ transaction }: { transaction: Transaction }) {
       >
         {transaction.direction === 'unknown' ? '' : isCredit ? '+' : '-'}{money(transaction.amount)}
       </Text>
-    </View>
+    </TouchableOpacity>
   )
 }
 
