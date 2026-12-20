@@ -7,6 +7,7 @@
 // the exact rates are set in each SACCO's agreement.
 
 import type { PricingCatalog } from './api'
+import { isLive, whenLive, type Release } from './releases'
 
 export const PRICING_PILLARS = [
   {
@@ -163,7 +164,13 @@ export const CONNECT_CHARGE_TYPES = [
   { title: 'Usage charge', body: 'Payment for the actual external service consumed.' },
 ] as const
 
-export const CONNECT_SERVICES = [
+export const CONNECT_SERVICES: {
+  name: string
+  provides: string
+  basis: string
+  detail: string
+  release?: Release
+}[] = [
   {
     name: 'Connect Payments',
     provides: 'Members pay in from M-Pesa with a prompt on their phone or through your Paybill, and loans are paid out straight to their M-Pesa',
@@ -199,19 +206,20 @@ export const CONNECT_SERVICES = [
   },
   {
     name: 'Connect AI',
+    release: 'adminAi',
     provides: 'AI on your SACCO admin dashboards',
     basis: 'Monthly package or metered consumption',
     detail: 'Helps your staff read documents, explains reports in plain language, answers admin questions and analyses your data. The members’ AI assistant in the app is free and is never billed.',
   },
-] as const
+]
 
-export const INTELLIGENCE_MODULES = [
-  ['Advanced Portfolio Intelligence', 'Deeper loan portfolio analysis and risk segmentation'],
-  ['Predictive Risk Intelligence', 'Early-warning indicators and delinquency forecasting'],
-  ['Treasury Intelligence', 'Liquidity analysis and cash-flow forecasting'],
-  ['Member Intelligence', 'Member activity and behavioural analysis'],
-  ['Institutional Intelligence', 'Advanced management dashboards and benchmarking'],
-  ['Network Intelligence', 'Validated cross-institutional insights and shared risk indicators'],
+export const INTELLIGENCE_MODULES: readonly (readonly [string, string, Release])[] = [
+  ['Advanced Portfolio Intelligence', 'Which products, branches and months of lending do well or badly, and how late loans move over time', 'portfolioIntelligence'],
+  ['Predictive Risk Intelligence', 'Early warning of loans likely to fall behind. Your staff always decide what to do', 'riskIntelligence'],
+  ['Treasury Intelligence', 'How much cash you will have and when, including what happens if repayments come in late', 'treasuryIntelligence'],
+  ['Member Intelligence', 'Which members are active, going quiet or leaving, and how members save and borrow', 'memberIntelligence'],
+  ['Institutional Intelligence', 'Board dashboards with trends, targets and comparisons over time', 'institutionalIntelligence'],
+  ['Network Intelligence', 'Shared risk signals from SACCOs that sign up to take part, with no member or SACCO named', 'networkIntelligence'],
 ] as const
 
 export const PROFESSIONAL_SERVICES = [
@@ -229,7 +237,7 @@ export const PROFESSIONAL_SERVICES = [
 export const SUPPORT_UPGRADES = [
   'Extended support hours',
   'Dedicated technical assistance',
-  'Enhanced response-time commitments',
+  isLive('supportPlans') ? 'Agreed reply times for each level of urgency, tracked and reported' : 'Enhanced response-time commitments',
   'Dedicated account management',
   'Specialised enterprise support',
 ] as const
@@ -256,7 +264,10 @@ export const ILLUSTRATIVE_INVOICE = [
 ] as const
 
 export const CONTRACT_DOCUMENTS = [
-  'A subscription agreement',
+  isLive('onlineOffers')
+    ? 'A subscription agreement your signatory can read and accept online'
+    : 'A subscription agreement',
+  ...whenLive('agreements', 'A reminder before your agreement is due to renew'),
   'The selected package and membership capacity',
   'The onboarding scope',
   'A schedule of activated Connect services',

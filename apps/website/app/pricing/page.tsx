@@ -24,6 +24,8 @@ import {
   TOTAL_COST,
   PRICING_COMMITMENT,
 } from '@/lib/pricing'
+import { ComingSoon } from '@/components/ComingSoon'
+import { isLive, whenLive } from '@/lib/releases'
 
 export const metadata: Metadata = {
   title: 'Pricing',
@@ -69,7 +71,9 @@ const SYSTEM_RULES = [
   },
   {
     title: 'Fee preview before every payment',
-    body: 'Before a member confirms, the app shows the gross amount, the net amount and the platform fee.',
+    body: isLive('ussdFees')
+      ? 'Before a member confirms, in the app or on USSD, they see the gross amount, the net amount and the platform fee.'
+      : 'Before a member confirms, the app shows the gross amount, the net amount and the platform fee.',
   },
   {
     title: 'An immutable record',
@@ -79,16 +83,28 @@ const SYSTEM_RULES = [
     title: 'One monthly invoice',
     body: 'On the 1st of each month, the subscription, Connect usage and transaction fees are combined into a single invoice, due within 7 days.',
   },
+  ...whenLive('billSoFar', {
+    title: 'See your bill before month-end',
+    body: 'Your admin portal shows what has been recorded so far, what is still to come, and how much included usage you have left.',
+  }),
+  ...whenLive('taxOnInvoices', {
+    title: 'Tax on its own line',
+    body: 'Every invoice shows the amount before tax, the tax and the total, and what each charge was for.',
+  }),
 ] as const
 
 const PRICING_FAQ = [
   {
     q: 'Is AI included?',
-    a: 'Your members’ AI assistant in the app is free and never billed. AI on your SACCO admin dashboards (Connect AI and the Intelligence modules) is an optional paid add-on, quoted before it is switched on. Later we plan to offer members optional paid AI plans for deeper analysis.',
+    a: isLive('adminAi')
+      ? 'Your members’ AI assistant in the app is free and never billed. AI on your SACCO admin dashboards (Connect AI and the Intelligence modules) is an optional paid add-on, quoted before it is switched on. You set a monthly limit, so AI can never lead to a surprise bill. Later we plan to offer members optional paid AI plans for deeper analysis.'
+      : 'Your members’ AI assistant in the app is free and never billed. AI for your SACCO admin dashboards is coming soon as an optional paid add-on, quoted before it is switched on. Later we plan to offer members optional paid AI plans for deeper analysis.',
   },
   {
     q: 'How do we know which package applies?',
-    a: 'Your package is set by your SACCO’s registered membership capacity under your subscription agreement. If your membership grows past your tier, you move to the next one.',
+    a: isLive('agreedSize')
+      ? 'Your package is set by the number of members agreed in your subscription. If you grow past it, nothing stops working and your price does not change on its own. We send you an offer for the next size, and it applies once you accept it.'
+      : 'Your package is set by your SACCO’s registered membership capacity under your subscription agreement. If your membership grows past your tier, you move to the next one.',
   },
   {
     q: 'Do we have to buy every service?',
@@ -104,15 +120,34 @@ const PRICING_FAQ = [
   },
   {
     q: 'Can we pay annually?',
-    a: 'Yes. The Core subscription can be billed monthly or on an agreed annual basis.',
+    a: isLive('yearlyBilling')
+      ? 'Yes. You can pay for the Core subscription monthly or once a year. Usage such as SMS is still billed each month, and you are never charged twice for the same period.'
+      : 'Yes. The Core subscription can be billed monthly or on an agreed annual basis.',
   },
   {
     q: 'Are prices VAT-inclusive?',
     a: 'Your commercial quotation states clearly whether each price is VAT-inclusive or VAT-exclusive. Statutory taxes and third-party charges are shown separately where required.',
   },
+  ...whenLive('includedUsage', {
+    q: 'Can our package include some SMS or credit checks?',
+    a: 'Yes, if it is in your agreement. The included amount is used first, and you pay only for what goes beyond it.',
+  }),
+  ...whenLive('agreements', {
+    q: 'What happens when our agreement ends?',
+    a: 'We remind you before the renewal date. You can renew, change your package or leave. If you leave, you get an export of your SACCO’s data and a final bill for what you used.',
+  }),
 ] as const
 
-function RowTable({ head, rows }: { head: [string, string]; rows: readonly (readonly [string, string])[] }) {
+function RowTable({
+  head,
+  rows,
+  soon = [],
+}: {
+  head: [string, string]
+  rows: readonly (readonly [string, string])[]
+  /** Names of rows to mark "Coming soon". */
+  soon?: string[]
+}) {
   return (
     <div className="mt-6 overflow-x-auto rounded-card border border-rule bg-white">
       <table className="w-full min-w-[440px] text-left text-[13.5px]">
@@ -125,7 +160,14 @@ function RowTable({ head, rows }: { head: [string, string]; rows: readonly (read
         <tbody className="divide-y divide-rule">
           {rows.map(([a, b]) => (
             <tr key={a} className="even:bg-surface">
-              <td className="px-5 py-3 font-medium text-ink">{a}</td>
+              <td className="px-5 py-3 font-medium text-ink">
+                {a}
+                {soon.includes(a) && (
+                  <span className="mt-1 block">
+                    <ComingSoon />
+                  </span>
+                )}
+              </td>
               <td className="px-5 py-3 text-ink-soft">{b}</td>
             </tr>
           ))}
@@ -288,7 +330,10 @@ export default async function PricingPage() {
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {CONNECT_SERVICES.map((s) => (
               <article key={s.name} className="rounded-card border border-rule bg-white p-6">
-                <h3 className="text-[15px] font-semibold text-ink">{s.name}</h3>
+                <h3 className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink">
+                  {s.name}
+                  {s.release && !isLive(s.release) && <ComingSoon />}
+                </h3>
                 <p className="mt-1 text-[13px] text-ink-soft">{s.provides}</p>
                 <div className="mt-4 rounded-lg bg-violet/[0.06] px-3.5 py-2.5 text-[13px] font-medium text-violet">
                   {s.basis}
@@ -348,7 +393,11 @@ export default async function PricingPage() {
             title="Decision support beyond standard reporting"
             intro="Optional premium modules that help SACCO leadership understand performance, spot risk early and make better-informed decisions."
           />
-          <RowTable head={['Module', 'Capabilities']} rows={INTELLIGENCE_MODULES} />
+          <RowTable
+            head={['Module', 'What it tells you']}
+            rows={INTELLIGENCE_MODULES.map(([name, body]) => [name, body])}
+            soon={INTELLIGENCE_MODULES.filter(([, , release]) => !isLive(release)).map(([name]) => name)}
+          />
           <p className="mt-6 max-w-2xl text-[13.5px] leading-relaxed text-ink-soft">
             Pricing depends on the module, your SACCO’s size and data, and the support and reporting you need.
             You receive a monthly or annual module subscription, or a project quotation, before activation.
@@ -366,6 +415,11 @@ export default async function PricingPage() {
             intro="For SACCOs that need more than the standard subscription and onboarding. Every engagement has an agreed scope, deliverables, timeline and fee before work begins."
           />
           <RowTable head={['Service', 'Pricing basis']} rows={PROFESSIONAL_SERVICES} />
+          {isLive('projectWork') && (
+            <p className="mt-6 max-w-2xl text-[13.5px] leading-relaxed text-ink-soft">
+              You can follow the agreed work in your admin portal. A stage is billed only after you accept it.
+            </p>
+          )}
         </div>
       </section>
 

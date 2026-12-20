@@ -1,3 +1,5 @@
+import { isLive } from './releases'
+
 // Market-context figures (not live-fetched — no endpoint serves these).
 // Source: SASRA Sacco Supervision Annual Report 2024. Keep these in sync
 // with the investor blueprint if that document's figures are ever revised.
@@ -90,7 +92,9 @@ export const SACCO_FAQ = [
   },
   {
     q: 'Is AI included in our package?',
-    a: 'Your members’ AI assistant is free for them. AI on your admin dashboards, which reads documents, explains reports and analyses your data, is an optional paid add-on, priced before you switch it on.',
+    a: isLive('adminAi')
+      ? 'Your members’ AI assistant is free for them. AI on your admin dashboards, which reads documents, explains reports and analyses your data, is an optional paid add-on, priced before you switch it on.'
+      : 'Your members’ AI assistant is free for them. AI for your admin dashboards, which will read documents and explain reports, is coming soon as an optional paid add-on, priced before you switch it on.',
   },
   {
     q: 'How long does setup take?',

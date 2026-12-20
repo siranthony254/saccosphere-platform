@@ -14,6 +14,7 @@ import {
   IconCheck,
 } from '@/components/icons'
 import { CONTACT, mailto } from '@/lib/constants'
+import { isLive, whenLive } from '@/lib/releases'
 
 export const metadata: Metadata = {
   title: 'Security & Compliance',
@@ -31,7 +32,10 @@ const NAV_ITEMS = [
 const COMMITMENTS = [
   'Our contract sets a 99.5% monthly uptime target.',
   'Member funds never pass through SaccoSphere. They move straight between the member’s M-Pesa and the SACCO’s own M-Pesa account.',
-  'Every fee is shown to the member before they confirm a payment, and every charge to a SACCO is itemised on its invoice.',
+  isLive('ussdFees')
+    ? 'Every fee is shown to the member before they confirm a payment, in the app or on USSD, and every charge to a SACCO is itemised on its invoice.'
+    : 'Every fee is shown to the member in the app before they confirm a payment, and every charge to a SACCO is itemised on its invoice.',
+  ...whenLive('adminAi', 'AI never changes a record by itself. A person approves every action it suggests.'),
   'If a SACCO leaves, its data is exported to it with transition support, under the terms of its contract.',
   'We do not claim endorsement from SASRA, the Central Bank of Kenya, or the Data Protection Commissioner.',
 ]

@@ -22,6 +22,7 @@ import {
   IconShield,
 } from '@/components/icons'
 import { SECTOR_PACKS } from '@/lib/constants'
+import { whenLive } from '@/lib/releases'
 
 export const metadata: Metadata = {
   title: 'Platform',
@@ -84,6 +85,7 @@ export default function PlatformPage() {
           'A “what can I borrow?” calculator, before anyone applies',
           'Credit bureau checks built into the loan review',
           'The full yearly cost of each loan, shown before payout',
+          ...whenLive('bankPayouts', 'Loans paid out to M-Pesa or to a bank account, checked by a second person'),
           'Guarantors can’t promise more than they can cover, even across SACCOs',
           'Restructure, top up or buy off loans, and waive penalties, with approval',
           'Loan risk grades and provisions calculated the way SASRA requires',
@@ -230,6 +232,7 @@ export default function PlatformPage() {
         features={[
           'The member app for smartphones',
           'A USSD menu that works on any phone',
+          ...whenLive('ussdFees', 'Every fee shown on the USSD menu before a member confirms, just like in the app'),
           'Pay in through your SACCO’s Paybill from the M-Pesa menu',
           'SMS receipts and reminders',
           'A free AI assistant in the app that answers members’ questions from their own records',
@@ -249,7 +252,10 @@ export default function PlatformPage() {
           'USSD: SACCO services on any phone',
           'ID checks: confirm a member’s national ID with the government register (IPRS)',
           'Credit checks: check a borrower with a credit bureau (CRB)',
-          'AI for admin dashboards: reading documents, explaining reports and answering staff questions (the members’ assistant stays free)',
+          {
+            text: 'AI for admin dashboards: reading documents, explaining reports and answering staff questions (the members’ assistant stays free)',
+            release: 'adminAi',
+          },
         ]}
       />
 
@@ -260,12 +266,12 @@ export default function PlatformPage() {
         title="See problems coming, not just what happened"
         intro="Optional AI-powered reports and forecasts for your board and managers, on top of the standard reports every SACCO gets."
         features={[
-          'Portfolio: which kinds of loans carry the most risk',
-          'Risk: early warning of members likely to fall behind',
-          'Treasury: how much cash you’ll have, and when',
-          'Members: how members save, borrow and use the SACCO',
-          'Institution: dashboards that compare you with similar SACCOs',
-          'Network: shared warning signs from across SACCOs, where allowed',
+          { text: 'Portfolio: which kinds of loans carry the most risk', release: 'portfolioIntelligence' },
+          { text: 'Risk: early warning of members likely to fall behind, for your staff to review', release: 'riskIntelligence' },
+          { text: 'Treasury: how much cash you’ll have, and when', release: 'treasuryIntelligence' },
+          { text: 'Members: who is active, who is going quiet, and how members save and borrow', release: 'memberIntelligence' },
+          { text: 'Institution: board dashboards with trends, targets and progress', release: 'institutionalIntelligence' },
+          { text: 'Network: shared warning signs from SACCOs that choose to take part, without naming any member', release: 'networkIntelligence' },
         ]}
       />
 
