@@ -295,12 +295,12 @@ export function PaymentOnboarding() {
                                     s.environment +
                                     ' payment setup for ' +
                                     name +
-                                    '? First approval starts billing and triggers a separate onboarding invoice or a custom quote review. The subscription is waived for that calendar month.'
+                                    '? This turns on M-Pesa payments. It does not start billing: do that on the Billing page once the agreement is signed.'
                                 )
                               ) {
                                 void run(
                                   () => approve.mutateAsync({ id: s.id, saccoId: s.sacco_id }),
-                                  'Payment setup approved. Check Billing for the onboarding invoice or follow up on any custom quote.'
+                                  'Payment setup approved. If billing has not started for this SACCO, start it on the Billing page.'
                                 )
                               }
                             }}

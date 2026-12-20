@@ -1,5 +1,5 @@
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '@saccosphere/api-client'
+import { api, type StartBillingInput } from '@saccosphere/api-client'
 
 export function useInvoices(params?: { status?: string; sacco_id?: string }) {
   return useQuery({
@@ -30,6 +30,35 @@ export function useSaccosMissingPricing() {
   return useQuery({
     queryKey: ['billing', 'missing-pricing'],
     queryFn: api.superAdmin.getSaccosMissingPricing,
+  })
+}
+
+export function useSaccosBillingNotStarted() {
+  return useQuery({
+    queryKey: ['billing', 'not-started'],
+    queryFn: api.superAdmin.getSaccosBillingNotStarted,
+  })
+}
+
+export function useBillingTerms(saccoId: string) {
+  return useQuery({
+    queryKey: ['billing', 'terms', saccoId],
+    queryFn: () => api.superAdmin.getBillingTerms(saccoId),
+    // Someone is about to confirm this figure: never show an old one.
+    staleTime: 0,
+    gcTime: 0,
+  })
+}
+
+export function useStartBilling() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ saccoId, ...data }: StartBillingInput & { saccoId: string }) =>
+      api.superAdmin.startBilling(saccoId, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['billing', 'not-started'] })
+      qc.invalidateQueries({ queryKey: ['invoices'] })
+    },
   })
 }
 

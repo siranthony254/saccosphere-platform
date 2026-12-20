@@ -21,7 +21,8 @@ export function MissingPricing({ onSelect, disabled }: { onSelect: (saccoId: str
       <p className="my-2 text-xs text-ink-muted">
         These active SACCOs are on a custom-quote tier and the fees marked “Not set” are not being billed. Set
         the agreed fee in Django admin, or select the SACCO to bill a negotiated amount as a one-off charge. A
-        one-off charge does not remove the SACCO from this list.
+        one-off charge does not remove the SACCO from this list. If the SACCO&apos;s billing was started above, its
+        onboarding invoice is sent automatically once that fee is set, so do not also add a one-off charge for it.
       </p>
       <button
         type="button"

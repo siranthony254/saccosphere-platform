@@ -234,6 +234,20 @@ const missingPricing = z.object({
   sacco_id:z.string().uuid(),sacco_name:z.string(),tier_code:z.string(),tier_name:z.string(),
   missing_subscription_fee:z.boolean(),missing_onboarding_fee:z.boolean(),
 })
+const billingNotStarted = z.object({
+  sacco_id:z.string().uuid(),sacco_name:z.string(),payment_ready:z.boolean(),
+})
+// Fees stay as the server's own text: the confirmed figure is sent back
+// exactly as it was shown.
+const feeText = z.string().regex(/^\d+(\.\d{1,2})?$/).nullable()
+const billingTerms = z.object({
+  sacco_id:z.string().uuid(),tier_name:z.string(),onboarding_fee:feeText,monthly_fee:feeText,
+})
+const startBillingInput = z.object({
+  agreement_reference:z.string().trim().min(1).max(100),signatory_name:z.string().trim().min(1).max(200),
+  agreement_signed_on:z.string().date(),go_live_date:z.string().date(),onboarding_fee:feeText,
+})
+export type StartBillingInput = z.infer<typeof startBillingInput>
 // InvoiceLineItem.platform_fee is max_digits=10, decimal_places=2.
 export const MAX_MANUAL_CHARGE = 99_999_999.99
 const manualCharge = z.object({
@@ -4276,6 +4290,20 @@ export const api = {
     // subscription and/or onboarding fee has not been agreed yet.
     getSaccosMissingPricing: async () => validated(z.array(missingPricing),
       await listRows('/billing/saccos/missing-pricing/')),
+    // Active SACCOs whose billing nobody has started, payment-ready ones first.
+    getSaccosBillingNotStarted: async () => validated(z.array(billingNotStarted),
+      await listRows('/billing/saccos/billing-not-started/')),
+    getBillingTerms: async (saccoId: string) => validated(
+      billingTerms.extend({sacco_id:z.literal(uuid(saccoId))}),
+      await apiCall('GET', `/billing/saccos/${saccoId}/activate-core/`),
+    ),
+    // Safe to repeat: the server starts billing once and then returns the
+    // original record with already_activated.
+    startBilling: (saccoId: string, data: StartBillingInput) =>
+      apiCall<{ go_live_date: string; already_activated: boolean }>(
+        'POST', `/billing/saccos/${uuid(saccoId)}/activate-core/`, startBillingInput.parse(data),
+        {responseSchema:z.object({go_live_date:z.string().date(),already_activated:z.boolean()})},
+      ),
     // ManualChargeView: every call issues a new invoice and the endpoint has no
     // idempotency key, so callers must never retry automatically.
     addManualCharge: (saccoId: string, data: { description: string; amount: string }) =>
