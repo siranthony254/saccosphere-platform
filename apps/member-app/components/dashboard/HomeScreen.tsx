@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
+import { exploreHref } from '../../lib/navigation'
+import { ASSISTANT_CLEARANCE } from '../AssistantButton'
 import type { Dashboard, Membership, Transaction } from '@saccosphere/schemas'
 import { useDashboard } from '../../hooks/useDashboard'
 import { useLoans } from '../../hooks/useLoans'
@@ -66,7 +68,7 @@ export default function HomeScreen() {
 
   const handleQuickAction = (action: QuickAction) => {
     if (activeMemberships.length === 0) {
-      router.push('/(member)/discover')
+      router.push(exploreHref('saccos'))
       return
     }
     if (action === 'repay') {
@@ -140,7 +142,7 @@ export default function HomeScreen() {
     <DeepSpaceBackground>
       <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
         <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + ASSISTANT_CLEARANCE }}
           refreshControl={
             <RefreshControl refreshing={isRefreshing} onRefresh={refetch} tintColor={c.success} colors={[c.success]} />
           }
@@ -182,7 +184,7 @@ export default function HomeScreen() {
               />
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => router.push('/(member)/profile')}
+              onPress={() => router.push('/(member)/account')}
               style={{
                 width: 32, height: 32, borderRadius: 16,
                 backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center',
@@ -293,7 +295,7 @@ function NoSaccoDashboard({ publicStats }: { publicStats: { total_saccos?: numbe
           Join a SACCO to start saving, get loans, and grow your money. SaccoSphere connects you to {saccoCount > 0 ? saccoCount.toLocaleString() : 'registered'} SACCOs.
         </Text>
         <TouchableOpacity
-          onPress={() => router.push('/(member)/discover')}
+          onPress={() => router.push(exploreHref('saccos'))}
           style={{
             backgroundColor: c.accent, borderRadius: 12,
             paddingVertical: 12, width: '100%', alignItems: 'center',
@@ -305,7 +307,7 @@ function NoSaccoDashboard({ publicStats }: { publicStats: { total_saccos?: numbe
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
-          onPress={() => router.push('/(member)/discover')}
+          onPress={() => router.push(exploreHref('saccos'))}
           style={{
             backgroundColor: c.surfaceAlt, borderRadius: 12,
             paddingVertical: 12, width: '100%', alignItems: 'center',
@@ -384,7 +386,7 @@ function PendingOnlyDashboard({ pendingMemberships }: { pendingMemberships: Memb
       ) : null}
 
       <TouchableOpacity
-        onPress={() => router.push('/(member)/discover')}
+        onPress={() => router.push(exploreHref('saccos'))}
         style={{
           backgroundColor: c.accent, borderRadius: 12,
           paddingVertical: 12, alignItems: 'center',
@@ -609,7 +611,7 @@ function UnifiedDashboard({
         />
       ))}
       <TouchableOpacity
-        onPress={() => router.push('/(member)/discover')}
+        onPress={() => router.push(exploreHref('saccos'))}
         style={{ paddingVertical: 10, marginBottom: 12 }}
       >
         <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600', textAlign: 'center' }}>
@@ -645,7 +647,7 @@ function QuickActions({
         <QuickActionButton label="Contribute" icon="card" tone="mint" onPress={() => onAction('contribute')} />
         <QuickActionButton label="Apply loan" icon="loan" tone="blue" onPress={() => onAction('loan')} />
         <QuickActionButton label="Statement" icon="file" tone="amber" onPress={() => onAction('statement')} />
-        <QuickActionButton label="Add SACCO" icon="plus" tone="violet" onPress={() => router.push('/(member)/discover')} />
+        <QuickActionButton label="Add SACCO" icon="plus" tone="violet" onPress={() => router.push(exploreHref('saccos'))} />
       </View>
     )
   }

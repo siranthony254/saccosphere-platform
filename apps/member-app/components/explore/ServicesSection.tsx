@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { useMemberships } from '../../hooks/useMembership'
-import SaccoSelectModal from '../../components/SaccoSelectModal'
+import SaccoSelectModal from '../SaccoSelectModal'
 import { getActiveMemberships, getPendingMemberships } from '../../lib/membership'
 
-import { api } from '@saccosphere/api-client'
-import { Icon, IconName } from '../../components/ui/Icon'
-import { ServicesHero } from '../../components/services/ServicesHero'
+import { exploreHref } from '../../lib/navigation'
+import { ASSISTANT_CLEARANCE } from '../AssistantButton'
+import { Icon, IconName } from '../ui/Icon'
+import { ServicesHero } from '../services/ServicesHero'
 import { useTheme } from '../../theme/ThemeProvider'
 
 
@@ -72,9 +72,8 @@ const servicesList: Array<{
   },
 ]
 
-export default function ServicesScreen() {
+export function ServicesSection() {
   const { colors: c } = useTheme()
-  const insets = useSafeAreaInsets()
   const { data: memberships = [], isLoading, isError, refetch, isRefetching } = useMemberships()
   const [pickerVisible, setPickerVisible] = useState(false)
   const [currentAction, setCurrentAction] = useState<ServiceAction | null>(null)
@@ -84,7 +83,7 @@ export default function ServicesScreen() {
 
   const handleServiceSelect = (action: ServiceAction) => {
     if (activeMemberships.length === 0) {
-      router.push('/(member)/discover')
+      router.push(exploreHref('saccos'))
       return
     }
 
@@ -99,13 +98,12 @@ export default function ServicesScreen() {
 
   return (
     <>
-      <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
         <ScrollView
           style={{ backgroundColor: c.bg }}
-          contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
+          contentContainerStyle={{ paddingBottom: ASSISTANT_CLEARANCE }}
           refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={c.success} />}
         >
-        <ServicesHero onSelectService={handleServiceSelect} insetTop={insets.top} />
+        <ServicesHero onSelectService={handleServiceSelect} />
 
         <View style={{ paddingHorizontal: 16, paddingVertical: 12, backgroundColor: c.bg, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
           <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Services</Text>
@@ -159,7 +157,6 @@ export default function ServicesScreen() {
           )}
         </View>
       </ScrollView>
-      </SafeAreaView>
 
       <SaccoSelectModal
         visible={pickerVisible}
@@ -196,7 +193,7 @@ function LockedServicesState({ hasPending }: { hasPending: boolean }) {
           ? 'Your application is still under review. Once a SACCO approves you, its savings, loan, payment, and statement services will appear here.'
           : 'Join a SACCO first, then its savings, loan, payment, and statement services will appear here.'}
       </Text>
-      <TouchableOpacity style={{ backgroundColor: c.accent, borderRadius: 12, width: '100%', paddingVertical: 12, alignItems: 'center' }} onPress={() => router.push('/(member)/discover')}>
+      <TouchableOpacity style={{ backgroundColor: c.accent, borderRadius: 12, width: '100%', paddingVertical: 12, alignItems: 'center' }} onPress={() => router.push(exploreHref('saccos'))}>
         <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '600' }}>Browse SACCOs</Text>
       </TouchableOpacity>
     </View>

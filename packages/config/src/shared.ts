@@ -83,6 +83,8 @@ export const QueryKeys = {
 
 export const PLATFORM_NAME = 'SaccoSphere'
 export const SUPPORT_EMAIL = 'support@saccosphere.co.ke'
+/** Shown only until the details super admins manage have loaded. */
+export const SUPPORT_PHONE = '+254 712 526 489'
 
 // Stale times (ms), how long React Query considers data fresh.
 export const STALE_TIMES = {

@@ -15,6 +15,7 @@ export type IconName =
   | 'camera' | 'cash' | 'send' | 'receive' | 'swap'
   | 'calendar' | 'bulb' | 'scale' | 'mail' | 'link' | 'search' | 'chart'
   | 'eye' | 'eye-off'
+  | 'explore' | 'account' | 'assistant' | 'support' | 'whatsapp'
 
 interface Props {
   name: IconName
@@ -39,6 +40,11 @@ export function Icon({ name, size = 20, color = '#111827', rotate, style }: Prop
     case 'services': return io('flash-outline')
     case 'discover': return io('search-outline')
     case 'menu': return io('menu-outline')
+    case 'explore': return io('compass-outline')
+    case 'account': return io('person-circle-outline')
+    case 'assistant': return mci('robot-happy-outline')
+    case 'support': return io('help-buoy-outline')
+    case 'whatsapp': return io('logo-whatsapp')
 
     case 'card': return io('card-outline')
     case 'bank': return mci('bank-outline')

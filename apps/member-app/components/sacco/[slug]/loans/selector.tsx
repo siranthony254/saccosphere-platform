@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native'
 import { router } from 'expo-router'
+import { exploreHref } from '../../../../lib/navigation'
 import { useLoans } from '../../../../hooks/useLoans'
 import { useMemberships } from '../../../../hooks/useMembership'
 import { getActiveMemberships, getMembershipSavings } from '../../../../lib/membership'
@@ -45,7 +46,7 @@ export default function SaccoLoanSelectorScreen() {
       <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: 'center', padding: 24 }}>
         <EmptyState icon="bank" title="No SACCOs linked" description="Join a SACCO first to apply for a loan.">
           <TouchableOpacity
-            onPress={() => router.push('/(member)/discover')}
+            onPress={() => router.push(exploreHref('saccos'))}
             style={{
               backgroundColor: c.accent,
               borderRadius: 12,

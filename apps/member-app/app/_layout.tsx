@@ -81,15 +81,15 @@ export default function RootLayout() {
     // The member's cached "which SACCO am I acting as" is wrong — either it
     // stopped being valid, or an action needed one and none was implied.
     // There's no single global switcher to pop open from here, so refresh
-    // the membership list and send them to pick one from the menu.
+    // the membership list and send them to pick one under Account > My SACCOs.
     onActiveSaccoProblem((kind) => {
       queryClient.invalidateQueries({ queryKey: QueryKeys.memberships() })
       Alert.alert(
         kind === 'invalid' ? 'SACCO no longer available' : 'Choose a SACCO',
         kind === 'invalid'
-          ? 'Your access to that SACCO has changed. Pick another one from the menu.'
-          : 'This needs a specific SACCO — pick one from the menu.',
-        [{ text: 'OK', onPress: () => router.push('/(member)/menu') }]
+          ? 'Your access to that SACCO has changed. Pick another one under My SACCOs in your Account.'
+          : 'This needs a specific SACCO — pick one under My SACCOs in your Account.',
+        [{ text: 'OK', onPress: () => router.push('/(member)/account') }]
       )
     })
 

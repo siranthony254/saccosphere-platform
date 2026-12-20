@@ -7,7 +7,6 @@ import { useConsents, useSetConsent, useExportMyData, useRequestDataErasure } fr
 import { useLinkGoogle } from '../../hooks/useAuth'
 import { GoogleSignin, isGoogleSignInConfigured, configureGoogleSignIn } from '../../lib/googleAuth'
 import { Icon } from '../../components/ui/Icon'
-import { usePreferencesStore } from '../../store/usePreferencesStore'
 import { useTheme } from '../../theme/ThemeProvider'
 
 
@@ -36,11 +35,6 @@ export default function PrivacyScreen() {
   const [pendingType, setPendingType] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState('')
   const [deleting, setDeleting] = useState(false)
-
-  const balanceHidden = usePreferencesStore((s) => s.balanceHidden)
-  const setBalanceHidden = usePreferencesStore((s) => s.setBalanceHidden)
-  const personalDetailsHidden = usePreferencesStore((s) => s.personalDetailsHidden)
-  const setPersonalDetailsHidden = usePreferencesStore((s) => s.setPersonalDetailsHidden)
 
   const toggle = (row: any) => {
     const next = !isGranted(row)
@@ -124,52 +118,10 @@ export default function PrivacyScreen() {
         <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" style={{ marginBottom: 12 }}>
           <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>← Back</Text>
         </TouchableOpacity>
-        <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Privacy & Data</Text>
+        <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Consent & Privacy</Text>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
-        {/* On-screen privacy */}
-        <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 10 }}>
-          On-screen privacy
-        </Text>
-        <View style={{ backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border, marginBottom: 20 }}>
-          {/* Hide balances */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Hide balances</Text>
-              <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 17, marginTop: 2 }}>
-                Mask your savings, loan and transaction amounts across the app. Tap the eye on any balance to switch it back.
-              </Text>
-            </View>
-            <TouchableOpacity
-              onPress={() => setBalanceHidden(!balanceHidden)}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: balanceHidden }}
-              style={{ width: 48, height: 28, borderRadius: 14, backgroundColor: balanceHidden ? c.success : c.surfaceAlt, borderWidth: 1, borderColor: balanceHidden ? c.success : c.border, padding: 2, justifyContent: 'center' }}
-            >
-              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', alignSelf: balanceHidden ? 'flex-end' : 'flex-start' }} />
-            </TouchableOpacity>
-          </View>
-
-          {/* Hide personal details */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', padding: 14 }}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Hide personal details</Text>
-              <Text style={{ color: c.textMuted, fontSize: 12, lineHeight: 17, marginTop: 2 }}>
-                Mask your name, ID number and phone number across the app — useful if someone else can see your screen.
-              </Text>
-            </View>
-            <TouchableOpacity
-              onPress={() => setPersonalDetailsHidden(!personalDetailsHidden)}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: personalDetailsHidden }}
-              style={{ width: 48, height: 28, borderRadius: 14, backgroundColor: personalDetailsHidden ? c.success : c.surfaceAlt, borderWidth: 1, borderColor: personalDetailsHidden ? c.success : c.border, padding: 2, justifyContent: 'center' }}
-            >
-              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', alignSelf: personalDetailsHidden ? 'flex-end' : 'flex-start' }} />
-            </TouchableOpacity>
-          </View>
-        </View>
-
         {/* Consents */}
         <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 10 }}>
           Your consents

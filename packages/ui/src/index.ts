@@ -14,5 +14,6 @@ export {
   type AdminThemePreset,
 } from './theme/presets'
 
+export { SupportContactForm } from './SupportContactForm'
 export { BillingQuote } from './BillingQuote'
 export { InvoiceCharges, invoiceTypeLabel } from './InvoiceCharges'

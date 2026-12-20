@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { QRCodeSVG } from 'qrcode.react'
 import { api } from '@saccosphere/api-client'
-import { ThemePicker } from '@saccosphere/ui'
+import { SupportContactForm, ThemePicker } from '@saccosphere/ui'
 import { useAuthStore } from '../../store/useAuthStore'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card } from '../../components/ui/Card'
@@ -100,6 +100,28 @@ function HolidayModeCard() {
         description={`Changing Platform Holiday Mode to ${pendingTargetState ? 'ENABLED' : 'DISABLED'} requires confirmation.`}
         onClose={() => setShowStepUp(false)}
         onSubmitCode={() => { setShowStepUp(false); handleStepUpSuccess() }}
+      />
+    </Card>
+  )
+}
+
+function SupportContactCard() {
+  const queryClient = useQueryClient()
+  const query = useQuery({ queryKey: ['platform-support-contact'], queryFn: () => api.support.getPlatformContact() })
+
+  return (
+    <Card title="Member support contacts" className="mt-5">
+      <p className="text-xs text-ink-muted mb-4">
+        How members reach SaccoSphere for help with the app. Shown on the Support page in the member app.
+      </p>
+      <SupportContactForm
+        contact={query.data}
+        isLoading={query.isLoading}
+        loadError={query.isError}
+        onRetry={() => query.refetch()}
+        onSave={async (values) => {
+          queryClient.setQueryData(['platform-support-contact'], await api.support.updatePlatformContact(values))
+        }}
       />
     </Card>
   )
@@ -300,6 +322,8 @@ export function PlatformSettings() {
           </div>
         </Card>
       </div>
+
+      <SupportContactCard />
 
       <HolidayModeCard />
 
