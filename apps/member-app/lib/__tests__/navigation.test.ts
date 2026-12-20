@@ -17,6 +17,9 @@ describe('tabForPath', () => {
     ['/security', 'account'],
     ['/ussd-pin', 'account'],
     ['/support', 'account'],
+    ['/report-problem', 'account'],
+    ['/support-requests', 'account'],
+    ['/support-request', 'account'],
     ['/settings', 'settings'],
   ])('%s lights %s', (path, tab) => expect(tabForPath(path)).toBe(tab))
 

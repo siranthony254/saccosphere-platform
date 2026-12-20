@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type SupportContact } from '@saccosphere/api-client'
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '@saccosphere/config'
 import { useIsAuthenticated } from '../store/useAuthStore'
@@ -21,4 +21,43 @@ export function useSupportContacts() {
     platform: query.data && hasDetails(query.data.platform) ? query.data.platform : FALLBACK,
     saccos: query.data?.saccos ?? [],
   }
+}
+
+const REQUESTS = ['support-requests']
+
+export function useSupportRequests() {
+  const isAuthenticated = useIsAuthenticated()
+  return useQuery({ queryKey: REQUESTS, queryFn: api.support.getRequests, staleTime: 30_000, enabled: isAuthenticated })
+}
+
+export function useSupportRequest(id: string) {
+  const isAuthenticated = useIsAuthenticated()
+  return useQuery({
+    queryKey: [...REQUESTS, id],
+    queryFn: () => api.support.getRequest(id),
+    staleTime: 15_000,
+    enabled: isAuthenticated && Boolean(id),
+  })
+}
+
+export function useOpenSupportRequest() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: api.support.openRequest,
+    onSuccess: (request) => {
+      queryClient.setQueryData([...REQUESTS, request.id], request)
+      return queryClient.invalidateQueries({ queryKey: REQUESTS, exact: true })
+    },
+  })
+}
+
+export function useSendSupportMessage(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (message: string) => api.support.sendMessage(id, message),
+    onSuccess: (request) => {
+      queryClient.setQueryData([...REQUESTS, id], request)
+      return queryClient.invalidateQueries({ queryKey: REQUESTS, exact: true })
+    },
+  })
 }

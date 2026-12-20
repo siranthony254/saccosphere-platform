@@ -15,5 +15,6 @@ export {
 } from './theme/presets'
 
 export { SupportContactForm } from './SupportContactForm'
+export { SupportInbox, inboxError, type InboxStatus } from './SupportInbox'
 export { BillingQuote } from './BillingQuote'
 export { InvoiceCharges, invoiceTypeLabel } from './InvoiceCharges'

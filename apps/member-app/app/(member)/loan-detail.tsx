@@ -3,6 +3,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useLoan, useRepaymentSchedule } from '../../hooks/useLoans'
 import { useAppraisalSummary, useLoanOffer } from '../../hooks/useLoanAppraisal'
+import { useMemberships } from '../../hooks/useMembership'
+import { ReportLink } from '../../components/support/ReportLink'
 import { Badge } from '../../components/ui/Badge'
 import { useMoney } from '../../lib/money'
 import { useTheme } from '../../theme/ThemeProvider'
@@ -33,6 +35,8 @@ export default function LoanDetailScreen() {
   const insets = useSafeAreaInsets()
   const { id } = useLocalSearchParams<{ id?: string }>()
   const { data: loan, isLoading } = useLoan(id ?? '')
+  const { data: memberships = [] } = useMemberships()
+  const saccoId = memberships.find((m) => loan && (loan.sacco_slug ? m.sacco_slug === loan.sacco_slug : m.sacco_name === loan.sacco_name))?.sacco_id
   const schedule = useRepaymentSchedule(loan && ['active','disbursed','defaulted'].includes(loan.status) ? loan.id : undefined)
   const next = schedule.data?.next
   const total = schedule.data?.total ?? loan?.total_repayable
@@ -130,6 +134,10 @@ export default function LoanDetailScreen() {
               <Text style={{ color: offer.accepted ? c.textMuted : c.onAccent, fontSize: 16 }}>{'>'}</Text>
             </TouchableOpacity>
           ) : null}
+          <ReportLink
+            label="Problem with this loan?"
+            params={{ saccoId: saccoId ?? '', loanId: loan.id, about: `${loan.loan_product_label} · ${loan.sacco_name}` }}
+          />
         </ScrollView>
       )}
     </SafeAreaView>

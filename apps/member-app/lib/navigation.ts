@@ -17,7 +17,7 @@ export function toExploreSection(value: string | string[] | undefined): ExploreS
 }
 
 const HOME_PAGES = ['', 'activity', 'notifications', 'transaction-detail']
-const ACCOUNT_PAGES = ['account', 'personal-info', 'security', 'ussd-pin', 'privacy', 'support']
+const ACCOUNT_PAGES = ['account', 'personal-info', 'security', 'ussd-pin', 'privacy', 'support', 'report-problem', 'support-requests', 'support-request']
 
 /**
  * The bottom tab a page belongs to, so that tab stays lit on inner pages.

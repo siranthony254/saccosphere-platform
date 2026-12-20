@@ -203,6 +203,8 @@ function resolveNotificationTarget(n: Notification): string | null {
         const exitRequestId = path.split('/').filter(Boolean).pop()
         return exitRequestId ? `/(member)/share-transfer-respond?exitRequestId=${encodeURIComponent(exitRequestId)}` : null
       }
+      const supportRequest = /^\/support\/requests\/([0-9a-f-]{36})\/?$/i.exec(path)
+      if (supportRequest) return `/(member)/support-request?id=${supportRequest[1]}`
       if (path.includes('guarantor')) return '/(member)/guarantor-inbox'
       if (path.includes('loan-repayment')) return '/(member)/loan-repayment'
       if (path.includes('loan') && loanId) return `/(member)/loan-detail?id=${encodeURIComponent(loanId)}`

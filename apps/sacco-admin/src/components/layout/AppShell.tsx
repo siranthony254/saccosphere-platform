@@ -9,6 +9,8 @@ import { useApplications } from '../../hooks/useApplications'
 import { useAdminLoans } from '../../hooks/useLoans'
 import { useKycQueue } from '../../hooks/useKyc'
 import { useCapabilities } from '../../hooks/useCapabilities'
+import { useWaitingRequestCount } from '../../hooks/useSupportInbox'
+import { useOwnTickets, usePlatformNotice } from '../../hooks/useTickets'
 
 export function AppShell() {
   const { sidebarCollapsed, billingSuspended, setBillingSuspended } = useLayoutStore()
@@ -32,6 +34,9 @@ export function AppShell() {
 
   const pendingAppsCount = applications?.count ?? 0
   const pendingLoansCount = loans?.count ?? 0
+  const waitingRequests = useWaitingRequestCount()
+  const answeredTickets = useOwnTickets('REPLIED').data?.length ?? 0
+  const { data: notice } = usePlatformNotice()
   const pendingKycCount = kycQueue?.length ?? 0
 
 
@@ -61,6 +66,7 @@ export function AppShell() {
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard', badge: null, description: "A snapshot of your SACCO right now — members, savings, loans and what needs your attention today." },
     { path: '/approvals', label: 'Maker-Checker', icon: 'user-check', badge: null, description: 'Sensitive actions that need a second admin to approve before they take effect, so no single person can move money alone.' },
     { path: '/members', label: 'Members', icon: 'users', badge: null, description: 'Search, view and manage everyone who belongs to this SACCO.' },
+    { path: '/member-requests', label: 'Member requests', icon: 'message', badge: waitingRequests > 0 ? (waitingRequests > 99 ? '99+' : String(waitingRequests)) : null, description: 'Problems your members reported from the app. Reply and resolve them here.' },
     { path: '/applications', label: 'Applications', icon: 'file-text', badge: pendingAppsCount > 0 ? String(pendingAppsCount) : null, description: 'People who have applied to join this SACCO and are waiting on your decision.' },
     { path: '/loans', label: 'Loan approvals', icon: 'coins', badge: pendingLoansCount > 0 ? String(pendingLoansCount) : null, description: 'Loan requests waiting for a decision, plus every loan already issued.' },
     { path: '/disbursements', label: 'Disbursements', icon: 'send', badge: null, description: 'Money being paid out to members — track every disbursement and its status.' },
@@ -104,6 +110,7 @@ export function AppShell() {
     { path: '/roles', label: 'Roles', icon: 'user-check', badge: null, description: 'Manage which staff members have admin access, and what each one is allowed to do.' },
     { path: '/import', label: 'Import', icon: 'upload', badge: null, description: 'Bulk-upload members or records from a spreadsheet instead of entering them one by one.' },
     { path: '/external-guarantors', label: 'External Guarantors', icon: 'handshake', badge: null, description: "People outside this SACCO who have agreed to guarantee a member's loan." },
+    { path: '/contact-saccosphere', label: 'Contact SaccoSphere', icon: 'phone', badge: answeredTickets > 0 ? String(answeredTickets) : null, description: 'Report a fault or ask SaccoSphere a question, and read the answers.' },
     { path: '/settings', label: 'Settings', icon: 'settings', badge: null, description: "This SACCO's own configuration — policies, limits, and how the platform behaves for your members." },
   ]
 
@@ -190,8 +197,14 @@ export function AppShell() {
               records, but changes are blocked until it is paid.
             </p>
             <Link to="/billing" className="font-semibold underline">View invoices</Link>
+            <Link to="/contact-saccosphere" className="font-semibold underline">Ask for help</Link>
             <button type="button" onClick={() => setBillingSuspended(false)} className="underline">Dismiss</button>
           </div>
+        )}
+        {notice && (
+          <p role="status" className="border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-sm text-amber-700">
+            <strong>From SaccoSphere:</strong> {notice.message}
+          </p>
         )}
         <main className="min-h-0 flex-1 overflow-y-auto">
           <Outlet />

@@ -4,10 +4,14 @@ import { Icon, type IconName, AdminBackground, InfoTip } from '@saccosphere/ui'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useLogout } from '../../hooks/useAuth'
 import { useNewDemoRequestCount } from '../../hooks/useDemoRequests'
+import { useWaitingRequestCount } from '../../hooks/useSupportInbox'
+import { useSaccoTickets } from '../../hooks/useTickets'
 
 const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | null; live?: boolean; description: string }[] = [
   { path: '/overview',     label: 'System overview',    icon: 'globe',            badge: null, description: 'A top-level snapshot of the whole platform — every SACCO, at a glance.' },
   { path: '/demo-requests', label: 'Demo Requests',     icon: 'handshake',        badge: null, description: "SACCOs that asked for a demo on the public website — follow up and track each one." },
+  { path: '/sacco-support', label: 'SACCO support',     icon: 'building',         badge: null, description: 'SACCOs asking for help, and the notice shown on every SACCO portal.' },
+  { path: '/member-requests', label: 'Member requests', icon: 'message',          badge: null, description: 'Problems members reported about the app — reply within 2 business days.' },
   { path: '/saccos',       label: 'All SACCOs',         icon: 'building',         badge: null, description: 'Every SACCO using this platform — open one to see or change its own settings.' },
   { path: '/members',      label: 'All Members',        icon: 'users',            badge: null, description: 'Every member across every SACCO on the platform.' },
   { path: '/transactions', label: 'Transactions',       icon: 'arrow-left-right', badge: null, live: true, description: 'A live feed of money moving through the platform right now, across every SACCO.' },
@@ -31,15 +35,15 @@ export function AppShell() {
   const logout = useLogout()
 
   const newDemoRequests = useNewDemoRequestCount()
-  const navItems = useMemo(
-    () =>
-      NAV_ITEMS.map(item =>
-        item.path === '/demo-requests' && newDemoRequests > 0
-          ? { ...item, badge: newDemoRequests > 99 ? '99+' : String(newDemoRequests) }
-          : item,
-      ),
-    [newDemoRequests],
-  )
+  const waitingRequests = useWaitingRequestCount()
+  const waitingTickets = useSaccoTickets('OPEN').data?.length ?? 0
+  const navItems = useMemo(() => {
+    const counts: Record<string, number> = { '/demo-requests': newDemoRequests, '/member-requests': waitingRequests, '/sacco-support': waitingTickets }
+    return NAV_ITEMS.map(item => {
+      const count = counts[item.path] ?? 0
+      return count > 0 ? { ...item, badge: count > 99 ? '99+' : String(count) } : item
+    })
+  }, [newDemoRequests, waitingRequests, waitingTickets])
 
   const handleLogout = async () => {
     await logout()
