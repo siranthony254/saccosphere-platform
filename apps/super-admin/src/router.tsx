@@ -22,6 +22,7 @@ import { SectorManagement } from './pages/Saccos/SectorManagement'
 import { MigrationToolkit } from './pages/MigrationToolkit/MigrationToolkit'
 import { DemoRequests } from './pages/Leads/DemoRequests'
 import { MemberRequests } from './pages/Support/MemberRequests'
+import { SaccoSupport } from './pages/Support/SaccoSupport'
 
 export const router = createBrowserRouter([
   {
@@ -58,6 +59,7 @@ export const router = createBrowserRouter([
       { path: 'billing', element: <Billing /> },
       { path: 'demo-requests', element: <DemoRequests /> },
       { path: 'member-requests', element: <MemberRequests /> },
+      { path: 'sacco-support', element: <SaccoSupport /> },
       { path: '*', element: <Navigate to="/overview" replace /> },
     ],
   },

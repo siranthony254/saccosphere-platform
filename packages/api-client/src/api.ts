@@ -124,6 +124,30 @@ const supportInbox = (base: 'sacco-requests' | 'platform-requests') => ({
     apiCall<StaffSupportRequestDetail>('POST', `/support/${base}/${uuid(id)}/`, data, { responseSchema: staffSupportRequestDetail }),
 })
 
+// A SACCO asking SaccoSphere for help.
+const saccoTicket = z.object({
+  id: z.string().uuid(), reference: z.string(), sacco_id: z.string().uuid(), sacco_name: z.string(),
+  urgency: z.enum(['PAYMENTS_DOWN', 'BROKEN', 'QUESTION']), urgency_label: z.string(), subject: z.string(),
+  status: supportRequestStatus, due_at: z.string(), is_late: z.boolean(), resolved_at: z.string().nullable(), created_at: z.string(),
+})
+const saccoTicketDetail = saccoTicket.extend({
+  opened_by_name: z.string(), opened_by_phone: z.string(), opened_by_email: z.string(), messages: supportMessages,
+})
+export type SaccoTicket = z.infer<typeof saccoTicket>
+export type SaccoTicketDetail = z.infer<typeof saccoTicketDetail>
+const platformNotice = z.object({
+  notice: z.object({ id: z.string().uuid(), message: z.string(), created_at: z.string() }).nullable(),
+})
+const ticketInbox = (base: 'sacco-tickets' | 'platform-tickets') => ({
+  list: async (status?: SupportRequestStatus): Promise<SaccoTicket[]> =>
+    validated(z.array(saccoTicket), await listRows(`/support/${base}/`, status ? { status } : undefined)),
+  get: (id: string) =>
+    apiCall<SaccoTicketDetail>('GET', `/support/${base}/${uuid(id)}/`, undefined, { responseSchema: saccoTicketDetail }),
+  // `resolve` only counts when SaccoSphere replies.
+  reply: (id: string, data: { message: string; resolve?: boolean }) =>
+    apiCall<SaccoTicketDetail>('POST', `/support/${base}/${uuid(id)}/`, data, { responseSchema: saccoTicketDetail }),
+})
+
 const supportContacts = z.object({
   platform: supportContact,
   saccos: z.array(supportContact.extend({ sacco_id: z.string().uuid(), sacco_name: z.string() })),
@@ -6095,6 +6119,16 @@ export const api = {
     // Counts only: SaccoSphere does not read what members tell their SACCO.
     getLateSaccos: () =>
       apiCall<Array<{ sacco_id: string; sacco_name: string; late: number }>>('GET', '/support/late-saccos/'),
+
+    saccoTickets: ticketInbox('sacco-tickets'),
+    platformTickets: ticketInbox('platform-tickets'),
+    openTicket: (data: { urgency: SaccoTicket['urgency']; subject: string; message: string }) =>
+      apiCall<SaccoTicketDetail>('POST', '/support/sacco-tickets/', data, { responseSchema: saccoTicketDetail }),
+    // The known-fault notice shown on every SACCO portal. An empty message clears it.
+    getNotice: async () =>
+      (await apiCall<z.infer<typeof platformNotice>>('GET', '/support/notice/', undefined, { responseSchema: platformNotice })).notice,
+    setNotice: async (message: string) =>
+      (await apiCall<z.infer<typeof platformNotice>>('PUT', '/support/notice/', { message }, { responseSchema: platformNotice })).notice,
   },
 
   // ─── AI MEMBER ASSISTANT (member-facing) ───────────────────────────────────
