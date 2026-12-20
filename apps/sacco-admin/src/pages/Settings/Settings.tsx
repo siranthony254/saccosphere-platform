@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { ThemePicker, InfoTip } from '@saccosphere/ui'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { SupportContactForm, ThemePicker, InfoTip } from '@saccosphere/ui'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { toast } from 'react-hot-toast'
 import { useSaccoSettings } from '../../hooks/useSaccoSettings'
@@ -57,6 +58,32 @@ const SETTINGS_FIELDS = {
   monthly_contribution_amount: 'Monthly contribution',
   sms_daily_limit: 'SMS daily limit',
 } as const
+
+function SupportContactCard() {
+  const { user } = useAuthStore()
+  const queryClient = useQueryClient()
+  const queryKey = ['sacco-support-contact', user?.sacco_id]
+  const query = useQuery({ queryKey, queryFn: () => api.support.getSaccoContact(), enabled: !!user?.sacco_id })
+
+  return (
+    <div className="bg-white border border-[#e5ede9] rounded-[10px] p-5 mt-5">
+      <div className="font-semibold text-sm text-ink mb-1 border-b border-surface-3 pb-3">Member support contacts</div>
+      <p className="text-xs text-ink-muted my-3">
+        How your members reach you for help. Shown on the Support page in the member app. Changing these does not change
+        where your SaccoSphere invoices are sent.
+      </p>
+      <SupportContactForm
+        contact={query.data}
+        isLoading={query.isLoading}
+        loadError={query.isError}
+        onRetry={() => query.refetch()}
+        onSave={async (values) => {
+          queryClient.setQueryData(queryKey, await api.support.updateSaccoContact(values))
+        }}
+      />
+    </div>
+  )
+}
 
 function SavingsTypesCard() {
   const { user } = useAuthStore()
@@ -1424,6 +1451,8 @@ export function Settings() {
           )}
         </div>
       </div>
+
+      <SupportContactCard />
 
       <HolidayModeCard />
 

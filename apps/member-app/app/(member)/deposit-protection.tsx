@@ -35,7 +35,7 @@ export default function DepositProtectionScreen() {
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <TouchableOpacity onPress={() => router.back()} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="arrow-right" size={14} color={c.text} />
+            <Icon name="arrow-right" size={14} color={c.text} rotate={180} />
           </TouchableOpacity>
           <View>
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>Deposit Protection</Text>

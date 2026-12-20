@@ -108,7 +108,7 @@ export default function StandingOrdersScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <TouchableOpacity onPress={() => (showForm ? setShowForm(false) : router.back())} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="arrow-right" size={14} color={c.text} />
+              <Icon name="arrow-right" size={14} color={c.text} rotate={180} />
             </TouchableOpacity>
             <View>
               <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>Standing Orders</Text>

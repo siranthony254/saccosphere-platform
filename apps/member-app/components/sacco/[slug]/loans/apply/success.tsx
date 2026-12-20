@@ -77,7 +77,7 @@ export default function LoanSubmittedSuccess() {
         <TouchableOpacity
           className="w-full border py-4 rounded-2xl items-center"
           style={{ backgroundColor: c.surface, borderColor: c.border }}
-          onPress={() => router.push(`/(member)/profile`)}
+          onPress={() => router.push('/(member)/account')}
         >
           <Text className="text-sm font-bold uppercase tracking-wider" style={{ color: c.textMuted }}>Track Applications</Text>
         </TouchableOpacity>

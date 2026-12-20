@@ -1,25 +1,22 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native'
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { useSaccos } from '../../hooks/useSaccos'
 import { useMemberships } from '../../hooks/useMembership'
 import { getActiveMemberships } from '../../lib/membership'
 import { useRecentlyViewedStore } from '../../store/useRecentlyViewedStore'
-import { Icon } from '../../components/ui/Icon'
-import { Badge } from '../../components/ui/Badge'
-import { DiscoverHero } from '../../components/discover/DiscoverHero'
-import { CategoryTabs } from '../../components/discover/CategoryTabs'
-import { Skeleton } from '../../components/ui/Skeleton'
-import { EmptyState } from '../../components/ui/EmptyState'
+import { Icon } from '../ui/Icon'
+import { Badge } from '../ui/Badge'
+import { DiscoverHero } from '../discover/DiscoverHero'
+import { ASSISTANT_CLEARANCE } from '../AssistantButton'
+import { Skeleton } from '../ui/Skeleton'
+import { EmptyState } from '../ui/EmptyState'
 import { useTheme } from '../../theme/ThemeProvider'
 
 
-export default function DiscoverScreen() {
+export function SaccosSection() {
   const { colors: c } = useTheme()
-  const insets = useSafeAreaInsets()
-  const [activeCategory, setActiveCategory] = useState('saccos')
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [sector, setSector] = useState('All')
@@ -49,17 +46,13 @@ export default function DiscoverScreen() {
   }, [saccos])
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
       <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
+        contentContainerStyle={{ paddingBottom: ASSISTANT_CLEARANCE }}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={c.accent} />}
       >
-      <DiscoverHero search={search} onSearchChange={setSearch} insetTop={insets.top} />
-      <CategoryTabs activeId={activeCategory} onSelect={setActiveCategory} />
+      <DiscoverHero search={search} onSearchChange={setSearch} />
 
-      {activeCategory === 'saccos' && (
-      <>
       {/* Recently viewed */}
       {!search && recentlyViewed.length > 0 && (
         <View style={{ paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
@@ -84,7 +77,7 @@ export default function DiscoverScreen() {
       )}
 
       {/* Header */}
-      <View style={{ paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
+      <View style={{ paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Find a SACCO</Text>
         <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 2 }}>{saccos?.length} SACCOs · All SASRA regulated</Text>
       </View>
@@ -189,9 +182,6 @@ export default function DiscoverScreen() {
           </TouchableOpacity>
         ))}
       </View>
-      </>
-      )}
     </ScrollView>
-    </SafeAreaView>
   )
 }

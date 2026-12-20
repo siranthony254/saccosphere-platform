@@ -87,6 +87,15 @@ const portfolioSchema = z.object({
   Math.round(p.total_savings * 100) === p.saccos.reduce((sum,row) => sum + Math.round(row.savings_total * 100), 0),
   'Portfolio rows and totals disagree.')
 
+const supportContact = z.object({
+  email: z.string(), phone: z.string(), whatsapp: z.string(), hours: z.string(), office: z.string(),
+})
+export type SupportContact = z.infer<typeof supportContact>
+const supportContacts = z.object({
+  platform: supportContact,
+  saccos: z.array(supportContact.extend({ sacco_id: z.string().uuid(), sacco_name: z.string() })),
+})
+
 const moneySummary = z.object({count: z.number().int().nonnegative(), total_amount: decimal}).passthrough()
 
 function checkReportScope(data: { sacco_id?: string }) {
@@ -6049,6 +6058,22 @@ export const api = {
     // test B2C more directly than that). Super-admin only.
     verifyB2cCredentials: (saccoId: string) =>
       apiCall<any>('POST', `/management/superadmin/saccos/${uuid(saccoId)}/verify-b2c/`),
+  },
+
+  // ─── SUPPORT CONTACT CARDS ─────────────────────────────────────────────────
+
+  support: {
+    // SaccoSphere's card plus the cards of the caller's own SACCOs.
+    getContacts: () =>
+      apiCall<z.infer<typeof supportContacts>>('GET', '/support/contacts/', undefined, { responseSchema: supportContacts }),
+    getPlatformContact: () =>
+      apiCall<SupportContact>('GET', '/support/platform-contact/', undefined, { responseSchema: supportContact }),
+    updatePlatformContact: (data: Partial<SupportContact>) =>
+      apiCall<SupportContact>('PATCH', '/support/platform-contact/', data, { responseSchema: supportContact }),
+    getSaccoContact: () =>
+      apiCall<SupportContact>('GET', '/support/sacco-contact/', undefined, { responseSchema: supportContact }),
+    updateSaccoContact: (data: Partial<SupportContact>) =>
+      apiCall<SupportContact>('PATCH', '/support/sacco-contact/', data, { responseSchema: supportContact }),
   },
 
   // ─── AI MEMBER ASSISTANT (member-facing) ───────────────────────────────────

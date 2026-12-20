@@ -1,33 +1,59 @@
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Tabs } from 'expo-router'
+import { useRef } from 'react'
+import { Tabs, usePathname } from 'expo-router'
 import { Text, View, Platform } from 'react-native'
 import { Icon, type IconName } from '../../components/ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
 import { AppLockGuard } from '../../components/AppLockGuard'
+import { AssistantButton } from '../../components/AssistantButton'
+import { tabForPath, type MainTab } from '../../lib/navigation'
+
+const TAB_BAR_HEIGHT = 65
+
+const MAIN_TABS: Array<{ name: MainTab; title: string; icon: IconName }> = [
+  { name: 'index', title: 'Home', icon: 'home' },
+  { name: 'explore', title: 'Explore', icon: 'explore' },
+  { name: 'account', title: 'Account', icon: 'account' },
+  { name: 'settings', title: 'Settings', icon: 'settings' },
+]
 
 
 export default function MemberTabLayout() {
   const { colors: c } = useTheme()
+  const pathname = usePathname()
+  // Inner pages are hidden tabs of their own, so the tab bar's built-in
+  // highlight would go dark on them. Light the tab each page belongs to; the
+  // assistant belongs to none and keeps whichever tab it was opened from.
+  const lastTab = useRef<MainTab>('index')
+  const activeTab = tabForPath(pathname) ?? lastTab.current
+  lastTab.current = activeTab
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'bottom']}>
       <AppLockGuard />
+      <View style={{ flex: 1 }}>
       <Tabs
-        screenOptions={{
+        // The default sends Back to Home from every inner page.
+        backBehavior="history"
+        screenOptions={({ navigation }) => ({
           headerShown: false,
           // Bottom-tabs gives each screen its own opaque scene container
           // (defaults to white) that sits between the single app-wide
           // AppBackground (mounted once in the root layout) and this
           // screen's content. Keep it transparent so that one shared
           // backdrop is the only background layer, for every tab.
-          sceneStyle: { backgroundColor: 'transparent' },
-          tabBarActiveTintColor: c.accent,
-          tabBarInactiveTintColor: c.textFaint,
+          // In a browser the navigator keeps visited pages mounted behind the
+          // current one, so a transparent page must be hidden when it loses
+          // focus. Phones detach it themselves.
+          sceneStyle: {
+            backgroundColor: 'transparent',
+            ...(Platform.OS === 'web' && !navigation.isFocused() ? { display: 'none' as const } : null),
+          },
           tabBarStyle: {
             borderTopColor: c.border,
             borderTopWidth: 0.5,
-            paddingBottom: 6,
-            paddingTop: 6,
-            height: 65,
+            paddingBottom: 2,
+            paddingTop: 2,
+            height: TAB_BAR_HEIGHT,
             backgroundColor: c.bg,
             elevation: 8,
             ...Platform.select({
@@ -40,38 +66,24 @@ export default function MemberTabLayout() {
               },
             }),
           },
-          tabBarLabelStyle: { fontSize: 12, fontWeight: '700', marginTop: 1 },
           tabBarItemStyle: { paddingVertical: 2, gap: 2 },
-        }}
+        })}
       >
-        <Tabs.Screen 
-          name="index" 
-          options={{ 
-            title: 'Home', 
-            tabBarIcon: ({ color, focused }) => <TabIcon icon="home" color={color} focused={focused} />
-          }} 
-        />
-        <Tabs.Screen 
-          name="services" 
-          options={{ 
-            title: 'Services', 
-            tabBarIcon: ({ color, focused }) => <TabIcon icon="services" color={color} focused={focused} />
-          }} 
-        />
-        <Tabs.Screen 
-          name="discover" 
-          options={{ 
-            title: 'Discover', 
-            tabBarIcon: ({ color, focused }) => <TabIcon icon="discover" color={color} focused={focused} />
-          }} 
-        />
-        <Tabs.Screen 
-          name="menu" 
-          options={{ 
-            title: 'Menu', 
-            tabBarIcon: ({ color, focused }) => <TabIcon icon="menu" color={color} focused={focused} />
-          }} 
-        />
+        {MAIN_TABS.map(({ name, title, icon }) => (
+          <Tabs.Screen
+            key={name}
+            name={name}
+            options={{
+              title,
+              tabBarIcon: () => <TabIcon icon={icon} focused={activeTab === name} />,
+              tabBarLabel: () => (
+                <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '700', marginTop: 1, flexShrink: 0, color: activeTab === name ? c.accent : c.textFaint }}>
+                  {title}
+                </Text>
+              ),
+            }}
+          />
+        ))}
         {/* href: null is expo-router's own "don't treat this as tab-navigable"
             signal, and also what hides the bottom-tab-bar button for a
             screen. It cannot be paired with a tabBarButton override - current
@@ -89,12 +101,12 @@ export default function MemberTabLayout() {
         <Tabs.Screen name="transaction-detail" options={{ href: null }} />
         <Tabs.Screen name="withdraw" options={{ href: null }} />
         <Tabs.Screen name="privacy" options={{ href: null }} />
-        <Tabs.Screen name="appearance" options={{ href: null }} />
+        <Tabs.Screen name="support" options={{ href: null }} />
         <Tabs.Screen name="dividends" options={{ href: null }} />
         <Tabs.Screen name="guarantor-inbox" options={{ href: null }} />
         <Tabs.Screen name="notifications" options={{ href: null }} />
-        <Tabs.Screen name="profile" options={{ href: null }} />
-        <Tabs.Screen name="settings" options={{ href: null }} />
+        <Tabs.Screen name="security" options={{ href: null }} />
+        <Tabs.Screen name="personal-info" options={{ href: null }} />
         <Tabs.Screen name="discover/[slug]" options={{ href: null }} />
         <Tabs.Screen name="discover/[slug]/apply" options={{ href: null }} />
         {/* These 19 were never given a Tabs.Screen entry at all. Expo Router's
@@ -124,11 +136,13 @@ export default function MemberTabLayout() {
         <Tabs.Screen name="activity" options={{ href: null }} />
         <Tabs.Screen name="standing-orders" options={{ href: null }} />
       </Tabs>
+      <AssistantButton tabBarHeight={TAB_BAR_HEIGHT} />
+      </View>
     </SafeAreaView>
   )
 }
 
-function TabIcon({ icon, color, focused }: { icon: IconName; color: string; focused: boolean }) {
+function TabIcon({ icon, focused }: { icon: IconName; focused: boolean }) {
   const { colors: c } = useTheme()
   return (
     <View style={{
@@ -139,7 +153,7 @@ function TabIcon({ icon, color, focused }: { icon: IconName; color: string; focu
       alignItems: 'center',
       justifyContent: 'center',
     }}>
-      <Icon name={icon} size={18} color={color} />
+      <Icon name={icon} size={18} color={focused ? c.accent : c.textFaint} />
     </View>
   )
 }

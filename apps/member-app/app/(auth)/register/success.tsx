@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native'
 import { router } from 'expo-router'
+import { exploreHref } from '../../../lib/navigation'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRegistrationStore } from '../../../store/useRegistrationStore'
 import { useMemberships } from '../../../hooks/useMembership'
@@ -80,7 +81,7 @@ export default function RegistrationSuccessScreen() {
             })
           )}
 
-          <TouchableOpacity style={{ marginTop: 8 }} onPress={() => router.replace('/(member)/discover')}>
+          <TouchableOpacity style={{ marginTop: 8 }} onPress={() => router.replace(exploreHref('saccos'))}>
             <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600', textAlign: 'center' }}>Add more SACCOs later →</Text>
           </TouchableOpacity>
         </View>

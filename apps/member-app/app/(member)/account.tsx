@@ -1,18 +1,21 @@
 /**
- * Screen 23 — Member profile & settings
+ * Account tab: who the member is, their SACCOs, security, privacy and support.
+ * App-wide preferences live in the Settings tab.
  */
 
 import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
+import { exploreHref } from '../../lib/navigation'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import { useCurrentUser } from '../../store/useAuthStore'
 import { useLogout } from '../../hooks/useAuth'
-import { useMemberships } from '../../hooks/useMembership'
+import { useMemberships, useSaccoSwitcher } from '../../hooks/useMembership'
 import { getActiveMemberships } from '../../lib/membership'
 import { api, nairobiToday } from '@saccosphere/api-client'
-import { Icon, IconName } from '../../components/ui/Icon'
+import { ASSISTANT_CLEARANCE } from '../../components/AssistantButton'
+import { MenuSection, type MenuItem } from '../../components/ui/MenuSection'
 import { Badge } from '../../components/ui/Badge'
 import { PersonalDetailsToggle } from '../../components/ui/PersonalDetailsToggle'
 import { CardBackdrop } from '../../components/ui/CardBackdrop'
@@ -46,12 +49,13 @@ const getKycVariant = (status?: string): any => {
   return 'neutral'
 }
 
-export default function ProfileScreen() {
+export default function AccountScreen() {
   const { colors: c } = useTheme()
   const insets = useSafeAreaInsets()
   const user = useCurrentUser()
   const { mutate: logout } = useLogout()
   const { data: memberships = [] } = useMemberships()
+  const { data: switcherRows } = useSaccoSwitcher()
   const activeMemberships = getActiveMemberships(memberships)
 
   const initials = user ? `${user.first_name[0]}${user.last_name[0]}` : 'JK'
@@ -95,17 +99,18 @@ export default function ProfileScreen() {
     }
   }
 
-  const settings: Array<{ icon: IconName, label: string, value?: string, action: () => void }> = [
-    { icon: 'security', label: 'Change password', action: () => router.push('/(auth)/forgot-password') },
-    { icon: 'file', label: 'Download all statements', action: handleDownloadStatements },
+  const pageItems: MenuItem[] = [
+    { icon: 'account', label: 'Personal information', helper: 'Your details and identity documents', action: () => router.push('/(member)/personal-info') },
+    { icon: 'lock', label: 'Security', helper: 'Password, biometric login, USSD PIN and trusted devices', action: () => router.push('/(member)/security') },
+    { icon: 'security', label: 'Consent & privacy', helper: 'Manage consents, export or delete your data', action: () => router.push('/(member)/privacy') },
+    { icon: 'file', label: 'Download all statements', helper: 'This year, for every SACCO you belong to', action: handleDownloadStatements },
   ]
-
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: ASSISTANT_CLEARANCE }}>
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: c.bg, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
-        <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Profile</Text>
+        <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Account</Text>
       </View>
 
       {/* Profile Details card */}
@@ -139,48 +144,62 @@ export default function ProfileScreen() {
         />
       </CardBackdrop>
 
-      {/* SACCO memberships summary */}
-      <View style={{ backgroundColor: c.surface, marginHorizontal: 14, marginVertical: 14, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: c.border }}>
-        <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600', letterSpacing: 1, marginBottom: 12 }}>MY SACCOS</Text>
+      {/* My SACCOs */}
+      <View style={{ backgroundColor: c.surface, marginHorizontal: 14, marginTop: 14, marginBottom: 7, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: c.border }}>
+        <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600', letterSpacing: 1, marginBottom: 4 }}>MY SACCOS</Text>
         {activeMemberships.length > 0 ? (
-          activeMemberships.map((membership) => (
-            <View key={membership.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
-              <Text style={{ color: c.textMuted, fontSize: 13 }}>{membership.sacco_name}</Text>
-              <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.15)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
-                <Text style={{ color: c.success, fontSize: 13, fontWeight: '600', textTransform: 'capitalize' }}>{membership.status}</Text>
+          activeMemberships.map((membership) => {
+            const slug = membership.sacco_slug
+            const unread = switcherRows?.find((row) => row.sacco_id === membership.sacco_id)?.unread_notifications ?? 0
+            return (
+              <View key={membership.id} style={{ paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+                  <Text style={{ flex: 1, color: c.text, fontSize: 13, fontWeight: '600' }}>{membership.sacco_name}</Text>
+                  {unread > 0 && <Badge label={`${unread > 99 ? '99+' : unread} new`} variant="warning" />}
+                  <Badge label="Active" variant="success" />
+                </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  <SaccoAction label="Dashboard" onPress={() => router.push({ pathname: '/sacco/[slug]', params: { slug } })} />
+                  <SaccoAction label="Pay" onPress={() => router.push({ pathname: '/sacco/[slug]/pay', params: { slug } })} />
+                  <SaccoAction label="Statement" onPress={() => router.push({ pathname: '/sacco/[slug]/statement', params: { slug } })} />
+                  <SaccoAction label="Nominees" onPress={() => router.push({ pathname: '/sacco/[slug]/membership/nominees', params: { slug } })} />
+                  <SaccoAction label="Leave" onPress={() => router.push({ pathname: '/sacco/[slug]/membership/exit', params: { slug } })} />
+                </View>
               </View>
-            </View>
-          ))
+            )
+          })
         ) : (
-          <Text style={{ color: c.textMuted, fontSize: 13, marginBottom: 12 }}>No active SACCOs linked yet.</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 8 }}>No active SACCOs linked yet.</Text>
         )}
-        <TouchableOpacity onPress={() => router.push('/(member)/discover')}>
+        <TouchableOpacity onPress={() => router.push(exploreHref('saccos'))}>
           <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600', marginTop: 12 }}>+ Link another SACCO</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Settings list */}
-      <View style={{ backgroundColor: c.surface, marginHorizontal: 14, marginVertical: 14, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: c.border }}>
-        <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600', letterSpacing: 1, marginBottom: 12 }}>ACCOUNT SETTINGS</Text>
-        {settings.map((s, i) => (
-          <TouchableOpacity key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: i === settings.length - 1 ? 'transparent' : c.border }} onPress={s.action}>
-            <View style={{ width: 34, height: 34, borderRadius: 8, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name={s.icon} size={18} color={c.text} />
-            </View>
-            <Text style={{ flex: 1, color: c.text, fontSize: 13, fontWeight: '500' }}>{s.label}</Text>
-            {s.value && <Text style={{ color: c.textMuted, fontSize: 13, marginRight: 4 }}>{s.value}</Text>}
-            <Icon name="arrow-right" size={16} color={c.textMuted} />
-          </TouchableOpacity>
-        ))}
-      </View>
+      <MenuSection title="My account" items={pageItems} />
+      <MenuSection
+        title="Support"
+        items={[{ icon: 'support', label: 'Get help', helper: 'Contact your SACCO or SaccoSphere, and common questions', action: () => router.push('/(member)/support') }]}
+      />
 
       {/* Sign out */}
       <TouchableOpacity style={{ marginHorizontal: 14, marginVertical: 14, backgroundColor: 'rgba(239, 68, 68, 0.15)', borderRadius: 12, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: c.danger }} onPress={() => logout(undefined, { onSuccess: () => router.replace('/(auth)/login') })}>
         <Text style={{ color: c.danger, fontSize: 13, fontWeight: '600' }}>Sign out</Text>
       </TouchableOpacity>
-
-      <Text style={{ textAlign: 'center', color: c.textMuted, fontSize: 13, marginBottom: 40 }}>SaccoSphere v1.0 · SASRA regulated · CBK licensed</Text>
     </ScrollView>
     </SafeAreaView>
+  )
+}
+
+function SaccoAction({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors: c } = useTheme()
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      onPress={onPress}
+      style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}
+    >
+      <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{label}</Text>
+    </TouchableOpacity>
   )
 }

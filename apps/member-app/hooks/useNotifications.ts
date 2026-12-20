@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Platform } from 'react-native'
+import { useCallback, useEffect, useState } from 'react'
+import { AppState, Linking, Platform } from 'react-native'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import * as Notifications from 'expo-notifications'
 import Constants from 'expo-constants'
@@ -104,4 +104,59 @@ export function useAutoRegisterDeviceToken() {
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated])
+}
+
+/**
+ * Whether the phone lets this app show notifications. The phone owns that
+ * switch, so once someone has said no the only way back is its settings.
+ */
+export function useNotificationPermission() {
+  const registerDevice = useRegisterDevice()
+  const [permission, setPermission] = useState<{ granted: boolean; canAsk: boolean } | null>(null)
+
+  const refresh = useCallback(async () => {
+    if (Platform.OS === 'web') return
+    try {
+      const result = await Notifications.getPermissionsAsync()
+      setPermission({ granted: result.granted, canAsk: result.canAskAgain && !result.granted })
+    } catch {
+      setPermission(null)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refresh()
+    // Catches a change made in the phone's settings while the app was away.
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refresh()
+    })
+    return () => listener.remove()
+  }, [refresh])
+
+  if (Platform.OS === 'web') {
+    return { isOn: false, label: '', helper: 'Install the app on your phone to get payment, loan and SACCO alerts.', change: undefined }
+  }
+
+  const change = async () => {
+    if (!permission?.canAsk) {
+      await Linking.openSettings()
+      return
+    }
+    try {
+      const token = await getRealExpoPushToken()
+      if (token) registerDevice.mutate({ token, platform: Platform.OS })
+    } catch (err: any) {
+      console.warn('Push token unavailable on this device:', err?.message ?? err)
+    }
+    await refresh()
+  }
+
+  return {
+    isOn: permission?.granted ?? false,
+    label: permission ? (permission.granted ? 'On' : 'Off') : '',
+    helper: permission?.granted
+      ? 'You get payment, loan and SACCO alerts on this phone.'
+      : 'Turn on to get payment, loan and SACCO alerts on this phone.',
+    change,
+  }
 }

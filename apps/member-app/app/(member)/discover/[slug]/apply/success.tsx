@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
 import { useLocalSearchParams, router } from 'expo-router'
+import { exploreHref } from '../../../../../lib/navigation'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useSacco } from '../../../../../hooks/useSaccos'
 import { useSaccoConfig } from '../../../../../hooks/useSaccoConfig'
@@ -131,7 +132,7 @@ export default function ApplySuccessScreen() {
         <TouchableOpacity
           className="mx-4 py-3 rounded-xl items-center"
           style={{ backgroundColor: c.surface }}
-          onPress={() => router.replace('/(member)/discover')}
+          onPress={() => router.replace(exploreHref('saccos'))}
         >
           <Text className="text-xs font-semibold" style={{ color: c.text }}>Apply to another SACCO</Text>
         </TouchableOpacity>
