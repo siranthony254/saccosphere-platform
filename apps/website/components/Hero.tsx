@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { isLive } from '@/lib/releases'
 import { HeroFacts } from './HeroFacts'
 import { IconSparkle } from './icons'
 
@@ -20,8 +21,9 @@ export function Hero() {
         </h1>
 
         <p className="fade-up [animation-delay:160ms] mt-6 max-w-xl text-[17px] leading-relaxed text-white/55 sm:text-[18px]">
-          Members, savings, loans, accounts and reports in one place, with AI that explains your
-          numbers and warns you early, plus an app your members will actually use.
+          {isLive('adminAi') && isLive('riskIntelligence')
+            ? 'Members, savings, loans, accounts and reports in one place, with AI that explains your numbers and warns you early, plus an app your members will actually use.'
+            : 'Members, savings, loans, accounts and reports in one place, plus an app your members will actually use, with a free AI assistant that answers their questions.'}
         </p>
 
         <div className="fade-up [animation-delay:240ms] mt-9 flex flex-wrap gap-3">

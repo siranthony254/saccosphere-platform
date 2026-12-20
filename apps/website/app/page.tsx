@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { Hero } from '@/components/Hero'
 import { CTABand } from '@/components/CTABand'
 import { SectionLabel } from '@/components/SectionLabel'
+import { ComingSoon } from '@/components/ComingSoon'
+import { isLive, type Release } from '@/lib/releases'
 import { IconPortfolio, IconBuilding, IconScale, IconArrowRight, IconSparkle } from '@/components/icons'
 import { PRICING_PILLARS } from '@/lib/pricing'
 
@@ -29,21 +31,24 @@ const DOORS = [
   },
 ]
 
-const AI_FEATURES = [
+const AI_FEATURES: { tag: string; title: string; body: string; releases: Release[] }[] = [
   {
     tag: 'For members · Free',
     title: 'An assistant in every pocket',
     body: 'Members ask about their savings, loans and dividends in plain words and get an answer from their own records, any time of day.',
+    releases: [],
   },
   {
     tag: 'Admin dashboards · Add-on',
     title: 'Reports explained, documents read',
-    body: 'On your admin dashboard, AI helps your team read documents and explains reports in plain language, so less time goes into paperwork.',
+    body: 'On your admin dashboard, AI helps your team read documents and explains reports in plain language. It shows where each answer came from, and a person approves every change.',
+    releases: ['adminAi'],
   },
   {
     tag: 'Admin dashboards · Add-on',
     title: 'Early warnings and forecasts',
     body: 'Spot members likely to fall behind, see which loans carry the most risk, and forecast how much cash you will have.',
+    releases: ['portfolioIntelligence', 'riskIntelligence', 'treasuryIntelligence'],
   },
 ]
 
@@ -93,8 +98,9 @@ export default function HomePage() {
             The <em className="italic text-violet-light">AI-powered</em> platform for SACCOs
           </h2>
           <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-white/60">
-            Older SACCO systems record what happened. SaccoSphere uses AI to help you understand it,
-            answer your members, and act before small problems become bad loans.
+            {AI_FEATURES.every((f) => f.releases.every(isLive))
+              ? 'Older SACCO systems record what happened. SaccoSphere uses AI to help you understand it, answer your members, and act before small problems become bad loans.'
+              : 'Older SACCO systems record what happened. SaccoSphere already uses AI to answer your members, and we are adding AI that helps you understand your numbers and act early.'}
           </p>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {AI_FEATURES.map((f) => (
@@ -102,11 +108,16 @@ export default function HomePage() {
                 <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-mint-light">{f.tag}</div>
                 <div className="text-[16px] font-semibold text-white">{f.title}</div>
                 <p className="mt-2 text-[13.5px] leading-relaxed text-white/55">{f.body}</p>
+                {!f.releases.every(isLive) && (
+                  <div className="mt-4">
+                    <ComingSoon dark />
+                  </div>
+                )}
               </div>
             ))}
           </div>
           <p className="mt-6 max-w-2xl text-[13px] leading-relaxed text-white/50">
-            The members&rsquo; assistant is free. AI on admin dashboards is an optional add-on for SACCOs.
+            The members&rsquo; assistant is free. AI on admin dashboards {isLive('adminAi') ? 'is' : 'will be'} an optional add-on for SACCOs.
             Coming later: optional AI plans for members who want deeper analysis of their money.
           </p>
           <Link

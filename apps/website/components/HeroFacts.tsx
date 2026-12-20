@@ -1,4 +1,5 @@
 import { MARKET_CONTEXT } from '@/lib/constants'
+import { isLive } from '@/lib/releases'
 import { CountUp } from './CountUp'
 
 // The hero's fact strip: what SaccoSphere offers, plus the market it
@@ -6,7 +7,9 @@ import { CountUp } from './CountUp'
 // the pre-launch network rather than the platform being offered.)
 const FACTS = [
   { value: '9', label: 'Packages, for SACCOs of 500 to 250,000+ members', tag: 'Core platform' },
-  { value: '6', label: 'Connect services: M-Pesa, SMS, USSD, IPRS, CRB, AI', tag: 'Connect' },
+  isLive('adminAi')
+    ? { value: '6', label: 'Connect services: M-Pesa, SMS, USSD, IPRS, CRB, AI', tag: 'Connect' }
+    : { value: '5', label: 'Connect services: M-Pesa, SMS, USSD, IPRS, CRB', tag: 'Connect' },
   { value: MARKET_CONTEXT.regulatedMembers, label: 'Regulated SACCO members in Kenya', tag: MARKET_CONTEXT.sourceLabel },
   { value: MARKET_CONTEXT.regulatedAssets, label: 'Regulated SACCO assets', tag: MARKET_CONTEXT.sourceLabel },
 ]

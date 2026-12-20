@@ -1,6 +1,11 @@
+import { isLive, type Release } from '@/lib/releases'
+import { ComingSoon } from './ComingSoon'
 import { IconCheck } from './icons'
 
 type IconComponent = (props: { className?: string }) => JSX.Element
+
+/** Plain text, or text tied to a release that may not be live yet. */
+export type Feature = string | { text: string; release: Release }
 
 type FeatureSectionProps = {
   id: string
@@ -8,7 +13,7 @@ type FeatureSectionProps = {
   eyebrow: string
   title: string
   intro: string
-  features: string[]
+  features: Feature[]
   tone?: 'white' | 'surface'
 }
 
@@ -33,12 +38,23 @@ export function FeatureSection({ id, icon: Icon, eyebrow, title, intro, features
             <p className="mt-4 text-[14px] leading-relaxed text-ink-soft">{intro}</p>
           </div>
           <ul className="grid gap-3 self-start sm:grid-cols-2">
-            {features.map((f) => (
-              <li key={f} className="flex gap-2.5 rounded-lg border border-rule bg-white p-4 text-[13px] leading-snug text-ink-soft">
-                <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-mint" />
-                <span>{f}</span>
-              </li>
-            ))}
+            {features.map((f) => {
+              const text = typeof f === 'string' ? f : f.text
+              const soon = typeof f !== 'string' && !isLive(f.release)
+              return (
+                <li key={text} className="flex gap-2.5 rounded-lg border border-rule bg-white p-4 text-[13px] leading-snug text-ink-soft">
+                  {!soon && <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-mint" />}
+                  <span>
+                    {text}
+                    {soon && (
+                      <span className="mt-2 block">
+                        <ComingSoon />
+                      </span>
+                    )}
+                  </span>
+                </li>
+              )
+            })}
           </ul>
         </div>
       </div>
