@@ -10,6 +10,7 @@ import { useSaccoTickets } from '../../hooks/useTickets'
 const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | null; live?: boolean; description: string }[] = [
   { path: '/overview',     label: 'System overview',    icon: 'globe',            badge: null, description: 'A top-level snapshot of the whole platform — every SACCO, at a glance.' },
   { path: '/demo-requests', label: 'Demo Requests',     icon: 'handshake',        badge: null, description: "SACCOs that asked for a demo on the public website — follow up and track each one." },
+  { path: '/pilot-saccos', label: 'Pilot SACCOs',      icon: 'send',             badge: null, description: 'SACCOs invited to the pilot program: who opened it, who replied, who wants to meet and who joined.' },
   { path: '/sacco-support', label: 'SACCO support',     icon: 'building',         badge: null, description: 'SACCOs asking for help, and the notice shown on every SACCO portal.' },
   { path: '/member-requests', label: 'Member requests', icon: 'message',          badge: null, description: 'Problems members reported about the app — reply within 2 business days.' },
   { path: '/saccos',       label: 'All SACCOs',         icon: 'building',         badge: null, description: 'Every SACCO using this platform — open one to see or change its own settings.' },

@@ -274,6 +274,92 @@ const toDemoRequestLead = (item: any): DemoRequestLead => ({
   updated_at: item?.updated_at ?? null,
 })
 
+// leads.pilot_views: SACCOs invited to the pilot program. The stage is
+// worked out by the backend from the dates below.
+export type PilotStage =
+  | 'NOT_SENT' | 'SENT' | 'VISITED' | 'TRIED_DEMO' | 'REPLIED' | 'MEETING' | 'JOINED' | 'DECLINED'
+export type PilotProspect = {
+  id: string
+  name: string
+  licence_type: 'DEPOSIT_TAKING' | 'NON_DEPOSIT_TAKING' | 'OTHER'
+  county: string
+  sector: string
+  contact_email: string
+  stage: PilotStage
+  sent_at: string | null
+  first_visited_at: string | null
+  last_visited_at: string | null
+  visit_count: number
+  demo_opened_at: string | null
+  replied_at: string | null
+  meeting_requested_at: string | null
+  meeting_at: string | null
+  joined_at: string | null
+  declined_at: string | null
+  do_not_contact: boolean
+}
+export type PilotReply = {
+  id: string
+  full_name: string
+  role: string
+  phone: string
+  email: string
+  member_count: number | null
+  interests: string[]
+  comments: string
+  questions: string
+  wants_meeting: boolean
+  meeting_kind: '' | 'VISIT' | 'VIDEO' | 'PHONE'
+  meeting_preference: string
+  created_at: string
+}
+export type PilotJoin = {
+  id: string
+  full_name: string
+  role: string
+  email: string
+  may_name_us: boolean
+  terms_version: string
+  terms_text: string
+  confirmed_at: string | null
+  created_at: string
+}
+export type PilotProspectDetail = PilotProspect & {
+  register_year: number | null
+  register_number: number | null
+  postal_address: string
+  physical_location: string
+  contact_name: string
+  contact_role: string
+  contact_phone: string
+  contact_source: string
+  notes: string
+  draft_subject: string
+  draft_body: string
+  draft: { subject: string; body: string; edited: boolean }
+  invite_url: string
+  link_expires_at: string | null
+  replies: PilotReply[]
+  joins: PilotJoin[]
+}
+export type PilotProspectInput = Partial<Pick<PilotProspectDetail,
+  | 'name' | 'county' | 'sector' | 'contact_name' | 'contact_role' | 'contact_email' | 'contact_phone'
+  | 'contact_source' | 'notes' | 'draft_subject' | 'draft_body' | 'meeting_at' | 'do_not_contact'>>
+export type PilotSummary = {
+  reached: Record<'total' | 'sent' | 'visited' | 'tried_demo' | 'replied' | 'meeting' | 'joined', number>
+  stages: Record<PilotStage, number>
+  code_emails_ready: boolean
+  counties: string[]
+}
+export type PilotFilters = {
+  page: number
+  page_size: number
+  stage?: string
+  licence_type?: string
+  county?: string
+  search?: string
+}
+
 function listRows<T = any>(url: string, params?: Record<string, unknown>) {
   return collectPages<T>(page => apiCall('GET', url, undefined, { params: { page_size: LIST_PAGE_SIZE, ...params, page } }))
 }
@@ -4697,6 +4783,32 @@ export const api = {
       data: { status?: DemoRequestStatus; notes?: string },
     ): Promise<DemoRequestLead> =>
       toDemoRequestLead(await apiCall<any>('PATCH', `/leads/admin/demo-requests/${id}/`, data)),
+
+    // leads.pilot_views (IsSuperAdmin): who we invited to the pilot program,
+    // how far each one got, and what they told us.
+    getPilotSummary: () => apiCall<PilotSummary>('GET', '/leads/admin/pilot/summary/'),
+
+    getPilotProspects: (filters: PilotFilters) =>
+      apiCall<{ count: number; results: PilotProspect[] }>('GET', '/leads/admin/pilot/prospects/', undefined, {
+        params: filters,
+      }),
+
+    getPilotProspect: (id: string) =>
+      apiCall<PilotProspectDetail>('GET', `/leads/admin/pilot/prospects/${uuid(id)}/`),
+
+    addPilotProspect: (data: PilotProspectInput) =>
+      apiCall<PilotProspectDetail>('POST', '/leads/admin/pilot/prospects/', data),
+
+    updatePilotProspect: (id: string, data: PilotProspectInput) =>
+      apiCall<PilotProspectDetail>('PATCH', `/leads/admin/pilot/prospects/${uuid(id)}/`, data),
+
+    // Records that a person sent the invitation. It sends nothing itself.
+    markPilotInvitationSent: (id: string) =>
+      apiCall<PilotProspectDetail>('POST', `/leads/admin/pilot/prospects/${uuid(id)}/sent/`),
+
+    // The old private link stops working at once.
+    replacePilotLink: (id: string) =>
+      apiCall<PilotProspectDetail>('POST', `/leads/admin/pilot/prospects/${uuid(id)}/new-link/`),
 
     // Platform Holiday Mode
     getHolidayMode: () =>

@@ -6,7 +6,7 @@
 const API_BASE = (
   process.env.NEXT_PUBLIC_API_URL ?? 'https://saccosphere-production-91a6d574.up.railway.app'
 ).replace(/\/+$/, '')
-const API_V1 = `${API_BASE}/api/v1`
+export const API_V1 = `${API_BASE}/api/v1`
 
 export type SaccoListing = {
   id: string
