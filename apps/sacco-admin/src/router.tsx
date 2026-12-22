@@ -1,3 +1,4 @@
+import { AISettings } from './pages/AISettings'
 import { Branches } from './pages/Branches'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
@@ -82,6 +83,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: 'branches', element: <Branches /> },
+      { path: 'ai-settings', element: <AISettings /> },
       { path: 'dashboard', element: <Dashboard /> },
       { path: 'members', element: <MembersList /> },
       { path: 'members/add', element: <AddMember /> },

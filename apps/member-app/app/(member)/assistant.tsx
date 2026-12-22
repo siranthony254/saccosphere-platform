@@ -109,7 +109,7 @@ function SaccoChat({ saccoId, name, switchSacco }: { saccoId: string; name: stri
         setDisabledReason("You'll need an active SACCO membership before you can chat with the assistant.")
       } else if (error?.code === 'ASSISTANT_DISABLED') {
         setDisabledReason("Your SACCO hasn't turned the assistant on yet.")
-      } else if (error?.code === 'ASSISTANT_UNAVAILABLE') {
+      } else if (error?.code === 'ASSISTANT_UNAVAILABLE' || error?.code === 'AI_UNAVAILABLE') {
         setMessages((prev) => [...(prev ?? []), { id: `${Date.now()}-err`, role: 'ASSISTANT', content: "I'm having trouble replying right now — please try again in a moment." }])
       } else {
         setMessages((prev) => [...(prev ?? []), { id: `${Date.now()}-err`, role: 'ASSISTANT', content: error?.message || 'Something went wrong. Please try again.' }])

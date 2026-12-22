@@ -1,3 +1,4 @@
+import { AIUsage } from './AIUsage'
 import { SnapshotStatus } from './SnapshotStatus'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
@@ -138,6 +139,7 @@ export function SystemHealth() {
       />
 
       <SnapshotStatus />
+      <AIUsage />
       <div className="grid grid-cols-2 gap-4 mb-5">
         <MetricCard
           label="Readiness status"

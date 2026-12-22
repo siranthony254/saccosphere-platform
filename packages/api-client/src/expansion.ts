@@ -56,3 +56,14 @@ export const snapshotStatus = () => rows('/intelligence/super/snapshot-status/',
   sacco_id:z.string().uuid(),sacco_name:z.string(),last_business_date:z.string().nullable(),
   days_kept:z.number().int().nonnegative(),status:z.enum(['OK','LATE','FAILED']),
 }))
+
+const kes=z.string().regex(/^\d+\.\d{2}$/)
+const period=(month:string)=>z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).parse(month)
+const budget=z.object({monthly_limit:kes,spent_this_month:kes,warn_at_percent:z.number(),status:z.enum(['OK','WARNED','BLOCKED']),currency:z.literal('KES')})
+export const gateway={
+  settings:async()=>budget.parse(await apiCall('GET','/aigateway/settings/')),
+  limit:async(monthly_limit:string)=>queuedApproval.or(budget).parse(await apiCall('PATCH','/aigateway/settings/',{monthly_limit:kes.parse(monthly_limit)})),
+  usage:async(month:string)=>z.object({by_task:z.array(z.object({task:z.string(),calls:z.number(),cost:kes})),total:kes})
+    .parse(await apiCall('GET','/aigateway/usage/',undefined,{params:{month:period(month)}})),
+  platform:(month:string)=>rows('/aigateway/super/usage/',z.object({sacco_id:z.string().uuid(),sacco_name:z.string(),cost:kes,calls:z.number(),failure_rate:z.union([z.string(),z.number()])}),{month:period(month)}),
+}

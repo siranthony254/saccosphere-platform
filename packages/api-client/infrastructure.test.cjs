@@ -1064,3 +1064,18 @@ test('F05 snapshot health validates states and missing first date',async()=>{
   handle=()=>[200,[{status:'UNKNOWN'}]]
   await assert.rejects(client.snapshotStatus())
 })
+
+test('F06 limits require decimal strings and increases stay pending',async()=>{
+  handle=({method,data,params,url})=>{
+    if(method==='patch'){
+      assert.deepEqual(JSON.parse(data),{monthly_limit:'8000.00'})
+      return [202,{data:{approval_request_id:id},success:true,error_code:'APPROVAL_REQUIRED'}]
+    }
+    if(url.endsWith('usage/')){assert.equal(params.month,'2027-01');return [200,{by_task:[{task:'MORNING_BRIEF',calls:22,cost:'310.00'}],total:'1240.50'}]}
+    return [200,{monthly_limit:'5000.00',spent_this_month:'1240.50',warn_at_percent:80,status:'OK',currency:'KES'}]
+  }
+  assert.equal((await client.gateway.settings()).status,'OK')
+  assert.equal((await client.gateway.usage('2027-01')).total,'1240.50')
+  assert.equal((await client.gateway.limit('8000.00')).approval_request_id,id)
+  await assert.rejects(client.gateway.limit('8000'))
+})
