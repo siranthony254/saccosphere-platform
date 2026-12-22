@@ -67,3 +67,23 @@ export const gateway={
     .parse(await apiCall('GET','/aigateway/usage/',undefined,{params:{month:period(month)}})),
   platform:(month:string)=>rows('/aigateway/super/usage/',z.object({sacco_id:z.string().uuid(),sacco_name:z.string(),cost:kes,calls:z.number(),failure_rate:z.union([z.string(),z.number()])}),{month:period(month)}),
 }
+
+const transferRef = z.union([z.string(),z.object({name:z.string()})])
+const transfer = z.object({
+  id:z.string().uuid(),member:transferRef,from_branch:transferRef,to_branch:transferRef,
+  status:z.string(),effective_date:z.string().nullable(),
+})
+export const transfers = {
+  list:()=>rows('/branches/transfers/',transfer),
+  submit:async(member:string,to:string,reason:string)=>queuedApproval.parse(await apiCall('POST','/branches/transfers/',{
+    membership_id:id(member),to_branch_id:id(to),reason:required(reason)
+  })),
+  mine:async(sacco:string)=>{
+    const result=await apiCall<unknown>('GET','/members/me/branch-transfer/',undefined,{saccoId:id(sacco)})
+    if(result===null || (Array.isArray(result)&&!result.length) || (typeof result==='object' && result && 'data' in result && result.data===null)) return null
+    return z.object({status:z.string()}).parse(result)
+  },
+  ask:(sacco:string,to:string,reason:string)=>apiCall('POST','/members/me/branch-transfer/',{
+    sacco_id:id(sacco),to_branch_id:id(to),reason:required(reason)
+  },{saccoId:id(sacco)}),
+}

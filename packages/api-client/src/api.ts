@@ -399,6 +399,8 @@ export const APPROVAL_ACTION_TYPE_LABELS: Record<string, string> = {
 // resolve them against), decisions carry each decider's own id/reason/
 // decided_at.
 const normalizeApprovalRequest = (item: any) => ({
+  branch: item.branch,
+  escalated_from_level: item.escalated_from_level,
   id: String(item.id),
   action_type: String(item.action_type ?? ''),
   action_label: APPROVAL_ACTION_TYPE_LABELS[item.action_type] ?? String(item.action_type ?? 'Unknown action'),

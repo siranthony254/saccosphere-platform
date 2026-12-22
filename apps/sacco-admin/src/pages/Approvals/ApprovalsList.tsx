@@ -249,7 +249,7 @@ export function ApprovalsList() {
                     <tr key={req.id} className="hover:bg-surface-1 transition-colors">
                       <td className="py-2.5 px-3 font-semibold text-ink text-xs">
                         <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200">
-                          {req.action_label}
+                          {req.action_label}{req.branch?.name && <div>{req.branch.name}</div>}{req.escalated_from_level && <div>Escalated from {req.escalated_from_level}</div>}
                         </span>
                       </td>
                       <td className="py-2.5 px-3 text-xs font-bold text-ink-soft">
@@ -321,7 +321,7 @@ export function ApprovalsList() {
                     const lastDecision = req.decisions[req.decisions.length - 1]
                     return (
                       <tr key={req.id} className="hover:bg-surface-1 transition-colors">
-                        <td className="py-2.5 px-3 text-xs font-semibold text-ink">{req.action_label}</td>
+                        <td className="py-2.5 px-3 text-xs font-semibold text-ink">{req.action_label}{req.branch?.name && <div>{req.branch.name}</div>}{req.escalated_from_level && <div>Escalated from {req.escalated_from_level}</div>}</td>
                         <td className="py-2.5 px-3 text-xs font-bold">
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] uppercase ${

@@ -6,7 +6,7 @@ import { InfoTip } from '@saccosphere/ui'
 import { Badge } from '../../components/ui/Badge'
 
 const PRODUCTS: Array<{ value: string; label: string }> = [
-  { value: 'MEMBERS', label: 'Members and KYC fields' },
+  { value: 'MEMBERS', label: 'Members and KYC fields (optional branch_code column)' },
   { value: 'NOMINEES', label: 'Nominees' },
   { value: 'EMPLOYERS', label: 'Employers and payroll numbers' },
   { value: 'SAVINGS_BALANCES', label: 'Savings and share balances' },

@@ -1,3 +1,4 @@
+import { MoveMember } from '../../components/BranchTransfer'
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQueryClient, useMutation } from '@tanstack/react-query'
@@ -195,6 +196,7 @@ export function MemberDetail() {
 
   return (
     <div className="p-5">
+      <MoveMember key={member.id} member={member.id} home={member.home_branch?.id}/>
       {/* Breadcrumb */}
       <div className="flex justify-between items-center mb-5">
         <div className="flex items-center gap-2.5">

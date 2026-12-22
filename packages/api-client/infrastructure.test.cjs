@@ -1079,3 +1079,17 @@ test('F06 limits require decimal strings and increases stay pending',async()=>{
   assert.equal((await client.gateway.limit('8000.00')).approval_request_id,id)
   await assert.rejects(client.gateway.limit('8000'))
 })
+
+test('F07 member and admin transfer bodies differ, approval does not imply settlement',async()=>{
+  handle=({url,method,headers,data})=>{
+    if(url.includes('/members/me/')){
+      assert.equal(headers.get('X-Sacco-ID'),id)
+      if(method==='get')return [200,{success:true,data:null}]
+      assert.deepEqual(JSON.parse(data),{sacco_id:id,to_branch_id:id,reason:'Move'})
+    }else assert.deepEqual(JSON.parse(data),{membership_id:id,to_branch_id:id,reason:'Move'})
+    return [202,{approval_request_id:id}]
+  }
+  assert.equal(await client.transfers.mine(id),null)
+  await client.transfers.ask(id,id,'Move')
+  assert.equal((await client.transfers.submit(id,id,'Move')).approval_request_id,id)
+})
