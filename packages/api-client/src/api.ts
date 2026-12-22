@@ -274,8 +274,8 @@ const toDemoRequestLead = (item: any): DemoRequestLead => ({
   updated_at: item?.updated_at ?? null,
 })
 
-function listRows<T = any>(url: string, params?: Record<string, unknown>) {
-  return collectPages<T>(page => apiCall('GET', url, undefined, { params: { page_size: LIST_PAGE_SIZE, ...params, page } }))
+function listRows<T = any>(url: string, params?: Record<string, unknown>, saccoId?: string) {
+  return collectPages<T>(page => apiCall('GET', url, undefined, { saccoId, params: { page_size: LIST_PAGE_SIZE, ...params, page } }))
 }
 
 const unwrapResults = <T = any>(value: any): T[] => {
@@ -4522,15 +4522,8 @@ export const api = {
 
     getRevenueChart: async () => {
       const response = await apiCall<any>('GET', '/management/superadmin/revenue-chart/')
-      const items = unwrapResults(response)
-      return items.map((item: any) =>
-        RevenueChartSchema.parse({
-          month: item.month,
-          saas_fees: Number(item.saas_fees || 0),
-          transaction_fees: Number(item.transaction_fees || 0),
-          total_mrr: Number(item.total_mrr || 0),
-        })
-      )
+      const rows = Array.isArray(response) ? response : response?.results ?? response?.data
+      return validated(z.array(RevenueChartSchema), rows)
     },
 
     // RevenueSummaryView (IsSuperAdmin). Platform-wide invoiced/paid totals,
@@ -5965,7 +5958,7 @@ export const api = {
       return apiCall<any>('POST', `/migration-toolkit/batches/${uuid(batchId)}/files/`, form)
     },
 
-    runDryRun: (batchId: string) => apiCall<{ status: string; validation_report: any }>('POST', `/migration-toolkit/batches/${uuid(batchId)}/dry-run/`),
+    runDryRun: (batchId: string) => apiCall<{ status: string; validation_report: any; batch_fingerprint?: string }>('POST', `/migration-toolkit/batches/${uuid(batchId)}/dry-run/`),
 
     // Queued and executed responses both have a status.
     // Backend gap: migration_toolkit/commit.py::submit_onboarding_commit and
@@ -6167,22 +6160,22 @@ export const api = {
     // error_code NO_APPROVED_MEMBERSHIP or ASSISTANT_DISABLED
     // (sacco_settings.ai_assistant_enabled), 503 ASSISTANT_UNAVAILABLE on
     // an upstream failure, 429 on the per-user chat rate limit.
-    sendMessage: async (message: string, conversationId?: string) => {
+    sendMessage: async (saccoId: string, message: string, conversationId?: string) => {
       const text = z.string().trim().min(1).max(2000).parse(message)
       return validated(z.object({
         conversation_id: conversationId ? z.literal(conversationId) : z.string().uuid(),
         reply: z.string().min(1), created_at: z.string(),
       }), await apiCall('POST', '/assistant/chat/', {
         message: text, ...(conversationId ? { conversation_id: uuid(conversationId) } : {}),
-      }))
+      }, { saccoId: uuid(saccoId) }))
     },
 
-    getConversations: async () => validated(z.array(z.object({
+    getConversations: async (saccoId: string) => validated(z.array(z.object({
       id: z.string().uuid(), created_at: z.string(), last_active_at: z.string(),
-    })), await listRows('/assistant/conversations/')),
+    })), await listRows('/assistant/conversations/', undefined, uuid(saccoId))),
 
-    getMessages: async (conversationId: string) => validated(z.array(z.object({
+    getMessages: async (saccoId: string, conversationId: string) => validated(z.array(z.object({
       id: z.string().uuid(), role: z.enum(['USER', 'ASSISTANT']), content: z.string(), created_at: z.string(),
-    })), await listRows(`/assistant/conversations/${uuid(conversationId)}/messages/`)),
+    })), await listRows(`/assistant/conversations/${uuid(conversationId)}/messages/`, undefined, uuid(saccoId))),
   },
 }

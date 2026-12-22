@@ -47,7 +47,7 @@ test('array endpoints preserve filters and read all Django pages', async () => {
   for (const rows of await Promise.all([
     api.migrationToolkit.getBatches(), api.insiderLending.getPayslipInputs(),
     api.saccoAdmin.getRefundQueue('APPROVED'), api.saccoAdmin.getDeceasedClaims(),
-    api.assistant.getConversations(), api.assistant.getMessages(id),
+    api.assistant.getConversations(id), api.assistant.getMessages(id, id),
     api.saccoAdmin.getKycQueue(), api.aml.getAlerts(), api.governance.getMeetings(),
   ])) assert.deepEqual(rows.map(row => row.id), [id,id.slice(0,-1)+'2'])
 })
@@ -55,9 +55,9 @@ test('array endpoints preserve filters and read all Django pages', async () => {
 test('flat arrays work, missing pages fail visibly', async () => {
   const conversation = {id,created_at:'2026-12-01',last_active_at:'2026-12-01'}
   handle = () => [200,[conversation]]
-  assert.deepEqual(await api.assistant.getConversations(), [conversation])
+  assert.deepEqual(await api.assistant.getConversations(id), [conversation])
   handle = () => [200,{count:2,results:[{id}]}]
-  await assert.rejects(api.assistant.getConversations())
+  await assert.rejects(api.assistant.getConversations(id))
 })
 
 for (const valid of [true, false]) test('concurrent 401s settle after one refresh, valid=' + valid, { timeout: 3000 }, async () => {
@@ -493,13 +493,13 @@ test('assistant distinguishes a new chat from a reply and rejects mismatched his
       assert.deepEqual(JSON.parse(c.data), selected ? {message:'Hi',conversation_id:id} : {message:'Hi'})
       return [200,response]
     }
-    assert.deepEqual(await assistant.sendMessage(' Hi ',selected),response)
+    assert.deepEqual(await assistant.sendMessage(id, ' Hi ',selected),response)
   }
   handle = () => [200,{...response,conversation_id:id.slice(0,-1)+'2'}]
-  await assert.rejects(assistant.sendMessage('Hi',id))
+  await assert.rejects(assistant.sendMessage(id, 'Hi',id))
   handle = () => [200,[{id,role:'SYSTEM',content:'wrong',created_at:'2026-12-01'}]]
-  await assert.rejects(assistant.getMessages(id))
-  await assert.rejects(assistant.sendMessage('x'.repeat(2001)))
+  await assert.rejects(assistant.getMessages(id, id))
+  await assert.rejects(assistant.sendMessage(id, 'x'.repeat(2001)))
 })
 
 test('elections use schedule fields, self nomination, single checklist decisions and preserved voting windows', async () => {
@@ -913,4 +913,53 @@ test('revenue uses posted invoices by billing month without inventing missing ze
  assert.equal(revenue.outstanding_invoices_total,0)
  delete summary.revenue_this_month
  await assert.rejects(api.superAdmin.getRevenueSummary(),/invalid data/)
+})
+
+test('assistant sends the selected SACCO on every page, message and reply', async () => {
+  const other = id.slice(0,-1)+'2'
+  client.setSaccoId(other)
+  const calls = []
+  handle = ({headers, url, params}) => {
+    assert.equal(headers.get('X-Sacco-ID'), id)
+    calls.push(url)
+    if (url.endsWith('/chat/')) return [200, {conversation_id: other, reply:'OK', created_at:'2027-01-01'}]
+    if (url.endsWith('/messages/')) return [200, []]
+    return [200, {results:[{id:params.page === 1 ? id : other, created_at:'today',last_active_at:'today'}],
+      count:2, current_page:params.page, total_pages:2, next: params.page === 1 ? '/?page=2' : null}]
+  }
+  await api.assistant.getConversations(id)
+  await api.assistant.getMessages(id, other)
+  await api.assistant.sendMessage(id, 'Hello', other)
+  assert.equal(calls.length, 4)
+})
+
+test('migration keeps the dry run fingerprint and surfaces a changed batch without retrying', async () => {
+  let commits = 0
+  const batch_fingerprint = 'a'.repeat(64)
+  handle = ({url}) => {
+    if (url.endsWith('/dry-run/')) return [200, {success:true, data:{status:'VALIDATED', validation_report:{}, batch_fingerprint}}]
+    assert.ok(url.endsWith('/commit/'))
+    commits++
+    return [409, {success:false, error_code:'BATCH_CHANGED', message:'Files changed', errors:{}, status_code:409}]
+  }
+  assert.equal((await api.migrationToolkit.runDryRun(id)).batch_fingerprint, batch_fingerprint)
+  await assert.rejects(api.migrationToolkit.commitBatch(id), {code:'BATCH_CHANGED', status:409})
+  assert.equal(commits, 1)
+})
+
+test('F-00 revenue preserves reported balances, credits and line types alongside legacy months', async () => {
+  const month = {
+    month:'2027-01', billed:'185000.00', collected:'160000.00', owed:'25000.00', credits:'0.00',
+    by_type:{SUBSCRIPTION:'150000.00', CONNECT_MONTHLY:'20000.00', USAGE:'15000.00'},
+    saas_fees:'150000.00', transaction_fees:'0.00', total_mrr:'150000.00',
+  }
+  handle = () => [200, {success:true, data:[month]}]
+  const [row] = await api.superAdmin.getRevenueChart()
+  assert.deepEqual(row, {...month,saas_fees:150000,transaction_fees:0,total_mrr:150000})
+  handle = () => [200, [{month:'2026-12',saas_fees:'0',transaction_fees:'2.00',total_mrr:'2.00'}]]
+  assert.equal((await api.superAdmin.getRevenueChart())[0].owed, undefined)
+  for (const invalid of [{...month, credits:undefined}, {...month, owed:'bad'}, {...month, by_type:{SMS:12}}]) {
+    handle = () => [200, [invalid]]
+    await assert.rejects(api.superAdmin.getRevenueChart())
+  }
 })

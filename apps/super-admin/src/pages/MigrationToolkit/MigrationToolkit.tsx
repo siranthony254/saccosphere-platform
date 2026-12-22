@@ -96,8 +96,9 @@ export function MigrationToolkit() {
   // current file IDs before offering commit, including after reopening.
   const fileVersion = JSON.stringify([selectedBatchId, batch?.files?.map((file: { id: string }) => file.id).sort()])
   const [validatedVersion, setValidatedVersion] = useState<string | null>(null)
+  const [changedBatch, setChangedBatch] = useState<string | null>(null)
   const dryRunMutation = useMutation({
-    onMutate: () => setValidatedVersion(null),
+    onMutate: () => { setValidatedVersion(null); setChangedBatch(null) },
     mutationFn: () => api.migrationToolkit.runDryRun(selectedBatchId as string),
     onSuccess: async result => {
       await refreshBatch()
@@ -117,11 +118,17 @@ export function MigrationToolkit() {
     },
     // Backend gap: see api.migrationToolkit.commitBatch's comment — a 428
     // here can't yet be cleared by retrying with a code on this screen.
-    onError: (err: any) => setMsg(
-      err?.status === 428
+    onError: (err: any) => {
+      if (err?.code === 'BATCH_CHANGED') {
+        setValidatedVersion(null)
+        setChangedBatch(selectedBatchId)
+        setMsg(null)
+        return
+      }
+      setMsg(err?.status === 428
         ? 'Verification required. This endpoint cannot accept a verification code yet. Refresh the batch and contact platform support.'
-        : err?.message || 'Commit failed.'
-    ),
+        : err?.message || 'Commit failed.')
+    },
   })
 
   const rollbackMutation = useMutation({
@@ -167,6 +174,11 @@ export function MigrationToolkit() {
         <div className="text-xs text-ink-muted">Upload, validate, commit once at cutover, and reconcile a new SACCO's legacy data.</div>
       </div>
 
+      {changedBatch && changedBatch === selectedBatchId && (
+        <div role="alert" className="p-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-lg font-semibold">
+          Files changed, run the check again. Select Run Dry Run before committing.
+        </div>
+      )}
       {msg && <div className="p-3 bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs rounded-lg font-semibold">{msg}</div>}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">

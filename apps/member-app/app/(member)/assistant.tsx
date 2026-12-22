@@ -8,6 +8,9 @@ import { Icon } from '../../components/ui/Icon'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { useTheme } from '../../theme/ThemeProvider'
 
+import { useMemberships } from '../../hooks/useMembership'
+import { getActiveMemberships } from '../../lib/membership'
+
 type Bubble = { id: string; role: 'USER' | 'ASSISTANT'; content: string; pending?: boolean }
 
 const SUGGESTIONS = [
@@ -20,6 +23,41 @@ const SUGGESTIONS = [
 // account using only the figures the backend hands it — it can't take
 // any action (payments, applications, approvals), only answer questions.
 export default function AssistantScreen() {
+  const { colors: c } = useTheme()
+  const memberships = useMemberships()
+  const active = getActiveMemberships(memberships.data)
+  const [selected, select] = useState<string | null>(null)
+  const current = active.length === 1 ? active[0] : active.find(m => m.sacco_id === selected)
+  if (current) {
+    return <SaccoChat key={current.sacco_id} saccoId={current.sacco_id} name={current.sacco_name}
+      switchSacco={active.length > 1 ? () => select(null) : undefined} />
+  }
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.surface }}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 20 }}>
+        <TouchableOpacity onPress={() => router.back()}><Text style={{ color: c.accent }}>Back</Text></TouchableOpacity>
+        <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>SACCO Assistant</Text>
+        {memberships.isLoading ? <ActivityIndicator /> : memberships.isError ? (
+          <TouchableOpacity onPress={() => void memberships.refetch()}>
+            <Text style={{ color: c.accent }}>Could not load memberships. Try again</Text>
+          </TouchableOpacity>
+        ) : active.length ? (
+          <>
+            <Text style={{ color: c.textMuted }}>Choose a SACCO to open its conversations.</Text>
+            {active.map(m => (
+              <TouchableOpacity key={m.sacco_id} onPress={() => select(m.sacco_id)}
+                style={{ padding: 16, borderWidth: 1, borderRadius: 12, borderColor: c.border }}>
+                <Text style={{ color: c.text, fontWeight: '600' }}>{m.sacco_name}</Text>
+              </TouchableOpacity>
+            ))}
+          </>
+        ) : <Text style={{ color: c.textMuted }}>An active SACCO membership is required to chat.</Text>}
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+function SaccoChat({ saccoId, name, switchSacco }: { saccoId: string; name: string; switchSacco?: () => void }) {
   const insets = useSafeAreaInsets()
   const { colors: c } = useTheme()
   const queryClient = useQueryClient()
@@ -32,14 +70,14 @@ export default function AssistantScreen() {
   const scrollRef = useRef<ScrollView>(null)
 
   const { data: conversations, isLoading: isHistoryLoading, isError: listError, refetch: reloadList } = useQuery({
-    queryKey: ['assistant-conversations'],
-    queryFn: () => api.assistant.getConversations(),
+    queryKey: ['assistant-conversations', saccoId],
+    queryFn: () => api.assistant.getConversations(saccoId),
   })
 
   const conversationId = selection === undefined ? conversations?.[0]?.id : selection
   const { data: history, isLoading: isMessagesLoading, isError: messagesError, refetch: reloadMessages } = useQuery({
-    queryKey: ['assistant-messages', conversationId],
-    queryFn: () => api.assistant.getMessages(conversationId as string),
+    queryKey: ['assistant-messages', saccoId, conversationId],
+    queryFn: () => api.assistant.getMessages(saccoId, conversationId as string),
     enabled: !!conversationId && localMessages === null,
   })
 
@@ -55,11 +93,11 @@ export default function AssistantScreen() {
   }
 
   const send = useMutation({
-    mutationFn: (text: string) => api.assistant.sendMessage(text, conversationId ?? undefined),
+    mutationFn: (text: string) => api.assistant.sendMessage(saccoId, text, conversationId ?? undefined),
     onSuccess: result => {
       setSelection(result.conversation_id)
-      void queryClient.invalidateQueries({ queryKey: ['assistant-conversations'] })
-      void queryClient.invalidateQueries({ queryKey: ['assistant-messages', result.conversation_id] })
+      void queryClient.invalidateQueries({ queryKey: ['assistant-conversations', saccoId] })
+      void queryClient.invalidateQueries({ queryKey: ['assistant-messages', saccoId, result.conversation_id] })
       setMessages((prev) => [
         ...(prev ?? []).filter((m) => !m.pending),
         { id: `${Date.now()}-reply`, role: 'ASSISTANT', content: result.reply },
@@ -101,6 +139,9 @@ export default function AssistantScreen() {
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>SACCO Assistant</Text>
+            <TouchableOpacity disabled={!switchSacco || send.isPending} onPress={switchSacco}>
+              <Text numberOfLines={1} style={{ color: c.accent }}>{name}{switchSacco ? ' · Switch' : ''}</Text>
+            </TouchableOpacity>
             <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 2 }}>Answers questions — can't make payments or changes for you</Text>
           </View>
           {!!conversations?.length && (

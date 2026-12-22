@@ -235,12 +235,24 @@ export type PlatformTransaction = z.infer<typeof PlatformTransactionSchema>
 // the backend. Compliance surfaces read-only ComplianceFlag rows only
 // (PlatformAlertSchema).
 
+const revenueAmount = z.string().regex(/^-?\d+\.\d{2}$/)
+const legacyAmount = z.union([z.number(), z.string().regex(/^-?\d+(?:\.\d+)?$/)])
+  .transform(Number).pipe(z.number().finite())
+
 export const RevenueChartSchema = z.object({
   month: z.string(), // YYYY-MM format
-  saas_fees: z.number(),
-  transaction_fees: z.number(),
-  total_mrr: z.number(),
-})
+  saas_fees: legacyAmount,
+  transaction_fees: legacyAmount,
+  total_mrr: legacyAmount,
+  billed: revenueAmount.optional(),
+  collected: revenueAmount.optional(),
+  owed: revenueAmount.optional(),
+  credits: revenueAmount.optional(),
+  by_type: z.record(z.string(), revenueAmount).optional(),
+}).refine(row => {
+  const values = [row.billed, row.collected, row.owed, row.credits, row.by_type]
+  return values.every(value => value === undefined) || values.every(value => value !== undefined)
+}, 'Incomplete monthly revenue breakdown')
 export type RevenueChart = z.infer<typeof RevenueChartSchema>
 
 export const TopSaccosSchema = z.object({
