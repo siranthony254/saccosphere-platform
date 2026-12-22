@@ -34,14 +34,9 @@ export function useCapabilities() {
 
   const effectiveSector = query.data?.sector?.effective_code ?? 'OTHER'
 
-  // P40 delegated admin roles: /accounts/me/capabilities/ returns the
-  // caller's effective admin_permissions for the active SACCO (legacy
-  // SACCO admins resolve to the full catalog). UI gating only — the backend
-  // enforces every endpoint — so an unloaded/failed payload shows the item
-  // rather than hiding the whole console from a legitimate admin.
   const adminPermissions = query.data?.admin_permissions
   const hasAdminPermission = (code: string): boolean =>
-    !Array.isArray(adminPermissions) || adminPermissions.includes(code)
+    !!adminPermissions?.includes(code)
 
   return {
     ...query,
@@ -67,4 +62,9 @@ export function useTerms() {
 
 export function usePermission(code: string) {
   return useCapabilities().hasAdminPermission(code)
+}
+
+export function useScreenHints() {
+  const catalog = useQuery({queryKey:['admin-permission-catalog'], queryFn: api.adminRoles.getPermissionCatalog, staleTime: 60000})
+  return catalog.data?.categories.flatMap(group => group.permissions) ?? []
 }

@@ -17,7 +17,7 @@ export const SaccoAdminDashboardSchema = z.object({
   pending_applications: z.number(),
   pending_loan_approvals: z.number(),
   members_in_arrears: z.number(),
-})
+}).partial()
 export type SaccoAdminDashboard = z.infer<typeof SaccoAdminDashboardSchema>
 
 export const DisbursementsDashboardSchema = z.object({

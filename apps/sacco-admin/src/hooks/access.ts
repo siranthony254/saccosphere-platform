@@ -12,3 +12,37 @@ export function pageEnabled(data: CapabilityExtras | undefined, path: string) {
   const code = pageFeatures[key] ?? pageFeatures['/' + key.split('/')[1]]
   return !code || featureState(data, code).enabled
 }
+
+const legacyPages: Record<string, string> = {
+    '/approvals': 'APPROVAL_PENDING_VIEW',
+    '/applications': 'MEMBERSHIP_APPLICATION_REVIEW',
+    '/loans': 'LOAN_APPROVAL_QUEUE_VIEW',
+    '/collections': 'COLLECTIONS_QUEUE_VIEW',
+    '/exits': 'MEMBER_EXIT_REFUND_QUEUE_VIEW',
+    '/checkoff': 'CHECKOFF_DASHBOARD_VIEW',
+    '/sms': 'BULK_SMS_CAMPAIGN_LIST_VIEW',
+    '/bill-manager': 'BILL_MANAGER_INVOICE_LIST_VIEW',
+    '/insider-lending': 'INSIDER_LOAN_REPORT_VIEW',
+    '/aml': 'AML_ALERT_LIST_VIEW',
+    '/analytics/liquidity-npl': 'NPL_DASHBOARD_VIEW',
+    '/kyc': 'KYC_QUEUE_VIEW',
+    '/roles': 'ADMIN_ACCESS_MANAGE',
+    '/import': 'MEMBER_IMPORT_CREATE',
+    '/external-guarantors': 'GUARANTOR_EXTERNAL_REVIEW_LIST',
+  }
+
+type Grant = { code: string; screen?: string | null }
+export function canOpen(path: string, permissions?: string[], hints: Grant[] = []) {
+  const key = path.toLowerCase().replace(/\/+$/, '')
+  const parent = '/' + key.split('/')[1]
+  const mapped = hints.filter(p => p.screen && '/' + p.screen.toLowerCase().replace(/^\/+|\/+$/g,'') === key)
+  if (mapped.length) return mapped.some(p => permissions?.includes(p.code))
+  if (hints.some(p => p.screen) && parent !== key) return canOpen(parent, permissions, hints)
+  const code = legacyPages[key] ?? legacyPages[parent]
+  if (code) return !!permissions?.includes(code)
+  return !hints.some(p => p.screen) || key === '/dashboard' || key === ''
+}
+
+export function canSeeCard(permissions: string[] | undefined, card: string, modern: boolean) {
+  return !modern || !!permissions?.includes('DASHBOARD_' + card + '_VIEW')
+}

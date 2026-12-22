@@ -56,6 +56,8 @@ export function Roles() {
 }
 
 function CustomRolesTab() {
+  const [template, setTemplate] = useState('')
+  const templates = useQuery({queryKey:['role-templates'],queryFn:api.adminRoles.templates,retry:false})
   const queryClient = useQueryClient()
   const [editingRoleId, setEditingRoleId] = useState<string | null>(null)
   const [name, setName] = useState('')
@@ -75,6 +77,7 @@ function CustomRolesTab() {
 
   const resetForm = () => {
     setEditingRoleId(null)
+    setTemplate('')
     setName('')
     setDescription('')
     setPermissionCodes([])
@@ -84,7 +87,7 @@ function CustomRolesTab() {
     mutationFn: () =>
       editingRoleId
         ? api.adminRoles.updateRole(editingRoleId, { name, description, permission_codes: permissionCodes })
-        : api.adminRoles.createRole({ name, description, permission_codes: permissionCodes }),
+        : template ? api.adminRoles.fromTemplate(template, name) : api.adminRoles.createRole({ name, description, permission_codes: permissionCodes }),
     onSuccess: (result: any) => {
       queryClient.invalidateQueries({ queryKey: ['admin-roles'] })
       resetForm()
@@ -106,6 +109,7 @@ function CustomRolesTab() {
 
   const startEdit = (role: any) => {
     setEditingRoleId(role.id)
+    setTemplate('')
     setName(role.name)
     setDescription(role.description ?? '')
     setPermissionCodes(role.permissions ?? [])
@@ -125,11 +129,21 @@ function CustomRolesTab() {
         <div className="font-bold text-base text-ink">{editingRoleId ? 'Edit Role' : 'New Role'}</div>
         <div>
           <label className="text-ink-muted mb-1 block">Role Name</label>
+          {!editingRoleId && !!templates.data?.length && <select aria-label="Starter role" className="border rounded p-2 mb-2" value={template} onChange={e=>{
+            const chosen = templates.data.find(t=>t.code===e.target.value)
+            setTemplate(e.target.value)
+            setName(chosen?.name ?? '')
+            setPermissionCodes(chosen?.permissions ?? [])
+            setDescription('')
+          }}>
+            <option value="">Custom role</option>
+            {templates.data.map(t=><option key={t.code} value={t.code}>{t.name} · {t.usual_scope}</option>)}
+          </select>}
           <input type="text" placeholder="e.g. Collections Officer" value={name} onChange={(e) => setName(e.target.value)} className="w-full p-2 border border-ink-faint rounded bg-white" />
         </div>
         <div>
           <label className="text-ink-muted mb-1 block">Description (Optional)</label>
-          <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} className="w-full p-2 border border-ink-faint rounded bg-white" />
+          <textarea rows={2} disabled={!!template} value={description} onChange={(e) => setDescription(e.target.value)} className="w-full p-2 border border-ink-faint rounded bg-white" />
         </div>
         <div className="flex gap-2">
           <button
@@ -156,7 +170,7 @@ function CustomRolesTab() {
                   <div className="space-y-1">
                     {group.permissions.map((perm) => (
                       <label key={perm.code} className="flex items-start gap-1.5 p-1.5 rounded hover:bg-surface-2 cursor-pointer">
-                        <input type="checkbox" checked={permissionCodes.includes(perm.code)} onChange={() => togglePermission(perm.code)} className="mt-0.5" />
+                        <input type="checkbox" disabled={!!template} checked={permissionCodes.includes(perm.code)} onChange={() => togglePermission(perm.code)} className="mt-0.5" />
                         <div className="flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-medium text-ink">{perm.label}</span>

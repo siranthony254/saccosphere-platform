@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router-dom'
-import { pageEnabled } from '../../hooks/access'
+import { canOpen, pageEnabled } from '../../hooks/access'
 import { defaultTerms } from '@saccosphere/schemas'
 import { Link, Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { Icon, type IconName, AdminBackground, InfoTip } from '@saccosphere/ui'
@@ -11,7 +11,7 @@ import { useLogout } from '../../hooks/useAuth'
 import { useApplications } from '../../hooks/useApplications'
 import { useAdminLoans } from '../../hooks/useLoans'
 import { useKycQueue } from '../../hooks/useKyc'
-import { useCapabilities } from '../../hooks/useCapabilities'
+import { useScreenHints, useCapabilities } from '../../hooks/useCapabilities'
 import { useWaitingRequestCount } from '../../hooks/useSupportInbox'
 import { useOwnTickets, usePlatformNotice } from '../../hooks/useTickets'
 
@@ -24,7 +24,7 @@ export function AppShell() {
   const { data: applications } = useApplications({ status: 'PENDING' })
   const { data: loans } = useAdminLoans()
   const { data: kycQueue } = useKycQueue()
-  const { isModuleEnabled, hasAdminPermission, data: access, isLoading: checkingAccess, isError: accessError } = useCapabilities()
+  const { isModuleEnabled, data: access, isLoading: checkingAccess, isError: accessError } = useCapabilities()
   const terms = access?.terms ?? defaultTerms
   const { pathname } = useLocation()
 
@@ -45,28 +45,8 @@ export function AppShell() {
   const pendingKycCount = kycQueue?.length ?? 0
 
 
-  // P40: nav item -> the backend admin-permission code its main view
-  // enforces (adminroles/catalog.py). Only unambiguous mappings are listed;
-  // unlisted pages stay visible. UI convenience only — every endpoint is
-  // enforced server-side and answers ADMIN_PERMISSION_DENIED otherwise.
-  const NAV_PERMISSIONS: Record<string, string> = {
-    '/approvals': 'APPROVAL_PENDING_VIEW',
-    '/applications': 'MEMBERSHIP_APPLICATION_REVIEW',
-    '/loans': 'LOAN_APPROVAL_QUEUE_VIEW',
-    '/collections': 'COLLECTIONS_QUEUE_VIEW',
-    '/exits': 'MEMBER_EXIT_REFUND_QUEUE_VIEW',
-    '/checkoff': 'CHECKOFF_DASHBOARD_VIEW',
-    '/sms': 'BULK_SMS_CAMPAIGN_LIST_VIEW',
-    '/bill-manager': 'BILL_MANAGER_INVOICE_LIST_VIEW',
-    '/insider-lending': 'INSIDER_LOAN_REPORT_VIEW',
-    '/aml': 'AML_ALERT_LIST_VIEW',
-    '/analytics/liquidity-npl': 'NPL_DASHBOARD_VIEW',
-    '/kyc': 'KYC_QUEUE_VIEW',
-    '/roles': 'ADMIN_ACCESS_MANAGE',
-    '/import': 'MEMBER_IMPORT_CREATE',
-    '/external-guarantors': 'GUARANTOR_EXTERNAL_REVIEW_LIST',
-  }
-
+  const hints = useScreenHints()
+  const allowed = (path: string) => canOpen(path, access?.admin_permissions, hints)
   const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | null; description: string }[] = [
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard', badge: null, description: "A snapshot of your SACCO right now — members, savings, loans and what needs your attention today." },
     { path: '/approvals', label: 'Maker-Checker', icon: 'user-check', badge: null, description: 'Sensitive actions that need a second admin to approve before they take effect, so no single person can move money alone.' },
@@ -145,7 +125,7 @@ export function AppShell() {
 
         {/* Nav */}
         <nav className="min-h-0 flex-1 overflow-y-auto pt-2 pb-2">
-          {NAV_ITEMS.filter(item => pageEnabled(access, item.path) && (!NAV_PERMISSIONS[item.path] || hasAdminPermission(NAV_PERMISSIONS[item.path]))).map(item => (
+          {NAV_ITEMS.filter(item => pageEnabled(access, item.path) && allowed(item.path)).map(item => (
             <NavLink
               key={item.path}
               to={item.path}
@@ -215,7 +195,7 @@ export function AppShell() {
           {checkingAccess ? <p className="p-5">Checking access…</p> :
             accessError ? <p role="alert" className="p-5">Unable to verify access. Refresh to try again.</p> :
             !pageEnabled(access, pathname) ? <p role="alert" className="p-5">This feature is not part of your plan.</p> :
-            <Outlet />}
+            !allowed(pathname) ? <p role="alert" className="p-5">Your role does not include this page.</p> : <Outlet />}
         </main>
       </AdminBackground>
     </div>

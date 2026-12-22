@@ -200,7 +200,7 @@ const adminStats = z.object({
   total_savings_portfolio: decimal, total_loans_portfolio: decimal, active_loans_count: z.number().int(),
   pending_loan_approvals: z.number().int(), default_count: z.number().int(),
   default_rate: decimal, monthly_contributions: decimal,
-})
+}).partial().required({sacco_id: true})
 
 function validated<T extends z.ZodTypeAny>(schema: T, data: unknown): z.output<T> {
   const result = schema.safeParse(data)
@@ -5909,10 +5909,14 @@ export const api = {
 
   adminRoles: {
     getPermissionCatalog: () =>
-      apiCall<{ categories: Array<{ category: string; permissions: Array<{ code: string; label: string; category: string; sensitivity: string; description: string }> }> }>(
+      apiCall<{ categories: Array<{ category: string; permissions: Array<{ code: string; label: string; category: string; sensitivity: string; screen?: string | null; description: string }> }> }>(
         'GET', '/saccoadmin/permissions/'
       ),
 
+    templates: () => listRows<{code:string; name:string; permissions:string[]; usual_scope:string}>('/saccoadmin/role-templates/'),
+    fromTemplate: (code: string, name: string) => apiCall<{id?:string; approval_request_id?:string}>('POST','/saccoadmin/roles/', {
+      from_template: z.string().trim().min(1).parse(code), name: z.string().trim().min(1).parse(name),
+    }),
     getRoles: () => listRows('/saccoadmin/roles/'),
 
     getRole: (id: string) => apiCall<any>('GET', `/saccoadmin/roles/${uuid(id)}/`),

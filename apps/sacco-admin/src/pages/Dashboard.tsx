@@ -1,3 +1,5 @@
+import { useCapabilities, useScreenHints } from '../hooks/useCapabilities'
+import { canSeeCard, canOpen } from '../hooks/access'
 import { useSaccoAdminDashboard, useDisbursementsDashboard, useContributionsDashboard } from '../hooks/useSaccoAdminDashboard'
 import { useLiquidityStatus, useNPLDashboard } from '../hooks/useLiquidityNpl'
 import { useSacco } from '../hooks/useSacco'
@@ -15,6 +17,11 @@ function MetricCard({ label, value, delta, deltaColor = 'text-mint-600' }: { lab
 }
 
 export function Dashboard() {
+  const { data: access } = useCapabilities()
+  const hints = useScreenHints()
+  const permissions = access?.admin_permissions
+  const modern = !!permissions?.some(p=>p.startsWith('DASHBOARD_')) || hints.some(p=>p.code.startsWith('DASHBOARD_'))
+  const card = (code:string) => canSeeCard(permissions, code, modern)
   const { data, isLoading, error } = useSaccoAdminDashboard()
   const { data: disbursements, isError: payoutError } = useDisbursementsDashboard()
   const { data: contributions, isError: contributionError } = useContributionsDashboard()
@@ -48,7 +55,7 @@ export function Dashboard() {
     { bg: 'bg-amber-50', text: `${d.pending_loan_approvals} loans in the application process`, borderColor: 'border-l-amber-500', textColor: 'text-amber-700', path: '/loans' },
     { bg: 'bg-red-50', text: `${d.members_in_arrears} defaulted loans`, borderColor: 'border-l-red-500', textColor: 'text-red-700', path: '/collections' },
     { bg: 'bg-blue-50', text: `${pendingKyc} KYC documents pending verification`, borderColor: 'border-l-blue-500', textColor: 'text-blue-700', path: '/kyc' },
-  ]
+  ].filter(a => !a.text.startsWith('undefined') && canOpen(a.path, permissions, hints))
 
   return (
     <div className="p-5">
@@ -71,16 +78,16 @@ export function Dashboard() {
 
       {/* Primary Metrics */}
       <div className="grid grid-cols-4 gap-3 mb-5">
-        <MetricCard label="Total members" value={d.total_members.toLocaleString()} />
-        <MetricCard label="Total savings" value={fmt(d.total_savings_kes)} />
-        <MetricCard label="Active loans" value={d.active_loans_count.toLocaleString()} delta={`${fmt(d.active_loans_kes)} outstanding`} deltaColor="text-amber-600" />
-        <MetricCard label="Default rate" value={`${d.default_rate_pct}%`} deltaColor="text-red-700" />
+        {card('MEMBERS') && d.total_members != null && <MetricCard label="Total members" value={d.total_members.toLocaleString()} />}
+        {card('SAVINGS') && d.total_savings_kes != null && <MetricCard label="Total savings" value={fmt(d.total_savings_kes)} />}
+        {card('LOANS') && d.active_loans_count != null && d.active_loans_kes != null && <MetricCard label="Active loans" value={d.active_loans_count.toLocaleString()} delta={`${fmt(d.active_loans_kes)} outstanding`} deltaColor="text-amber-600" />}
+        {card('ARREARS') && d.default_rate_pct != null && <MetricCard label="Default rate" value={`${d.default_rate_pct}%`} deltaColor="text-red-700" />}
       </div>
 
       {/* Liquidity & NPL Analytics Widgets */}
       <div className="grid grid-cols-2 gap-4 mb-5">
         {/* Liquidity Status Card */}
-        <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
+        {card('LIQUIDITY') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="flex justify-between items-center mb-3">
             <div className="font-semibold text-sm text-ink">Liquidity Status & Reserves</div>
             {liquidity && (
@@ -107,10 +114,10 @@ export function Dashboard() {
               </span>
             </div>
           </div>
-        </div>
+        </div>}
 
         {/* NPL Non-Performing Loans Classification */}
-        <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
+        {card('ARREARS') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="flex justify-between items-center mb-3">
             <div className="font-semibold text-sm text-ink">Non-Performing Loans (NPL)</div>
             <span className="text-xs font-bold text-red-700">
@@ -135,12 +142,12 @@ export function Dashboard() {
               <div className="text-sm font-bold text-red-950">{npl?.loss.loan_count ?? '—'}</div>
             </div>
           </div>
-        </div>
+        </div>}
       </div>
 
       {/* Disbursements & Contributions */}
       <div className="grid grid-cols-2 gap-4 mb-5">
-        <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
+        {card('FINANCIALS') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="font-semibold text-sm text-ink mb-3">Disbursements</div>
           {disbursements ? (
             <div className="space-y-2">
@@ -160,8 +167,8 @@ export function Dashboard() {
           ) : (
             <div className="text-xs text-ink-muted">{payoutError ? 'Disbursements unavailable' : 'Loading disbursements…'}</div>
           )}
-        </div>
-        <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
+        </div>}
+        {card('FINANCIALS') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="font-semibold text-sm text-ink mb-3">Contributions</div>
           {contributions ? (
             <div className="space-y-2">
@@ -187,10 +194,10 @@ export function Dashboard() {
           ) : (
             <div className="text-xs text-ink-muted">{contributionError ? 'Contributions unavailable' : 'Loading contributions…'}</div>
           )}
-        </div>
+        </div>}
       </div>
 
-      {/* Pending actions */}
+      {card('APPROVALS') && (
       <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
         <div className="font-semibold text-sm text-ink mb-3">Pending actions</div>
         {pendingActions.map((a, i) => (
@@ -198,7 +205,7 @@ export function Dashboard() {
             {a.text}
           </div>
         ))}
-      </div>
+      </div>)}
     </div>
   )
 }

@@ -1007,3 +1007,21 @@ test('F01 menus and deep links share feature checks and explain server denials',
   handle = () => [403,{error_code:'FEATURE_DISABLED',errors:{feature:'SAVINGS'}}]
   await assert.rejects(api.auth.getCapabilities(id),{code:'FEATURE_DISABLED',message:'Not part of your plan · SAVINGS'})
 })
+
+test('F02 permissions guard deep links and missing cards, templates use exact payload',async()=>{
+  const {canOpen,canSeeCard}=require('../../apps/sacco-admin/src/hooks/access.ts')
+  const hints=[{screen:'members',code:'VIEW_MEMBERS'}]
+  assert.equal(canOpen('/members/123',[],hints),false)
+  assert.equal(canOpen('/members/123',['VIEW_MEMBERS'],hints),true)
+  assert.equal(canSeeCard([], 'SAVINGS',true),false)
+  assert.equal(canSeeCard(['DASHBOARD_LOANS_VIEW'],'LOANS',true),true)
+  handle=({url,data})=>{
+    if(url.endsWith('/stats/'))return [200,{sacco_id:id,total_members:5}]
+    if(url.endsWith('/role-templates/'))return [200,[{code:'LOANS_OFFICER',name:'Loans officer',permissions:[],usual_scope:'BRANCHES'}]]
+    assert.deepEqual(JSON.parse(data),{from_template:'LOANS_OFFICER',name:'Loans officer'})
+    return [202,{approval_request_id:id}]
+  }
+  assert.equal((await api.saccoAdmin.getDashboard()).total_savings_kes,undefined)
+  const [template]=await api.adminRoles.templates()
+  assert.equal((await api.adminRoles.fromTemplate(template.code,template.name)).approval_request_id,id)
+})
