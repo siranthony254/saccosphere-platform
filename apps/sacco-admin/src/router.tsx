@@ -1,3 +1,4 @@
+import { Agents } from './pages/Agents'
 import { AISettings } from './pages/AISettings'
 import { Branches } from './pages/Branches'
 import { lazy, Suspense, type ReactNode } from 'react'
@@ -84,6 +85,7 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: 'branches', element: <Branches /> },
       { path: 'ai-settings', element: <AISettings /> },
+      { path: 'agents', element: <Agents /> },
       { path: 'dashboard', element: <Dashboard /> },
       { path: 'members', element: <MembersList /> },
       { path: 'members/add', element: <AddMember /> },

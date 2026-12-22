@@ -212,6 +212,7 @@ export const NotificationCategorySchema = z.enum([
 export type NotificationCategory = z.infer<typeof NotificationCategorySchema>
 
 export const NotificationSchema = z.object({
+  sent_automatically: z.boolean().optional(),
   id: z.string().uuid(),
   title: z.string(),
   message: z.string(),

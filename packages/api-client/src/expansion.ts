@@ -87,3 +87,47 @@ export const transfers = {
     sacco_id:id(sacco),to_branch_id:id(to),reason:required(reason)
   },{saccoId:id(sacco)}),
 }
+
+const uid=z.string().uuid()
+const named=z.object({id:uid,name:z.string()})
+const working=z.object({start:z.string(),end:z.string(),weekdays_only:z.boolean()})
+const agent=z.object({
+  id:uid,code:z.string(),name:z.string(),status:z.enum(['ACTIVE','PAUSED','PAUSED_BUDGET','OFF']),
+  staff_account_name:z.string(), scope:z.object({kind:z.string(),branch_ids:z.array(uid).optional()}),
+  working_hours:working, autonomy:z.record(z.string(),z.number().int().min(1).max(4)),
+  monthly_cap:kes,spent_this_month:kes,waiting_proposals:z.number().int()
+})
+export type Agent=z.infer<typeof agent>
+const proposal=z.object({
+  id:uid,agent:named,action:z.string(),subject:z.object({type:z.string(),id:uid,label:z.string()}),
+  branch:named.nullable(),content:z.string(),reason:z.string(),status:z.string(),created_at:z.string(),expires_at:z.string(),
+})
+const message=z.object({code:z.string(),name:z.string(),sample_en:z.string(),sample_sw:z.string(),approved:z.boolean()})
+const activity=z.object({id:uid,action:z.string(),reason:z.string(),run_id:uid.optional(),created_at:z.string().optional()})
+async function cursorPage<T>(url:string,schema:z.ZodType<T>,params:Record<string,string|undefined>){
+  return z.object({results:z.array(schema),next_cursor:z.string().nullish()}).parse(await apiCall('GET',url,undefined,{params}))
+}
+type Decision={approval_request_id?:string;id?:string;status?:string}
+const act=(path:string,data?:unknown)=>apiCall<Decision>('POST','/agents/'+path+'/',data)
+export const agents={
+  list:()=>rows('/agents/',agent),
+  catalog:()=>rows('/agents/catalog/',z.object({code:z.string(),name:z.string(),description:z.string(),
+    actions:z.array(z.string()),max_autonomy:z.union([z.number(),z.record(z.string(),z.number())])})),
+  create:(code:string,scope:{kind:ScopeKind;branch_ids:string[]},working_hours:Agent['working_hours'],monthly_cap:string)=>
+    apiCall<Decision>('POST','/agents/',{code:required(code),scope,working_hours:working.parse(working_hours),monthly_cap:kes.parse(monthly_cap)}),
+  update:(key:string,body:Partial<Pick<Agent,'autonomy'|'working_hours'|'monthly_cap'|'scope'>>)=>
+    apiCall<Decision>('PATCH','/agents/'+id(key)+'/',agent.pick({autonomy:true,working_hours:true,monthly_cap:true,scope:true}).partial().parse(body)),
+  pause:(key:string,paused:boolean)=>act(id(key)+(paused?'/pause':'/resume')),
+  pauseAll:(paused:boolean)=>act(paused?'pause-all':'resume-all'),
+  proposals:(status:string,agent?:string,cursor?:string)=>cursorPage('/agents/proposals/',proposal,{status,agent,cursor}),
+  approve:(key:string,edited?:string)=>act('proposals/'+id(key)+'/approve',edited?{edited_content:required(edited)}:{}),
+  reject:(key:string,reason:string)=>act('proposals/'+id(key)+'/reject',{reason:required(reason)}),
+  feedback:(key:string,rating:number,note:string)=>act('proposals/'+id(key)+'/feedback',{rating:z.number().int().min(1).max(5).parse(rating),note}),
+  activity:(params:{agent?:string;member?:string;from?:string;to?:string;cursor?:string})=>cursorPage('/agents/activity/',activity,params),
+  run:(key:string)=>apiCall<Record<string,unknown>>('GET','/agents/runs/'+id(key)+'/'),
+  messages:()=>rows('/agents/message-kinds/',message.extend({id:uid})),
+  addMessage:(body:z.infer<typeof message>)=>act('message-kinds',message.parse({...body,approved:false})),
+  editMessage:(key:string,body:Partial<z.infer<typeof message>>)=>apiCall<Decision>('PATCH','/agents/message-kinds/'+id(key)+'/',message.partial().parse(body)),
+  overview:()=>rows('/agents/super/overview/',z.object({sacco_id:uid,sacco_name:z.string(),agents:z.number(),spend:kes,error_rate:z.union([z.string(),z.number()])})),
+  stopPlatform:()=>act('super/pause-all'),
+}

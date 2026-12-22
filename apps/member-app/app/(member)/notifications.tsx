@@ -140,6 +140,12 @@ function NotifItem({ notification: n }: { notification: Notification }) {
       <View style={{ flex: 1 }}>
         <Text style={{ color: c.text, fontSize: 13, fontWeight: '600', marginBottom: 2 }}>{n.title}</Text>
         <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 4 }}>{n.message}</Text>
+        {n.sent_automatically && <View>
+          <Text style={{color:c.textMuted}}>Sent automatically</Text>
+          <TouchableOpacity onPress={event=>{event.stopPropagation();router.push('/(member)/support')}}>
+            <Text style={{color:c.accent,paddingVertical:8}}>Talk to a person</Text>
+          </TouchableOpacity>
+        </View>}
         <Text style={{ color: c.textMuted, fontSize: 13 }}>{timeAgo}</Text>
       </View>
       {!n.is_read && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.danger, marginTop: 4, flexShrink: 0 }} />}

@@ -1,3 +1,4 @@
+import { AgentOverview } from './AgentOverview'
 import { AIUsage } from './AIUsage'
 import { SnapshotStatus } from './SnapshotStatus'
 import { useQuery } from '@tanstack/react-query'
@@ -140,6 +141,7 @@ export function SystemHealth() {
 
       <SnapshotStatus />
       <AIUsage />
+      <AgentOverview />
       <div className="grid grid-cols-2 gap-4 mb-5">
         <MetricCard
           label="Readiness status"

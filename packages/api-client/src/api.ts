@@ -1745,6 +1745,7 @@ export const api = {
       const items = await listRows('/notifications/')
       return items.map((n: any) =>
         NotificationSchema.parse({
+          sent_automatically: n.sent_automatically === true,
           id: String(n.id),
           title: String(n.title ?? ''),
           message: String(n.message ?? ''),

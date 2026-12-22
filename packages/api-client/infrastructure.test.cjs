@@ -1093,3 +1093,22 @@ test('F07 member and admin transfer bodies differ, approval does not imply settl
   await client.transfers.ask(id,id,'Move')
   assert.equal((await client.transfers.submit(id,id,'Move')).approval_request_id,id)
 })
+
+test('F08 agent proposal review, pause and second-approval contracts',async()=>{
+  const agents=client.agents
+  const row={id,agent:{id,name:'Arrears follow-up'},action:'SEND_APPROVED_MESSAGE',subject:{type:'LOAN',id,label:'Loan L-00231'},branch:{id,name:'Kisumu branch'},content:'Habari',reason:'Second missed payment',status:'WAITING',created_at:'2027-02-03T05:10:00Z',expires_at:'2027-02-04T05:10:00Z'}
+  handle=({url,params,data,method})=>{
+    if(url==='/agents/proposals/'){assert.equal(params.status,'WAITING');return [200,{results:[row],next_cursor:'another'}]}
+    if(url.endsWith('/approve/'))assert.deepEqual(JSON.parse(data),{edited_content:'Edited'})
+    if(url.endsWith('/reject/'))assert.deepEqual(JSON.parse(data),{reason:'Incorrect'})
+    if(method==='patch')return [202,{data:{approval_request_id:id}}]
+    return [200,{status:'PAUSED'}]
+  }
+  assert.equal((await agents.proposals('WAITING')).next_cursor,'another')
+  await agents.approve(id,'Edited')
+  await agents.reject(id,'Incorrect')
+  assert.throws(()=>agents.feedback(id,6,''))
+  assert.throws(()=>agents.update(id,{autonomy:{SEND:5}}))
+  assert.equal((await agents.update(id,{autonomy:{SEND:4}})).approval_request_id,id)
+  assert.equal((await agents.pause(id,true)).status,'PAUSED')
+})
