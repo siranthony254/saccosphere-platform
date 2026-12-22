@@ -1,3 +1,4 @@
+import { AdminAsk } from '../components/AdminAsk'
 import { useState } from 'react'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { gateway, nairobiToday } from '@saccosphere/api-client'
@@ -33,5 +34,6 @@ export function AISettings() {
       {usage.data.by_task.map(t=><p key={t.task}>{t.task} · {t.calls} calls · KES {t.cost}</p>)}
       <strong>Total KES {usage.data.total}</strong>
     </div>}
+    <AdminAsk />
   </section>
 }
