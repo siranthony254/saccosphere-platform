@@ -131,3 +131,23 @@ export const agents={
   overview:()=>rows('/agents/super/overview/',z.object({sacco_id:uid,sacco_name:z.string(),agents:z.number(),spend:kes,error_rate:z.union([z.string(),z.number()])})),
   stopPlatform:()=>act('super/pause-all'),
 }
+
+const brief = z.object({
+  business_date:z.string(),scope_label:z.string(),summary:z.string(),
+  top_items:z.array(z.object({title:z.string(),why:z.string(),link:z.string()})),
+  figures:z.record(z.string(),z.unknown()),generated_at:z.string(),
+})
+const comparison=z.object({
+  branch:named,members:z.number(),members_change:z.number(),savings:kes,loans_out:kes,
+  arrears_30_pct:z.union([z.string(),z.number()]),npl_pct:z.union([z.string(),z.number()]),
+  new_loans_count:z.number(),new_loans_value:kes,collected:kes,due:kes,
+  waiting_decisions:z.number(),open_help_requests:z.number(),flagged:z.boolean(),
+})
+export const leadership={
+  compare:(month:string)=>rows('/dashboard/branch-comparison/',comparison,{month:period(month)}),
+  today:async()=>{
+    try{return brief.parse(await apiCall('GET','/agents/briefs/today/'))}
+    catch(error){if((error as {status?:number}).status===404)return null;throw error}
+  },
+  history:(from:string,to:string)=>rows('/agents/briefs/',brief,{from,to}),
+}

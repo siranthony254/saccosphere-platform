@@ -1,3 +1,4 @@
+import { Leadership } from '../components/Leadership'
 import { useCapabilities, useScreenHints } from '../hooks/useCapabilities'
 import { canSeeCard, canOpen } from '../hooks/access'
 import { useSaccoAdminDashboard, useDisbursementsDashboard, useContributionsDashboard } from '../hooks/useSaccoAdminDashboard'
@@ -76,6 +77,7 @@ export function Dashboard() {
         </div>
       </div>
 
+      <Leadership />
       {/* Primary Metrics */}
       <div className="grid grid-cols-4 gap-3 mb-5">
         {card('MEMBERS') && d.total_members != null && <MetricCard label="Total members" value={d.total_members.toLocaleString()} />}

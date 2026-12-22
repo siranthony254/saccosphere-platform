@@ -1112,3 +1112,16 @@ test('F08 agent proposal review, pause and second-approval contracts',async()=>{
   assert.equal((await agents.update(id,{autonomy:{SEND:4}})).approval_request_id,id)
   assert.equal((await agents.pause(id,true)).status,'PAUSED')
 })
+
+test('F09 comparison uses Nairobi month, brief handles unavailable and historical responses',async()=>{
+  const brief={business_date:'2027-01-14',scope_label:'West',summary:'Ready',top_items:[],figures:{},generated_at:'2027-01-14T05:10:00Z'}
+  handle=({url,params})=>{
+    if(url.endsWith('/today/'))return [404,{error_code:'NOT_FOUND'}]
+    if(url.endsWith('/briefs/')){assert.equal(params.from,brief.business_date);return [200,[brief]]}
+    assert.equal(params.month,'2027-01')
+    return [200,[{branch:{id,name:'West'},members:4,members_change:-1,savings:'10.50',loans_out:'1.00',arrears_30_pct:'0.00',npl_pct:'0.00',new_loans_count:0,new_loans_value:'0.00',collected:'1.00',due:'0.00',waiting_decisions:1,open_help_requests:1,flagged:true}]]
+  }
+  assert.equal(await client.leadership.today(),null)
+  assert.deepEqual((await client.leadership.history(brief.business_date,brief.business_date))[0],brief)
+  assert.ok((await client.leadership.compare('2027-01'))[0].flagged)
+})
