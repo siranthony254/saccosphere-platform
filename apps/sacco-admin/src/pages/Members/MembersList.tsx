@@ -1,3 +1,4 @@
+import { useMultipleBranches } from '../../hooks/useCapabilities'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
@@ -16,6 +17,7 @@ const statusColors: Record<string, { bg: string; color: string }> = {
 }
 
 export function MembersList() {
+  const multiple = useMultipleBranches()
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
@@ -126,7 +128,7 @@ export function MembersList() {
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-2 border-b border-[#e5ede9]">
-                {['Member', 'Member No.', 'BOSA + FOSA (KES)', 'Active loans', 'Deposits (30 days)', 'KYC', 'Status', ''].map(h => (
+                {['Member', 'Member No.', ...(multiple ? ['Home branch'] : []), 'BOSA + FOSA (KES)', 'Active loans', 'Deposits (30 days)', 'KYC', 'Status', ''].map(h => (
                   <th key={h} className="text-left px-3 py-2 text-[11px] text-ink-muted font-medium">{h}</th>
                 ))}
               </tr>
@@ -160,6 +162,7 @@ export function MembersList() {
                         </div>
                       </td>
                       <td className="px-3 py-2.5 text-xs text-ink-muted font-mono">{m.member_number || '—'}</td>
+                      {multiple && <td>{m.home_branch?.name ?? '—'}</td>}
                       <td className="px-3 py-2.5">{savings(m)?.toLocaleString() ?? '—'}</td>
                       <td className="px-3 py-2.5">{m.active_loans_count ?? '—'}{m.active_loans_kes != null && m.active_loans_count ? ' · KES ' + m.active_loans_kes.toLocaleString() : ''}</td>
                       <td className="px-3 py-2.5">{m.monthly_contribution == null ? '—' : 'KES ' + m.monthly_contribution.toLocaleString()}</td>

@@ -68,3 +68,7 @@ export function useScreenHints() {
   const catalog = useQuery({queryKey:['admin-permission-catalog'], queryFn: api.adminRoles.getPermissionCatalog, staleTime: 60000})
   return catalog.data?.categories.flatMap(group => group.permissions) ?? []
 }
+
+export function useMultipleBranches() {
+  return (useCapabilities().data?.branch_scope?.branches.length ?? 0) > 1
+}

@@ -682,6 +682,7 @@ const normalizeMembership = (membership: any): Membership => {
   }
 
   return MembershipSchema.parse({
+    home_branch: membership.home_branch,
     id: membership.id,
     sacco_id: saccoIdStr,
     sacco_slug:
@@ -761,6 +762,7 @@ const normalizeAdminMember = (member: any): AdminMember => {
   const activeLoans = Array.isArray(member.active_loans) ? member.active_loans : []
 
   return AdminMemberSchema.parse({
+    home_branch: member.home_branch,
     id: String(member.id ?? user.id ?? ''),
     user_id: member.user?.id ? String(member.user.id) : member.user_id ? String(member.user_id) : user.id ? String(user.id) : null,
     application_id: member.application_id ? String(member.application_id) : null,
@@ -1959,6 +1961,7 @@ export const api = {
 
   applications: {
     submit: async (data: {
+      branch_id?: string
       sacco_slug: string
       form_data: Record<string, unknown>
     }) => {
@@ -1978,6 +1981,7 @@ export const api = {
       
       const membership = await apiCall<any>('POST', '/members/memberships/', {
         sacco: sacco.id,
+        ...(data.branch_id ? {branch_id:uuid(data.branch_id)} : {}),
         custom_fields: customFields,
         employment_status: employmentStatus,
         employer_name: employerName,
@@ -2838,6 +2842,7 @@ export const api = {
         contribution_rate_pct: validated(decimal, response.contribution_rate_pct),
         recent_contributions: Array.isArray(response.recent_contributions)
           ? response.recent_contributions.map((item: any) => ({
+              branch: item.branch,
               member_name: item.member_name,
               member_number: item.member_number,
               amount: Number(item.amount ?? 0),
@@ -3184,6 +3189,7 @@ export const api = {
         count: items.length,
         results: items.map((item: any) => ({
           loan_id: item.loan_id,
+          branch: item.branch,
           member_name: item.member_name,
           member_number: item.member_number,
           loan_type_name: item.loan_type_name,

@@ -1,3 +1,4 @@
+import { branchRef } from './expansion'
 import { organisationType } from './expansion'
 import { z } from 'zod'
 import { TransactionSchema } from './member'
@@ -63,6 +64,7 @@ export const ContributionsDashboardSchema = z.object({
   }),
   contribution_rate_pct: z.number(),
   recent_contributions: z.array(z.object({
+    branch: branchRef.nullish(),
     member_name: z.string(),
     member_number: z.string(),
     amount: z.number(),
@@ -73,6 +75,7 @@ export const ContributionsDashboardSchema = z.object({
 export type ContributionsDashboard = z.infer<typeof ContributionsDashboardSchema>
 
 export const AdminMemberSchema = z.object({
+  home_branch: branchRef.nullish(),
   id: z.string().uuid(),
   user_id: z.string().uuid().nullable().optional(), // backend user UUID — used for roles lookup
   // The SaccoApplication id for this member's most recent application —
@@ -136,6 +139,7 @@ export const AdminMemberSchema = z.object({
 export type AdminMember = z.infer<typeof AdminMemberSchema>
 
 export const AdminLoanSchema = z.object({
+  branch: branchRef.nullish(),
   id: z.string().uuid(),
   ref: z.string(),
   member_name: z.string(),

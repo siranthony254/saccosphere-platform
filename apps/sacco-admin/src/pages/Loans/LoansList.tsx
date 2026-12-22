@@ -1,3 +1,4 @@
+import { useMultipleBranches } from '../../hooks/useCapabilities'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { useState } from 'react'
 import { useAdminLoans, useReviewLoan, useRunCRBCheck } from '../../hooks/useLoans'
@@ -26,6 +27,7 @@ const VALID_TRANSITIONS: Record<string, { canMoveToReview: boolean; canApprove: 
 }
 
 export function LoansList() {
+  const multiple = useMultipleBranches()
   const [statusFilter, setStatusFilter] = useState('all')
   const { data, isLoading, isError } = useAdminLoans({ status: statusFilter === 'all' ? undefined : statusFilter })
   const { mutate: reviewLoan, isPending: reviewing } = useReviewLoan()
@@ -160,6 +162,7 @@ export function LoansList() {
                   </div>
                   <div>
                     <div className="font-medium text-sm">{loan.member_name}</div>
+                    {multiple && <div className="text-xs">Branch · {loan.branch?.name ?? '—'}</div>}
                     <div className="text-[10px] text-ink-faint font-mono">{loan.member_number}</div>
                   </div>
                 </div>

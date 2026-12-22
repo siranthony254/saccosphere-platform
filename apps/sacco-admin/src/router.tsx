@@ -1,3 +1,4 @@
+import { Branches } from './pages/Branches'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppShell } from './components/layout/AppShell'
@@ -80,6 +81,7 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
+      { path: 'branches', element: <Branches /> },
       { path: 'dashboard', element: <Dashboard /> },
       { path: 'members', element: <MembersList /> },
       { path: 'members/add', element: <AddMember /> },

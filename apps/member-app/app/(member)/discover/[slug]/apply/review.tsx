@@ -1,3 +1,5 @@
+import { branches } from '@saccosphere/api-client'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { View, Text, TouchableOpacity, ScrollView, Alert, ActivityIndicator } from 'react-native'
 import { useLocalSearchParams, router } from 'expo-router'
@@ -18,6 +20,13 @@ export default function ApplyReviewScreen() {
   const { data: config, isLoading: isLoadingConfig } = useSaccoConfig(slug ?? '')
   const { data: userProfile } = useProfile()
   const { mutateAsync: submitApplication } = useSubmitMembershipApplication()
+  const [branchId, setBranchId] = useState('')
+  const branchQuery = useQuery({
+    queryKey:['public-branches',saccoSlug], queryFn:()=>branches.publicList(saccoSlug!), enabled:!!saccoSlug, retry:false,
+  })
+  const county = String(formData.county ?? (userProfile as {county?:string})?.county ?? '').trim().toLowerCase()
+  const choices = [...(branchQuery.data ?? [])].sort((a,b)=>
+    Number(b.county.toLowerCase()===county)-Number(a.county.toLowerCase()===county) || a.name.localeCompare(b.name))
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Already submitted (e.g. member came back to this screen after
@@ -63,6 +72,7 @@ export default function ApplyReviewScreen() {
     try {
       const result = await submitApplication({
         sacco_slug: saccoSlug,
+        branch_id: choices.length > 1 && choices.some(b=>b.id===branchId) ? branchId : undefined,
         form_data: formData,
       })
       setSubmissionResult({ membershipId: result.id, applicationId: result.application_id })
@@ -145,6 +155,15 @@ export default function ApplyReviewScreen() {
         </View>
 
         {/* Submit button */}
+        {!alreadySubmitted && choices.length > 1 && <View style={{padding:16}}>
+          <Text style={{color:c.text,fontWeight:'700'}}>Home branch</Text>
+          {[...choices,{id:'',name:'Not sure',county:''}].map(b=><TouchableOpacity key={b.id} accessibilityRole="radio"
+            accessibilityState={{checked:branchId===b.id}} disabled={isSubmitting} onPress={()=>setBranchId(b.id)}>
+            <Text style={{color:branchId===b.id?c.accent:c.text,paddingVertical:10}}>
+              {branchId===b.id?'● ':'○ '}{b.name}{b.county?' · '+b.county:''}
+            </Text>
+          </TouchableOpacity>)}
+        </View>}
         <TouchableOpacity
           className="mx-4 py-3 rounded-xl items-center"
           style={!canSubmit && !alreadySubmitted ? { backgroundColor: c.surface } : { backgroundColor: c.accent }}

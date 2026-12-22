@@ -35,6 +35,7 @@ type Grant = { code: string; screen?: string | null }
 export function canOpen(path: string, permissions?: string[], hints: Grant[] = []) {
   const key = path.toLowerCase().replace(/\/+$/, '')
   const parent = '/' + key.split('/')[1]
+  if (parent === '/branches') return !!permissions?.includes('BRANCH_VIEW')
   const mapped = hints.filter(p => p.screen && '/' + p.screen.toLowerCase().replace(/^\/+|\/+$/g,'') === key)
   if (mapped.length) return mapped.some(p => permissions?.includes(p.code))
   if (hints.some(p => p.screen) && parent !== key) return canOpen(parent, permissions, hints)

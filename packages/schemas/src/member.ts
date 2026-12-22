@@ -1,3 +1,4 @@
+import { branchRef } from './expansion'
 import { z } from 'zod'
 
 // ─── MEMBERSHIP ───────────────────────────────────────────────────────────────
@@ -17,6 +18,7 @@ export const MembershipStatusSchema = z.enum([
 export type MembershipStatus = z.infer<typeof MembershipStatusSchema>
 
 export const MembershipSchema = z.object({
+  home_branch: branchRef.nullish(),
   id: z.string().uuid(),
   sacco_id: z.string().uuid(),
   sacco_slug: z.string(),

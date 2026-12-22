@@ -7,6 +7,11 @@ export const capabilityExtras = z.object({
   organisation: z.object({ type: organisationType, type_label: z.string() }).nullish(),
   terms: z.object({ organisation: z.string(), organisations: z.string(), member: z.string(), members: z.string() }).nullish(),
   features: z.record(z.string(), z.object({ enabled: z.boolean(), reason: z.string().nullable() })).optional(),
+  branch_scope: z.object({
+    kind:z.enum(['SACCO','REGIONS','BRANCHES']), can_view_all:z.boolean(),
+    regions:z.array(z.object({id:z.string().uuid(),name:z.string()})),
+    branches:z.array(z.object({id:z.string().uuid(),name:z.string(),code:z.string(),region_id:z.string().uuid().nullable()}))
+  }).nullish(),
   features_version: z.number().int().optional(),
 })
 export type CapabilityExtras = z.infer<typeof capabilityExtras>
@@ -25,3 +30,14 @@ export const organisationPreview = z.object({
   features_lost: z.array(z.string()), features_gained: z.array(z.string()),
 })
 export const queuedApproval = z.object({ approval_request_id: z.string().uuid() })
+
+export const branchRef = z.object({id:z.string().uuid(), code:z.string(), name:z.string()})
+export type BranchRef = z.infer<typeof branchRef>
+export const region = branchRef.extend({ is_active:z.boolean().optional() })
+export const branch = branchRef.extend({
+  region: branchRef.nullable(), county:z.string(), address:z.string(), phone:z.string(),
+  is_head_office:z.boolean(), status:z.string(), opened_on:z.string(), closed_on:z.string().nullable(),
+  member_count:z.number().int(),
+})
+export type Branch = z.infer<typeof branch>
+export const publicBranch = branchRef.omit({code:true}).extend({county:z.string()})

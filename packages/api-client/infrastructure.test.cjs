@@ -1025,3 +1025,17 @@ test('F02 permissions guard deep links and missing cards, templates use exact pa
   const [template]=await api.adminRoles.templates()
   assert.equal((await api.adminRoles.fromTemplate(template.code,template.name)).approval_request_id,id)
 })
+
+test('F03 branches page completely, use public slug and retain branch conflict counts',async()=>{
+  const item={id,name:'Kisumu branch',code:'KSM',county:'Kisumu',region:null,address:'...',phone:'+2547',is_head_office:false,status:'OPEN',opened_on:'2027-01-05',closed_on:null,member_count:412}
+  handle=({url,method,data})=>{
+    if(url.endsWith('/close/'))return [409,{error_code:'BRANCH_NOT_EMPTY',errors:{members:412}}]
+    if(url.includes('/public/')){assert.equal(url,'/branches/public/kisumu/');return [200,[item]]}
+    if(method==='post'){assert.ok(!('id' in JSON.parse(data)));return [201,item]}
+    return [200,{results:[item],next:null}]
+  }
+  assert.equal((await client.branches.list())[0].member_count,412)
+  assert.equal((await client.branches.publicList('kisumu'))[0].county,'Kisumu')
+  await client.branches.create(item)
+  await assert.rejects(client.branches.close(id),{code:'BRANCH_NOT_EMPTY'})
+})

@@ -48,6 +48,7 @@ export function AppShell() {
   const hints = useScreenHints()
   const allowed = (path: string) => canOpen(path, access?.admin_permissions, hints)
   const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | null; description: string }[] = [
+    ...(access?.admin_permissions?.includes('BRANCH_VIEW') ? [{ path: '/branches', label: 'Branches', icon: 'users' as IconName, badge: null, description: 'Branches' }] : []),
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard', badge: null, description: "A snapshot of your SACCO right now — members, savings, loans and what needs your attention today." },
     { path: '/approvals', label: 'Maker-Checker', icon: 'user-check', badge: null, description: 'Sensitive actions that need a second admin to approve before they take effect, so no single person can move money alone.' },
     { path: '/members', label: terms.members.charAt(0).toUpperCase() + terms.members.slice(1), icon: 'users', badge: null, description: 'Search, view and manage everyone who belongs to this SACCO.' },

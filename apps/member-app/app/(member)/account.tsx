@@ -154,7 +154,7 @@ export default function AccountScreen() {
             return (
               <View key={membership.id} style={{ paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
-                  <Text style={{ flex: 1, color: c.text, fontSize: 13, fontWeight: '600' }}>{membership.sacco_name}</Text>
+                  <Text style={{ flex: 1, color: c.text, fontSize: 13, fontWeight: '600' }}>{membership.sacco_name}{membership.home_branch && membership.home_branch.name !== 'Main branch' ? ' · '+membership.home_branch.name : ''}</Text>
                   {unread > 0 && <Badge label={`${unread > 99 ? '99+' : unread} new`} variant="warning" />}
                   <Badge label="Active" variant="success" />
                 </View>

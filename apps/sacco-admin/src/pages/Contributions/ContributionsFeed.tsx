@@ -1,7 +1,9 @@
+import { useMultipleBranches } from '../../hooks/useCapabilities'
 import { useContributionsDashboard } from '../../hooks/useSaccoAdminDashboard'
 import { InfoTip } from '@saccosphere/ui'
 
 export function ContributionsFeed() {
+  const multiple = useMultipleBranches()
   const { data: dashboard, isLoading, error } = useContributionsDashboard()
 
   if (isLoading) {
@@ -79,7 +81,7 @@ export function ContributionsFeed() {
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-surface-2">
-              {['Date', 'Member', 'Amount (KES)', 'Savings type'].map(h => (
+              {['Date', 'Member', ...(multiple ? ['Branch'] : []), 'Amount (KES)', 'Savings type'].map(h => (
                 <th key={h} className="text-left px-3 py-2 text-[11px] text-ink-muted font-medium border-b border-[#e5ede9]">{h}</th>
               ))}
             </tr>
@@ -91,6 +93,7 @@ export function ContributionsFeed() {
                   {new Date(c.date).toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: '2-digit' })}
                 </td>
                 <td className="px-3 py-2.5 font-medium">{c.member_name}</td>
+                {multiple && <td>{c.branch?.name ?? '—'}</td>}
                 <td className="px-3 py-2.5 font-semibold text-mint-600">+{c.amount.toLocaleString()}</td>
                 <td className="px-3 py-2.5 text-xs text-ink-muted">{c.savings_type}</td>
               </tr>
