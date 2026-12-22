@@ -16,6 +16,12 @@ import { z, type ZodType } from 'zod'
 let sessionVersion = 0
 let _accessToken: string | null = null
 let _refreshToken: string | null = null
+let branchId: string | null = null
+export function setBranchId(value:string|null) {
+  if(value !== branchId) sessionVersion++
+  branchId = value
+}
+export const getBranchId = () => branchId
 let _saccoId: string | null = null
 
 export const setAccessToken = (token: string | null): void => {
@@ -32,7 +38,7 @@ export const setRefreshToken = (token: string | null): void => {
 export const getRefreshToken = (): string | null => _refreshToken
 
 export const setSaccoId = (saccoId: string | null): void => {
-  if (_saccoId !== saccoId) sessionVersion++
+  if (_saccoId !== saccoId) { sessionVersion++; branchId = null }
   _saccoId = saccoId
 }
 
@@ -46,6 +52,7 @@ export const clearTokens = (): void => {
   sessionVersion++
   _accessToken = null
   _refreshToken = null
+  branchId = null
   _saccoId = null
 }
 
@@ -139,6 +146,10 @@ axiosInstance.interceptors.request.use(
     }
     if (_saccoId && config.url !== refreshUrl && !config.headers.has('X-Sacco-ID')) {
       config.headers.set('X-Sacco-ID', _saccoId)
+    }
+    if (branchId && config.url !== refreshUrl && !config.url?.startsWith('/accounts/') &&
+        (!config.headers.has('X-Sacco-ID') || config.headers.get('X-Sacco-ID') === _saccoId)) {
+      config.headers.set('X-Branch-ID', branchId)
     }
     config.headers['X-Request-ID'] = generateRequestId()
     return config

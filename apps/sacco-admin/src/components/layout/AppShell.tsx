@@ -1,3 +1,4 @@
+import { ScopeBar } from '../ScopeBar'
 import { useLocation } from 'react-router-dom'
 import { canOpen, pageEnabled } from '../../hooks/access'
 import { defaultTerms } from '@saccosphere/schemas'
@@ -193,6 +194,7 @@ export function AppShell() {
           </p>
         )}
         <main className="min-h-0 flex-1 overflow-y-auto">
+          <ScopeBar />
           {checkingAccess ? <p className="p-5">Checking access…</p> :
             accessError ? <p role="alert" className="p-5">Unable to verify access. Refresh to try again.</p> :
             !pageEnabled(access, pathname) ? <p role="alert" className="p-5">This feature is not part of your plan.</p> :

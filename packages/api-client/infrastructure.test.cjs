@@ -1039,3 +1039,19 @@ test('F03 branches page completely, use public slug and retain branch conflict c
   await client.branches.create(item)
   await assert.rejects(client.branches.close(id),{code:'BRANCH_NOT_EMPTY'})
 })
+
+test('F04 narrows requests, drops branch on SACCO change and scopes assignments',async()=>{
+  client.setSaccoId(id)
+  client.setBranchId(id)
+  handle=({headers,url,data})=>{
+    if(url.includes('capabilities')) assert.equal(headers.get('X-Branch-ID'),undefined)
+    else assert.equal(headers.get('X-Branch-ID'),id)
+    if(data)assert.deepEqual(JSON.parse(data),{user_id:id,role_id:id,scope:{kind:'BRANCHES',branch_ids:[id],region_ids:[]}})
+    return [200,{}]
+  }
+  await api.auth.getCapabilities()
+  await client.assignScope(id,id,'BRANCHES',[id])
+  assert.throws(()=>client.assignScope(id,id,'REGIONS',[]))
+  client.setSaccoId(id.slice(0,-1)+'2')
+  assert.equal(client.getBranchId(),null)
+})

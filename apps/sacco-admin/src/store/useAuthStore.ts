@@ -1,3 +1,4 @@
+import { setBranchId } from '@saccosphere/api-client'
 import { create } from 'zustand'
 import type { User } from '@saccosphere/schemas'
 import { setAccessToken, setSaccoId, clearTokens } from '@saccosphere/api-client'
@@ -18,10 +19,12 @@ export const useAuthStore = create<AuthState>((set) => ({
   setAuth: ({ token, user }) => {
     const saccoId = user.sacco_id ?? null
     setAccessToken(token)
+    setBranchId(null)
     setSaccoId(null)
     set({ accessToken: token, user, saccoId, authReady: true })
   },
   selectContext: (id, explicit) => {
+    setBranchId(null)
     setSaccoId(explicit ? id : null)
     set(state => ({
       saccoId: id,

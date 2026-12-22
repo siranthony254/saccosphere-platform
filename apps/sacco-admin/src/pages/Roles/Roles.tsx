@@ -1,3 +1,5 @@
+import { assignScope, type ScopeKind } from '@saccosphere/api-client'
+import { useCapabilities } from '../../hooks/useCapabilities'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
@@ -242,6 +244,11 @@ function CustomRolesTab() {
 }
 
 function AssignmentsTab() {
+  const scope = useCapabilities().data?.branch_scope
+  const [kind,setKind] = useState<ScopeKind>('BRANCHES')
+  const [chosen,setChosen] = useState<string[]>([])
+  const single = scope?.can_view_all && scope.branches.length===1
+  const options = kind==='REGIONS' ? scope?.regions : scope?.branches
   const queryClient = useQueryClient()
   const [targetUserId, setTargetUserId] = useState('')
   const [roleId, setRoleId] = useState('')
@@ -258,9 +265,10 @@ function AssignmentsTab() {
   })
 
   const assignMutation = useMutation({
-    mutationFn: () => api.adminRoles.createAssignment({ target_user_id: targetUserId, role_id: roleId }),
+    mutationFn: () => scope ? assignScope(targetUserId,roleId,single ? 'SACCO' : kind,chosen) : api.adminRoles.createAssignment({ target_user_id: targetUserId, role_id: roleId }),
     onSuccess: (result: any) => {
       queryClient.invalidateQueries({ queryKey: ['admin-role-assignments'] })
+      setChosen([])
       setTargetUserId('')
       setRoleId('')
       setMsg(result?.id ? 'Role assigned.' : 'Submitted for a second admin to approve.')
@@ -303,6 +311,16 @@ function AssignmentsTab() {
         </div>
         <div>
           <label className="text-ink-muted mb-1 block">Role</label>
+          {scope && !single && <>
+            <select aria-label="Assignment scope" className="border rounded p-2" value={kind} onChange={e=>{setKind(e.target.value as ScopeKind);setChosen([])}}>
+              <option value="BRANCHES">Branches</option>
+              {!!scope.regions.length && <option value="REGIONS">Regions</option>}
+              {scope.can_view_all && <option value="SACCO">Whole SACCO</option>}
+            </select>
+            {kind!=='SACCO' && options?.map(b=><label key={b.id} className="block p-1">
+              <input type="checkbox" checked={chosen.includes(b.id)} onChange={e=>setChosen(e.target.checked?[...chosen,b.id]:chosen.filter(x=>x!==b.id))}/> {b.name}
+            </label>)}
+          </>}
           <select value={roleId} onChange={(e) => setRoleId(e.target.value)} className="w-full p-2 border border-ink-faint rounded bg-white">
             <option value="">Select a role...</option>
             {roles.map((r: any) => <option key={r.id} value={r.id}>{r.name}</option>)}
@@ -310,7 +328,7 @@ function AssignmentsTab() {
         </div>
         <button
           onClick={() => targetUserId && roleId && assignMutation.mutate()}
-          disabled={!targetUserId || !roleId || assignMutation.isPending}
+          disabled={!targetUserId || !roleId || assignMutation.isPending || (!!scope && !single && kind!=='SACCO' && !chosen.length)}
           className="w-full py-2 bg-violet-600 hover:bg-violet-700 text-white font-bold rounded cursor-pointer disabled:opacity-50"
         >
           Assign Role

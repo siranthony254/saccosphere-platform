@@ -39,3 +39,15 @@ export const branches = {
     return apiCall<{errors?:unknown[];row_errors?:unknown[]}>('POST','/branches/import/',form,{params:{dry_run:dryRun}})
   },
 }
+
+export type ScopeKind = 'SACCO'|'REGIONS'|'BRANCHES'
+export const lookupMember = (q:string)=>rows('/branches/member-lookup/',z.object({
+  membership_id:z.string().uuid(),name:z.string(),member_number:z.string(),home_branch:z.object({name:z.string()}).nullable(),
+  status:z.string(),savings_total:z.string(),loan_balance:z.string(),
+}),{q:required(q)})
+export const assignScope = (user:string,role:string,kind:ScopeKind,selected:string[]) => {
+  const ids = kind==='SACCO' ? [] : z.array(z.string().uuid()).min(1).parse(selected)
+  return apiCall<{id?:string;approval_request_id?:string}>('POST','/saccoadmin/assignments/',{
+    user_id:id(user),role_id:id(role),scope:{kind,branch_ids:kind==='BRANCHES'?ids:[],region_ids:kind==='REGIONS'?ids:[]}
+  })
+}
