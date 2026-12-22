@@ -1,3 +1,4 @@
+import { useFeature, useTerms } from '../../hooks/useSaccoCapabilities'
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -19,6 +20,11 @@ export default function SaccoDetailScreen() {
   const balancesBackdrop = usePreferencesStore((s) => s.cardBackdrops.balances)
   const hasBalancesBackdrop = Boolean(balancesBackdrop)
   const { data: membership, isLoading, refetch, isRefetching } = useMembershipBySacco(slug)
+  const institution = membership?.sacco_id ?? ''
+  const terms = useTerms(institution)
+  const savings = useFeature('SAVINGS',institution).enabled
+  const shares = useFeature('SHARES',institution).enabled
+  const loansEnabled = useFeature('LOANS',institution).enabled
   const { data: loans } = useLoans({ sacco: slug })
 
   const activeLoan = loans?.find(l => l.status === 'active' || l.status === 'disbursed')
@@ -54,12 +60,12 @@ export default function SaccoDetailScreen() {
           </TouchableOpacity>
           <View className="ml-2.5">
             <Text className="text-sm font-semibold" style={{ color: c.text }}>{membership.sacco_name}</Text>
-            <Text className="text-xs" style={{ color: c.textMuted }}>Member No. {membership.member_number}</Text>
+            <Text className="text-xs" style={{ color: c.textMuted }}>{terms.member} No. {membership.member_number}</Text>
           </View>
         </View>
 
         {/* Balance hero */}
-        <CardBackdrop
+        {savings && <CardBackdrop
           slot="balances"
           style={{ borderRadius: 16, marginHorizontal: 16, marginTop: 16 }}
         >
@@ -73,34 +79,34 @@ export default function SaccoDetailScreen() {
               <Text className="text-[12px] font-medium" style={{ color: hasBalancesBackdrop ? '#fff' : c.textMuted }}>Active Member</Text>
             </View>
           </View>
-        </CardBackdrop>
+        </CardBackdrop>}
 
         {/* Action buttons */}
         <View className="flex-row gap-2.5 px-4 py-4">
-          <TouchableOpacity
+          {savings && <TouchableOpacity
             className="flex-1 rounded-xl p-3.5 items-center"
             style={{ backgroundColor: c.accent }}
             onPress={() => router.push({ pathname: '/sacco/[slug]/pay', params: { slug } })}
           >
             <Text className="text-xs font-semibold" style={{ color: c.onAccent }}>Contribute</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </TouchableOpacity>}
+          {loansEnabled && <TouchableOpacity
             className="flex-1 rounded-xl p-3.5 items-center"
             style={{ borderWidth: 1, borderColor: c.accent, backgroundColor: c.accentSoft }}
             onPress={() => router.push({ pathname: '/sacco/[slug]/loans/apply', params: { slug } })}
           >
             <Text className="text-xs font-semibold" style={{ color: c.accent }}>Apply for loan</Text>
-          </TouchableOpacity>
+          </TouchableOpacity>}
         </View>
 
-        {/* Account breakdown */}
+        {(savings || shares) && (
         <View className="mx-4 mb-3 rounded-2xl p-4" style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
           <Text className="text-xs font-semibold mb-3" style={{ color: c.text }}>Account breakdown</Text>
           {[
             { label: 'BOSA savings', value: membership.bosa_balance, hint: { title: 'BOSA savings', text: 'Back-Office Service Activity — your core, locked-in SACCO savings. These build toward your dividends and loan limit, but you can’t withdraw them on demand like a bank account.' } },
             { label: 'FOSA savings', value: membership.fosa_balance, hint: { title: 'FOSA savings', text: 'Front-Office Service Activity — a withdrawable savings account, like a current account. You can deposit and withdraw this one anytime, unlike your BOSA savings.' } },
             { label: 'Share capital', value: membership.share_capital, hint: undefined },
-          ].map((row, i, arr) => (
+          ].filter(row=>row.label==='Share capital'?shares:savings).map((row, i, arr) => (
             <View
               key={row.label}
               className="flex-row justify-between py-2.5"
@@ -117,7 +123,7 @@ export default function SaccoDetailScreen() {
             <Text className="text-xs" style={{ color: c.textMuted }}>Loan limit</Text>
             <Text className="text-xs font-semibold" style={{ color: c.success }}>{money(membership.loan_limit)}</Text>
           </View>
-        </View>
+        </View>)}
 
         {/* Active loan */}
         {activeLoan ? (
@@ -182,7 +188,7 @@ export default function SaccoDetailScreen() {
 
         {/* Same transfer.tsx the Services tab's SACCO picker leads to -
             skips the picker since this screen already knows which SACCO. */}
-        <View className="px-4 pb-2">
+        {savings && <View className="px-4 pb-2">
           <TouchableOpacity
             className="rounded-xl p-3.5 items-center"
             style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}
@@ -190,7 +196,7 @@ export default function SaccoDetailScreen() {
           >
             <Text className="text-xs font-medium" style={{ color: c.textMuted }}>Transfer between accounts / share capital</Text>
           </TouchableOpacity>
-        </View>
+        </View>}
       </ScrollView>
     </DeepSpaceBackground>
   )

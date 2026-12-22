@@ -1,3 +1,4 @@
+import { useFeature, useTerms } from '../hooks/useCapabilities'
 import { Leadership } from '../components/Leadership'
 import { useCapabilities, useScreenHints } from '../hooks/useCapabilities'
 import { canSeeCard, canOpen } from '../hooks/access'
@@ -18,6 +19,8 @@ function MetricCard({ label, value, delta, deltaColor = 'text-mint-600' }: { lab
 }
 
 export function Dashboard() {
+  const terms=useTerms()
+  const savings=useFeature('SAVINGS').enabled
   const { data: access } = useCapabilities()
   const hints = useScreenHints()
   const permissions = access?.admin_permissions
@@ -80,8 +83,8 @@ export function Dashboard() {
       <Leadership />
       {/* Primary Metrics */}
       <div className="grid grid-cols-4 gap-3 mb-5">
-        {card('MEMBERS') && d.total_members != null && <MetricCard label="Total members" value={d.total_members.toLocaleString()} />}
-        {card('SAVINGS') && d.total_savings_kes != null && <MetricCard label="Total savings" value={fmt(d.total_savings_kes)} />}
+        {card('MEMBERS') && d.total_members != null && <MetricCard label={'Total ' + terms.members} value={d.total_members.toLocaleString()} />}
+        {savings && card('SAVINGS') && d.total_savings_kes != null && <MetricCard label="Total savings" value={fmt(d.total_savings_kes)} />}
         {card('LOANS') && d.active_loans_count != null && d.active_loans_kes != null && <MetricCard label="Active loans" value={d.active_loans_count.toLocaleString()} delta={`${fmt(d.active_loans_kes)} outstanding`} deltaColor="text-amber-600" />}
         {card('ARREARS') && d.default_rate_pct != null && <MetricCard label="Default rate" value={`${d.default_rate_pct}%`} deltaColor="text-red-700" />}
       </div>

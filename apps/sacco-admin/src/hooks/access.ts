@@ -34,6 +34,7 @@ const legacyPages: Record<string, string> = {
 type Grant = { code: string; screen?: string | null }
 export function canOpen(path: string, permissions?: string[], hints: Grant[] = []) {
   const key = path.toLowerCase().replace(/\/+$/, '')
+  if (!key) return true
   const parent = '/' + key.split('/')[1]
   if (parent === '/branches') return !!permissions?.includes('BRANCH_VIEW')
   if (parent === '/ai-settings') return !!permissions?.includes('AI_SETTINGS_VIEW')
@@ -41,9 +42,10 @@ export function canOpen(path: string, permissions?: string[], hints: Grant[] = [
   const mapped = hints.filter(p => p.screen && '/' + p.screen.toLowerCase().replace(/^\/+|\/+$/g,'') === key)
   if (mapped.length) return mapped.some(p => permissions?.includes(p.code))
   if (hints.some(p => p.screen) && parent !== key) return canOpen(parent, permissions, hints)
+  if (hints.some(p=>p.screen)) return key === '/dashboard'
   const code = legacyPages[key] ?? legacyPages[parent]
   if (code) return !!permissions?.includes(code)
-  return !hints.some(p => p.screen) || key === '/dashboard' || key === ''
+  return true
 }
 
 export function canSeeCard(permissions: string[] | undefined, card: string, modern: boolean) {

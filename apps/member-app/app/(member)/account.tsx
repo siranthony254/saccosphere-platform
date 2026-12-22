@@ -1,3 +1,4 @@
+import { useMemberFeatures } from '../../hooks/useSaccoCapabilities'
 import { MoveBranch } from '../../components/MoveBranch'
 /**
  * Account tab: who the member is, their SACCOs, security, privacy and support.
@@ -58,6 +59,7 @@ export default function AccountScreen() {
   const { data: memberships = [] } = useMemberships()
   const { data: switcherRows } = useSaccoSwitcher()
   const activeMemberships = getActiveMemberships(memberships)
+  const { terms } = useMemberFeatures(activeMemberships)
 
   const initials = user ? `${user.first_name[0]}${user.last_name[0]}` : 'JK'
   const profileBackdrop = usePreferencesStore((s) => s.cardBackdrops.profile)
@@ -147,7 +149,7 @@ export default function AccountScreen() {
 
       {/* My SACCOs */}
       <View style={{ backgroundColor: c.surface, marginHorizontal: 14, marginTop: 14, marginBottom: 7, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: c.border }}>
-        <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600', letterSpacing: 1, marginBottom: 4 }}>MY SACCOS</Text>
+        <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600', letterSpacing: 1, marginBottom: 4 }}>MY {terms.organisations.toUpperCase()}</Text>
         {activeMemberships.length > 0 ? (
           activeMemberships.map((membership) => {
             const slug = membership.sacco_slug

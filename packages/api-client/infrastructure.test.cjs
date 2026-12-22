@@ -1011,6 +1011,7 @@ test('F01 menus and deep links share feature checks and explain server denials',
 test('F02 permissions guard deep links and missing cards, templates use exact payload',async()=>{
   const {canOpen,canSeeCard}=require('../../apps/sacco-admin/src/hooks/access.ts')
   const hints=[{screen:'members',code:'VIEW_MEMBERS'}]
+  assert.ok(canOpen('/',[],hints))
   assert.equal(canOpen('/members/123',[],hints),false)
   assert.equal(canOpen('/members/123',['VIEW_MEMBERS'],hints),true)
   assert.equal(canSeeCard([], 'SAVINGS',true),false)
@@ -1134,4 +1135,13 @@ test('F10 read-only queue rejects duplicate, already settled or summarised bank 
     handle=()=>[200,data]
     await assert.rejects(client.bankQueue())
   }
+})
+
+test('F14 lender terms and unavailable savings do not disable lending',async()=>{
+  const {featureState}=require('@saccosphere/schemas')
+  handle=()=>[200,{organisation:{type:'MICROFINANCE',type_label:'Microfinance'},terms:{organisation:'lender',organisations:'lenders',member:'borrower',members:'borrowers'},features:{SAVINGS:{enabled:false,reason:'ORGANISATION_TYPE'},LOANS:{enabled:true,reason:null}}}]
+  const caps=await api.auth.getCapabilities(id)
+  assert.equal(caps.terms.member,'borrower')
+  assert.equal(featureState(caps,'SAVINGS').enabled,false)
+  assert.equal(featureState(caps,'LOANS').enabled,true)
 })

@@ -1,4 +1,6 @@
-import { useMultipleBranches } from '../../hooks/useCapabilities'
+import { getBranchId } from '@saccosphere/api-client'
+import { useTerms, useFeature } from '../../hooks/useCapabilities'
+import { useCapabilities, useMultipleBranches } from '../../hooks/useCapabilities'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
@@ -18,6 +20,11 @@ const statusColors: Record<string, { bg: string; color: string }> = {
 
 export function MembersList() {
   const multiple = useMultipleBranches()
+  const scope = useCapabilities().data?.branch_scope
+  const branch = scope?.branches.find(b=>b.id===getBranchId())
+  const exportScope = multiple ? (branch?.name ?? 'permitted-branches').toLowerCase().replace(/[^a-z0-9]+/g,'-') + '_' : ''
+  const terms = useTerms()
+  const showSavings = useFeature('SAVINGS').enabled
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
@@ -46,10 +53,10 @@ export function MembersList() {
     setExporting(true)
     try {
       const records = await api.saccoAdmin.directoryMembers(params)
-      const headers = ['First Name', 'Last Name', 'Member Number', 'Email', 'Phone', 'Active BOSA + FOSA (KES)', 'Active Loans', 'Outstanding (KES)', 'Deposits (30 days)', 'KYC Status', 'Membership Status']
+      const headers = ['First Name', 'Last Name', terms.member+' number', ...(multiple ? ['Home branch'] : []), 'Email', 'Phone', ...(showSavings ? ['Active BOSA + FOSA (KES)'] : []), 'Active Loans', 'Outstanding (KES)', ...(showSavings ? ['Deposits (30 days)'] : []), 'KYC Status', 'Membership Status']
       const rows = records.map(m => [
-        m.first_name, m.last_name, m.member_number, m.email, m.phone,
-        savings(m), m.active_loans_count, m.active_loans_kes, m.monthly_contribution, m.kyc_status, m.membership_status,
+        m.first_name, m.last_name, m.member_number, ...(multiple ? [m.home_branch?.name ?? ''] : []), m.email, m.phone,
+        ...(showSavings ? [savings(m)] : []), m.active_loans_count, m.active_loans_kes, ...(showSavings ? [m.monthly_contribution] : []), m.kyc_status, m.membership_status,
       ])
       const csvContent = [headers, ...rows].map(row => row.map(value => {
         const text = String(value ?? '')
@@ -60,7 +67,7 @@ export function MembersList() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `members_${nairobiToday()}.csv`
+      a.download = `members_${exportScope}${nairobiToday()}.csv`
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)
@@ -77,7 +84,7 @@ export function MembersList() {
       <div className="flex justify-between items-center mb-5">
         <div>
           <div className="text-lg font-semibold text-ink flex items-center gap-1.5">
-            Member directory
+            {terms.member.charAt(0).toUpperCase()+terms.member.slice(1)} directory
             <InfoTip text="Search, view and manage everyone who belongs to this SACCO." label="About the Member directory" />
           </div>
           <div className="text-xs text-ink-muted">
@@ -128,7 +135,7 @@ export function MembersList() {
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-2 border-b border-[#e5ede9]">
-                {['Member', 'Member No.', ...(multiple ? ['Home branch'] : []), 'BOSA + FOSA (KES)', 'Active loans', 'Deposits (30 days)', 'KYC', 'Status', ''].map(h => (
+                {[terms.member, terms.member+' No.', ...(multiple ? ['Home branch'] : []), ...(showSavings ? ['BOSA + FOSA (KES)'] : []), 'Active loans', ...(showSavings ? ['Deposits (30 days)'] : []), 'KYC', 'Status', ''].map(h => (
                   <th key={h} className="text-left px-3 py-2 text-[11px] text-ink-muted font-medium">{h}</th>
                 ))}
               </tr>
@@ -136,11 +143,11 @@ export function MembersList() {
             <tbody>
               {isLoading ? (
                 [1,2,3].map(i => (
-                  <tr key={i}><td colSpan={8} className="p-5"><div className="h-5 bg-ink-faint rounded-[4px]" /></td></tr>
+                  <tr key={i}><td colSpan={8 + Number(multiple) - (showSavings ? 0 : 2)} className="p-5"><div className="h-5 bg-ink-faint rounded-[4px]" /></td></tr>
                 ))
               ) : (data?.results ?? []).length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-10 text-center text-ink-muted italic">No members found.</td>
+                  <td colSpan={8 + Number(multiple) - (showSavings ? 0 : 2)} className="p-10 text-center text-ink-muted italic">No members found.</td>
                 </tr>
               ) : (
                 ((showFigures && !figures.isError && figures.data) || data?.results || []).map((m: AdminMember, ri: number) => {
@@ -163,9 +170,9 @@ export function MembersList() {
                       </td>
                       <td className="px-3 py-2.5 text-xs text-ink-muted font-mono">{m.member_number || '—'}</td>
                       {multiple && <td>{m.home_branch?.name ?? '—'}</td>}
-                      <td className="px-3 py-2.5">{savings(m)?.toLocaleString() ?? '—'}</td>
+                      {showSavings && <td className="px-3 py-2.5">{savings(m)?.toLocaleString() ?? '—'}</td>}
                       <td className="px-3 py-2.5">{m.active_loans_count ?? '—'}{m.active_loans_kes != null && m.active_loans_count ? ' · KES ' + m.active_loans_kes.toLocaleString() : ''}</td>
-                      <td className="px-3 py-2.5">{m.monthly_contribution == null ? '—' : 'KES ' + m.monthly_contribution.toLocaleString()}</td>
+                      {showSavings && <td className="px-3 py-2.5">{m.monthly_contribution == null ? '—' : 'KES ' + m.monthly_contribution.toLocaleString()}</td>}
                       <td className="px-3 py-2.5">
                         <span className={`${m.kyc_status === 'verified' ? 'bg-mint-50 text-mint-700' : 'bg-amber-50 text-amber-700'} px-2 py-0.5 rounded-full text-[11px] font-semibold`}>
                           {m.kyc_status === 'verified' ? 'Verified' : m.kyc_status}

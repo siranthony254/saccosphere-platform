@@ -310,6 +310,11 @@ export default function PlatformPage() {
         </div>
       </section>
 
+      <section className="mx-auto max-w-page px-6 py-14 sm:px-10">
+        <p className="text-sm font-semibold text-violet">Coming next</p>
+        <h2 className="mt-3 font-serif text-[2rem] text-ink">Cooperatives and microfinance lenders</h2>
+        <p className="mt-4 max-w-2xl text-ink-soft">Registration is currently open to SACCOs. Support for other cooperatives and lending-only microfinance institutions is planned.</p>
+      </section>
       <CTABand
         title={<>See it with <em className="italic text-violet-light">your own SACCO&rsquo;s numbers</em></>}
         body="On a demo we walk through your member count, your loans and what’s slowing you down today."

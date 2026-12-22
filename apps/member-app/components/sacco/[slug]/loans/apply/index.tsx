@@ -65,7 +65,7 @@ export default function LoanStep1() {
       return
     }
     if (eligibility?.max_amount === 0) {
-      Alert.alert('No Loan Limit', 'Your current loan limit is KES 0. Please build your savings to increase your limit.')
+      Alert.alert('No Loan Limit', 'Your current loan limit is KES 0. Check your eligibility or contact your lender.')
       return
     }
     const requestedAmount = Number(amount)
@@ -165,7 +165,7 @@ export default function LoanStep1() {
           <View className="bg-yellow-500/10 border border-yellow-500/30 rounded-2xl p-6 items-center">
             <Icon name="cash" size={24} color={c.warning} style={{ marginBottom: 12 }} />
             <Text className="text-lg font-bold mb-2" style={{ color: c.text }}>No Loan Limit</Text>
-            <Text className="text-sm text-center" style={{ color: c.textMuted }}>Your current loan limit is KES 0. Please build your savings to increase your limit.</Text>
+            <Text className="text-sm text-center" style={{ color: c.textMuted }}>Your current loan limit is KES 0. Check your eligibility or contact your lender.</Text>
           </View>
         </ScrollView>
       </DeepSpaceBackground>
