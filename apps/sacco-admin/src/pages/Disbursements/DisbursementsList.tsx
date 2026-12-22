@@ -1,3 +1,4 @@
+import { BankQueue } from './BankQueue'
 import React, { useState } from 'react'
 import { toast } from 'react-hot-toast'
 import { useReviewLoan, useDisbursementHistory, useB2CStatus, useLoanDisbursementAudit } from '../../hooks/useLoans'
@@ -102,6 +103,7 @@ export function DisbursementsList() {
 
   return (
     <div className="p-5">
+      <BankQueue />
       <div className="flex justify-between items-center mb-6">
         <div>
           <div className="text-xl font-bold text-ink flex items-center gap-1.5">

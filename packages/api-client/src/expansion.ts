@@ -151,3 +151,14 @@ export const leadership={
   },
   history:(from:string,to:string)=>rows('/agents/briefs/',brief,{from,to}),
 }
+
+// F10 is read-only until the bank settlement and authorisation payloads are published.
+// Reuse the existing approved-loan fields. Never promote a summary to an actionable payout.
+export async function bankQueue() {
+  const records=await rows('/lending/payouts/',z.object({
+    loan_id:uid,member_name:z.string().min(1),loan_type_name:z.string().min(1),
+    amount:kes,status:z.literal('APPROVED'),disbursement_date:z.null(),term_months:z.number().int().positive()
+  }))
+  if(new Set(records.map(r=>r.loan_id)).size!==records.length) throw new Error('Duplicate payout records.')
+  return records
+}

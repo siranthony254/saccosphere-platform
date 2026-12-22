@@ -1125,3 +1125,13 @@ test('F09 comparison uses Nairobi month, brief handles unavailable and historica
   assert.deepEqual((await client.leadership.history(brief.business_date,brief.business_date))[0],brief)
   assert.ok((await client.leadership.compare('2027-01'))[0].flagged)
 })
+
+test('F10 read-only queue rejects duplicate, already settled or summarised bank records',async()=>{
+  const loan={loan_id:id,member_name:'Test member',loan_type_name:'School',amount:'4500.00',status:'APPROVED',disbursement_date:null,term_months:3}
+  handle=({url,method})=>{assert.equal(url,'/lending/payouts/');assert.equal(method,'get');return [200,[loan]]}
+  assert.equal((await client.bankQueue())[0].amount,'4500.00')
+  for(const data of [[loan,loan],[{...loan,disbursement_date:'2027-01-01'}],{count:1}]){
+    handle=()=>[200,data]
+    await assert.rejects(client.bankQueue())
+  }
+})
