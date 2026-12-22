@@ -1,3 +1,4 @@
+import { Intelligence } from '../../components/Intelligence'
 import { useFeature } from '../../hooks/useCapabilities'
 import { useQuery } from '@tanstack/react-query'
 import { api, getSaccoId } from '@saccosphere/api-client'
@@ -45,6 +46,7 @@ export function Reports() {
 
   return (
     <div className="p-5">
+      <Intelligence />
       <div className="flex flex-wrap gap-3 justify-between items-center mb-5">
         <div>
           <div className="text-lg font-semibold text-ink flex items-center gap-1.5">
