@@ -1,3 +1,4 @@
+import { FeatureSwitches } from './pages/Saccos/FeatureSwitches'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppShell } from './components/layout/AppShell'
 import { RequireAuth } from './components/auth/RequireAuth'
@@ -53,6 +54,7 @@ export const router = createBrowserRouter([
       { path: 'disbursement-disputes', element: <DisbursementDisputes /> },
       { path: 'payment-onboarding', element: <PaymentOnboarding /> },
       { path: 'approvals', element: <ApprovalsList /> },
+      { path: 'features', element: <FeatureSwitches /> },
       { path: 'sectors', element: <SectorManagement /> },
       { path: 'migration-toolkit', element: <MigrationToolkit /> },
       { path: 'audit-logs', element: <AuditLogs /> },

@@ -304,7 +304,7 @@ function responseError(raw: unknown, status: number, correlation?: unknown): Api
     .find(value => typeof value === 'string' && value.trim() && !value.trim().startsWith('<'))
   const code = body.error_code ?? nested.code ?? body.code
   const guidance: Record<string, string> = {
-    FEATURE_DISABLED: 'Not part of your plan' + (body.errors?.feature ? ' · ' + String(body.errors.feature).replace(/_/g, ' ') : ''),
+    FEATURE_DISABLED: 'Not part of your plan' + (body.errors?.feature ? ' · ' + String(body.errors.feature.label ?? body.errors.feature.code ?? body.errors.feature).replace(/_/g, ' ') : ''),
     SCOPE_NOT_ALLOWED: 'You can only assign access within your own scope.',
     AI_BUDGET_EXCEEDED: 'AI limit reached for this month.',
     AGENT_PAUSED: 'This agent is paused.',

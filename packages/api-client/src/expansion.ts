@@ -6,10 +6,10 @@ import { apiCall } from './core'
 const id = (value: string) => z.string().uuid().parse(value)
 const required = (value: string) => z.string().trim().min(1).parse(value)
 export const organisations = {
-  preview: async (sacco: string, type: OrganisationType) =>
-    organisationPreview.parse(await apiCall('POST', '/sectors/saccos/' + id(sacco) + '/organisation-type/preview/', { to_type: organisationType.parse(type) })),
-  request: async (sacco: string, type: OrganisationType, reason: string) =>
-    queuedApproval.parse(await apiCall('POST', '/sectors/saccos/' + id(sacco) + '/organisation-type/', { to_type: organisationType.parse(type), reason: required(reason) })),
+  preview: async (sacco: string, type: OrganisationType, to_licence?: string) =>
+    organisationPreview.parse(await apiCall('POST', '/sectors/saccos/' + id(sacco) + '/organisation-type/preview/', { to_type: organisationType.parse(type), to_licence })),
+  request: async (sacco: string, type: OrganisationType, reason: string, to_licence?: string, verification_code?: string) =>
+    queuedApproval.parse(await apiCall('POST', '/sectors/saccos/' + id(sacco) + '/organisation-type/', { to_type: organisationType.parse(type), reason: z.string().trim().min(1).max(500).parse(reason), to_licence, verification_code })),
 }
 
 async function rows<T>(url:string, schema:z.ZodType<T>, params?:Record<string,unknown>, saccoId?:string) {
@@ -161,4 +161,25 @@ export async function bankQueue() {
   }))
   if(new Set(records.map(r=>r.loan_id)).size!==records.length) throw new Error('Duplicate payout records.')
   return records
+}
+
+const featureCode = (code:string)=>encodeURIComponent(required(code))
+const platformSwitch = z.object({
+  code:z.string(),label:z.string(),state:z.enum(['ON','OFF','PILOT']),pilot_sacco_ids:z.array(uid),
+  note:z.string(),updated_at:z.string().nullable(),
+})
+const localSetting=z.object({code:z.string(),enabled:z.boolean(),reason:z.string()})
+export const switchboard = {
+  list:()=>rows('/accounts/features/switches/',platformSwitch),
+  catalog:()=>rows('/accounts/features/',z.object({code:z.string(),label:z.string(),sacco_can_switch_off:z.boolean()})),
+  tenant:async(key:string)=>z.object({
+    sacco_id:z.literal(id(key)),organisation_type:organisationType,licence_category:z.string(),features_version:z.number(),
+    features:z.record(z.string(),z.object({enabled:z.boolean(),reason:z.string().nullable()})),settings:z.array(localSetting)
+  }).parse(await apiCall('GET','/accounts/features/saccos/'+id(key)+'/')),
+  update:async({code,...payload}:{code:string;state:string;pilot_sacco_ids:string[];note:string})=>{
+    const body=platformSwitch.pick({state:true,pilot_sacco_ids:true,note:true}).parse(payload)
+    return platformSwitch.parse(await apiCall('PUT','/accounts/features/switches/'+featureCode(code)+'/',body))
+  },
+  setting:async({id:key,code,...body}:{id:string;code:string;enabled:boolean;reason:string})=>
+    localSetting.parse(await apiCall('PUT','/accounts/features/saccos/'+id(key)+'/'+featureCode(code)+'/',body)),
 }

@@ -1145,3 +1145,35 @@ test('F14 lender terms and unavailable savings do not disable lending',async()=>
   assert.equal(featureState(caps,'SAVINGS').enabled,false)
   assert.equal(featureState(caps,'LOANS').enabled,true)
 })
+
+test('F01 accepts the working backend’s structured denials and licence verification',async()=>{
+  handle=({url,data})=>{
+    if(url.includes('capabilities'))return [403,{error_code:'FEATURE_DISABLED',errors:{feature:{code:'DIVIDENDS',label:'Dividends',reason:'LICENCE'}}}]
+    assert.deepEqual(JSON.parse(data),{to_type:'MICROFINANCE',to_licence:'CREDIT_PROVIDER',verification_code:'123456',reason:'Change'})
+    return [202,{approval_request_id:id}]
+  }
+  await assert.rejects(api.auth.getCapabilities(),{message:'Not part of your plan · Dividends'})
+  await client.organisations.request(id,'MICROFINANCE','Change','CREDIT_PROVIDER','123456')
+})
+
+test('F01 platform and local switches use distinct PUT payloads',async()=>{
+  handle=({method,url,data})=>{
+    assert.equal(method,'put')
+    if(url.includes('/switches/')){
+      assert.deepEqual(JSON.parse(data),{state:'PILOT',pilot_sacco_ids:[id],note:'Pilot'})
+      return [200,{code:'DIVIDENDS',label:'Dividends',updated_at:null,...JSON.parse(data)}]
+    }
+    assert.equal(url,'/accounts/features/saccos/'+id+'/DIVIDENDS/')
+    assert.deepEqual(JSON.parse(data),{enabled:false,reason:'Pause'})
+    return [200,{code:'DIVIDENDS',enabled:false,reason:'Pause'}]
+  }
+  await client.switchboard.update({code:'DIVIDENDS',state:'PILOT',pilot_sacco_ids:[id],note:'Pilot'})
+  await client.switchboard.setting({id,code:'DIVIDENDS',enabled:false,reason:'Pause'})
+})
+
+test('F01 capabilities when a SACCO still needs to be selected',async()=>{
+  handle=()=>[200,{active_sacco:null,requires_active_sacco:true,organisation:null,terms:{organisation:'SACCO',organisations:'SACCOs',member:'member',members:'members'},features:{},features_version:null}]
+  const result=await api.auth.getCapabilities()
+  assert.equal(result.features_version,null)
+  assert.equal(result.requires_active_sacco,true)
+})

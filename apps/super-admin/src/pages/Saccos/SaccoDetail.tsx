@@ -1,3 +1,4 @@
+import { TenantFeatures } from './FeatureSwitches'
 import { branches } from '@saccosphere/api-client'
 import { useQuery } from '@tanstack/react-query'
 import { OrganisationChange } from './OrganisationChange'
@@ -21,6 +22,7 @@ export function SaccoDetail() {
       {branchList.data && branchList.data.length > 1 && <Card title={branchList.data.length+' branches'} className="mb-4">
         {branchList.data.map(b=><p key={b.id}>{b.name} · {b.member_count} members</p>)}
       </Card>}
+      {sacco.organisation_type && <TenantFeatures key={sacco.id} id={sacco.id}/>}
       {sacco.organisation_type && <OrganisationChange key={sacco.id} id={sacco.id} current={sacco.organisation_type} />}
       <PageHeader
         title={sacco.name}

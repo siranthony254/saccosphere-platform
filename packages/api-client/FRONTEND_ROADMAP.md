@@ -7,7 +7,7 @@ The local branches form a stack. Start from the latest branch to see the combine
 | Phase | Implemented frontend behaviour | Confirmation or dependency |
 | --- | --- | --- |
 | 0 | Member chat selection and scoped history, migration conflict handling, monthly revenue | Confirm isolation with two active memberships, batch fingerprint enforcement and totals across invoice and payment exports. |
-| 1 | Capabilities, terms, feature checks and type change preview | Confirm the authoritative feature map, approval ID and blocker payload. Confirm registration stays SACCO-only. |
+| 1 | Capabilities, terms, feature checks and type change preview | Working backend source now exposes platform and local switches, structured feature errors, optional licence selection and verification codes. Confirm the approval ID and blockers on staging. Confirm registration stays SACCO-only. |
 | 2 | Shared permission checks and templates | Confirm the screen hint key and route values. The client currently expects screen as a route path. The old mapping remains a fallback where no hints exist. Test delegated login, every direct URL and omitted dashboard figures. |
 | 3 | Branches, regions, CSV validation, optional selection and home branch labels | Confirm region write shape, public list and staff access to a selected tenant via X-Sacco-ID. Import currently requires an empty errors or row_errors array. Confirm county source. |
 | 4 | Scope selector, assignment, audited lookup | Confirm the server applies filters to reads, totals, writes, exports and background work. Confirm scope kind and home_branch on lookup. Test single-branch organisations and staff restricted to one branch in larger organisations. |

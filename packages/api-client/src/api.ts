@@ -4547,7 +4547,10 @@ export const api = {
         outstanding_invoices_count:z.number().int().nonnegative(),outstanding_invoices_total:billingAmount,
         overdue_invoices_count:z.number().int().nonnegative(), suspended_saccos_count:z.number().int().nonnegative(),
         by_sacco:z.array(totals.extend({sacco_name:z.string(),outstanding:billingAmount})),
-        by_month:z.array(totals.extend({month:z.string().date()})),
+        by_month:z.array(totals.extend({
+          month:z.string().date(), billed:z.string().optional(), collected:z.string().optional(),
+          owed:z.string().optional(), credits:z.string().optional(), by_type:z.record(z.string(),z.string()).optional(),
+        })),
       }),await apiCall('GET','/billing/revenue/summary/'))
     },
 

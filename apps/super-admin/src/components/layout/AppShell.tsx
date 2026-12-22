@@ -19,6 +19,7 @@ const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | 
   { path: '/kyc',          label: 'KYC Review',         icon: 'scan-face',        badge: null, description: "Review submitted ID documents and approve or reject a member's identity verification." },
   { path: '/payment-onboarding', label: 'Payment Onboarding', icon: 'landmark', badge: null, description: "Set up and verify a SACCO's M-Pesa/payment credentials before it can take live payments." },
   { path: '/approvals',    label: 'Maker-Checker & Grants', icon: 'shield-check', badge: null, description: 'Sensitive platform-wide actions waiting on a second approval before they take effect.' },
+  { path: '/features', label: 'Feature switches', icon: 'clipboard-list', badge: null, description: 'Manage platform availability and pilot organisations.' },
   { path: '/sectors',      label: 'Sector Gating',      icon: 'clipboard-list',   badge: null, description: "Decide which SACCO belongs to which industry (agriculture, transport, etc.) and which features that unlocks for it." },
   { path: '/migration-toolkit', label: 'Migration Toolkit', icon: 'upload',       badge: null, description: "Bring a brand-new pilot SACCO's historical members, balances and loans onto the platform in bulk." },
   { path: '/disbursement-disputes', label: 'Disbursement Disputes', icon: 'alert-triangle', badge: null, description: 'Cases where a payout to a member went wrong or is being disputed.' },

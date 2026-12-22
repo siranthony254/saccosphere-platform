@@ -12,7 +12,7 @@ export const capabilityExtras = z.object({
     regions:z.array(z.object({id:z.string().uuid(),name:z.string()})),
     branches:z.array(z.object({id:z.string().uuid(),name:z.string(),code:z.string(),region_id:z.string().uuid().nullable()}))
   }).nullish(),
-  features_version: z.number().int().optional(),
+  features_version: z.number().int().nullish(),
 })
 export type CapabilityExtras = z.infer<typeof capabilityExtras>
 export const defaultTerms = { organisation: 'SACCO', organisations: 'SACCOs', member: 'member', members: 'members' }
