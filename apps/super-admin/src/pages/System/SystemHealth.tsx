@@ -1,3 +1,4 @@
+import { SnapshotStatus } from './SnapshotStatus'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { useSystemHealth } from '../../hooks/usePlatformData'
@@ -136,6 +137,7 @@ export function SystemHealth() {
         }
       />
 
+      <SnapshotStatus />
       <div className="grid grid-cols-2 gap-4 mb-5">
         <MetricCard
           label="Readiness status"

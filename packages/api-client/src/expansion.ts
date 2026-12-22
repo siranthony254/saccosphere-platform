@@ -51,3 +51,8 @@ export const assignScope = (user:string,role:string,kind:ScopeKind,selected:stri
     user_id:id(user),role_id:id(role),scope:{kind,branch_ids:kind==='BRANCHES'?ids:[],region_ids:kind==='REGIONS'?ids:[]}
   })
 }
+
+export const snapshotStatus = () => rows('/intelligence/super/snapshot-status/',z.object({
+  sacco_id:z.string().uuid(),sacco_name:z.string(),last_business_date:z.string().nullable(),
+  days_kept:z.number().int().nonnegative(),status:z.enum(['OK','LATE','FAILED']),
+}))

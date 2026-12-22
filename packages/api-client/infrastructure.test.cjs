@@ -1055,3 +1055,12 @@ test('F04 narrows requests, drops branch on SACCO change and scopes assignments'
   client.setSaccoId(id.slice(0,-1)+'2')
   assert.equal(client.getBranchId(),null)
 })
+
+test('F05 snapshot health validates states and missing first date',async()=>{
+  handle=({url})=>{assert.equal(url,'/intelligence/super/snapshot-status/');return [200,['OK','LATE','FAILED'].map(status=>({
+    sacco_id:id,sacco_name:'Pilot',last_business_date:status==='FAILED'?null:'2027-01-14',days_kept:30,status
+  }))]}
+  assert.equal((await client.snapshotStatus())[2].last_business_date,null)
+  handle=()=>[200,[{status:'UNKNOWN'}]]
+  await assert.rejects(client.snapshotStatus())
+})
