@@ -1,3 +1,7 @@
+import { useLocalSearchParams } from 'expo-router'
+import { useMemberships } from '../../hooks/useMembership'
+import { getActiveMemberships } from '../../lib/membership'
+import { useMemberFeatures } from '../../hooks/useSaccoCapabilities'
 import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -19,13 +23,17 @@ function formatDate(value: string | null) {
 }
 
 export default function MemberDividendsScreen() {
+  const { slug } = useLocalSearchParams<{slug?: string}>()
+  const { eligible } = useMemberFeatures(getActiveMemberships(useMemberships().data))
+  const ids = eligible('DIVIDENDS').filter(m => !slug || m.sacco_slug === slug).map(m => m.sacco_id)
   const { colors: c } = useTheme()
   const money = useMoney()
   const insets = useSafeAreaInsets()
 
   const { data: dividendPayouts = [], isLoading, refetch, isRefetching } = useQuery({
-    queryKey: ['memberDividendPayouts'],
-    queryFn: () => api.member.getDividendPayouts(),
+    queryKey: ['memberDividendPayouts', ids],
+    queryFn: () => api.member.getDividendPayouts(ids),
+    enabled: ids.length > 0,
   })
 
   const totalNetDividends = dividendPayouts.reduce((sum, d) => sum + d.net_dividend, 0)

@@ -292,10 +292,19 @@ function responseError(raw: unknown, status: number, correlation?: unknown): Api
   const message = [body.error, nested.message, nested.detail, body.detail, body.message, raw]
     .find(value => typeof value === 'string' && value.trim() && !value.trim().startsWith('<'))
   const code = body.error_code ?? nested.code ?? body.code
+  const guidance: Record<string, string> = {
+    FEATURE_DISABLED: 'Not part of your plan' + (body.errors?.feature ? ' · ' + String(body.errors.feature).replace(/_/g, ' ') : ''),
+    SCOPE_NOT_ALLOWED: 'You can only assign access within your own scope.',
+    AI_BUDGET_EXCEEDED: 'AI limit reached for this month.',
+    AGENT_PAUSED: 'This agent is paused.',
+    STALE_OFFER: 'This offer changed. Review it again.',
+    BATCH_CHANGED: 'Files changed, run the check again.',
+    AI_UNAVAILABLE: 'The assistant is temporarily unavailable. Try again shortly.',
+  }
   return {
     code: typeof code === 'string' ? code : 'HTTP_' + status,
     status,
-    message: detail && (!message || GENERIC_BACKEND_MESSAGES.has(message)) ? detail : message || 'Request failed.',
+    message: Object.prototype.hasOwnProperty.call(guidance, code) ? guidance[code] : detail && (!message || GENERIC_BACKEND_MESSAGES.has(message)) ? detail : message || 'Request failed.',
     fields: detail ? fields : undefined,
     field: nested.field ?? body.field,
     details: nested.details ?? body,

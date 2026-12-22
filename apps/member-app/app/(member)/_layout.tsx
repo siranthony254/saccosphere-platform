@@ -1,3 +1,7 @@
+import { useGlobalSearchParams, router } from 'expo-router'
+import { useMemberships } from '../../hooks/useMembership'
+import { getActiveMemberships } from '../../lib/membership'
+import { useMemberFeatures } from '../../hooks/useSaccoCapabilities'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRef } from 'react'
 import { Tabs, usePathname } from 'expo-router'
@@ -27,6 +31,22 @@ export default function MemberTabLayout() {
   const lastTab = useRef<MainTab>('index')
   const activeTab = tabForPath(pathname) ?? lastTab.current
   lastTab.current = activeTab
+  const memberships = useMemberships()
+  const { slug, sacco_id } = useGlobalSearchParams<{slug?: string; sacco_id?: string}>()
+  const active = getActiveMemberships(memberships.data)
+  const scope = active.filter(m => (!slug || m.sacco_slug === slug) && (!sacco_id || m.sacco_id === sacco_id))
+  const code = pathname.includes('/governance/') ? 'GOVERNANCE' :
+    ({ '/dividends': 'DIVIDENDS', '/withdraw': 'WITHDRAWALS', '/transfer': 'SAVINGS',
+      '/share-transfer-respond': 'SHARES' } as Record<string,string>)[pathname]
+  const gates = useMemberFeatures(code ? scope : [])
+  if (code && !gates.eligible(code).length) {
+    return <SafeAreaView style={{ flex: 1, padding: 24, backgroundColor: c.bg }}>
+      <AppLockGuard />
+      <Text style={{ color:c.text }}>{memberships.isLoading || gates.loading ? 'Checking access…' :
+        memberships.isError || gates.failed ? 'Could not check access.' : 'This service is unavailable for your membership.'}</Text>
+      <Text style={{ color:c.accent, paddingVertical:20 }} onPress={() => router.replace('/(member)')}>Return home</Text>
+    </SafeAreaView>
+  }
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'bottom']}>
       <AppLockGuard />

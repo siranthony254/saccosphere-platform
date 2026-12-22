@@ -963,3 +963,47 @@ test('F-00 revenue preserves reported balances, credits and line types alongside
     await assert.rejects(api.superAdmin.getRevenueChart())
   }
 })
+
+test('F01 capabilities respect disabled features and retain pre-switchboard behaviour', async () => {
+  const { featureState } = require('@saccosphere/schemas')
+  const payload = {organisation:{type:'SACCO',type_label:'SACCO'},terms:{organisation:'SACCO',organisations:'SACCOs',member:'member',members:'members'},
+    features:{SAVINGS:{enabled:true,reason:null},SASRA_RETURNS:{enabled:false,reason:'LICENCE'}},features_version:14}
+  handle = ({headers}) => {assert.equal(headers.get('X-Sacco-ID'),id);return [200,{success:true,data:payload}]}
+  const data = await api.auth.getCapabilities(id)
+  assert.deepEqual(data,payload)
+  assert.equal(featureState(data,'SASRA_RETURNS').reason,'LICENCE')
+  assert.equal(featureState(data,'UNKNOWN').enabled,false)
+  assert.equal(featureState({},'SAVINGS').enabled,true)
+  assert.equal(featureState(undefined,'SAVINGS').enabled,false)
+  handle = () => [200,{features:{SAVINGS:{enabled:'false'}}}]
+  await assert.rejects(api.auth.getCapabilities(id))
+})
+
+test('F01 organisation change previews blockers and queues a separate decision', async () => {
+  const to_type = 'COOPERATIVE'
+  handle = ({url,data,params}) => {
+    if (url.endsWith('/superadmin/saccos/')) {assert.equal(params.organisation_type,to_type);return [200,[]]}
+    if (url.endsWith('/preview/')) {
+      assert.deepEqual(JSON.parse(data),{to_type})
+      return [200,{allowed:false,blockers:[{code:'SAVINGS_BALANCES',count:120}],features_lost:['SAVINGS'],features_gained:[]}]
+    }
+    assert.equal(url,'/sectors/saccos/'+id+'/organisation-type/')
+    assert.deepEqual(JSON.parse(data),{to_type,reason:'Reclassification'})
+    return [202,{success:true,error_code:'APPROVAL_REQUIRED',data:{approval_request_id:id}}]
+  }
+  await api.superAdmin.getSaccos(to_type)
+  assert.equal((await client.organisations.preview(id,to_type)).blockers[0].count,120)
+  await assert.rejects(client.organisations.request(id,to_type,' '))
+  assert.equal((await client.organisations.request(id,to_type,'Reclassification')).approval_request_id,id)
+})
+
+test('F01 menus and deep links share feature checks and explain server denials', async () => {
+  const {pageEnabled} = require('../../apps/sacco-admin/src/hooks/access.ts')
+  for (const path of ['/governance','/GOVERNANCE/','/reports/sasra','/loans/123']) {
+    assert.equal(pageEnabled({features:{}},path),false)
+    assert.equal(pageEnabled({},path),true)
+  }
+  assert.ok(pageEnabled({features:{GOVERNANCE:{enabled:true,reason:null}}},'/governance'))
+  handle = () => [403,{error_code:'FEATURE_DISABLED',errors:{feature:'SAVINGS'}}]
+  await assert.rejects(api.auth.getCapabilities(id),{code:'FEATURE_DISABLED',message:'Not part of your plan · SAVINGS'})
+})

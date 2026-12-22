@@ -7,3 +7,5 @@ export * from './user'
 export * from './sacco'
 export * from './member'
 export * from './admin'
+
+export * from './expansion'

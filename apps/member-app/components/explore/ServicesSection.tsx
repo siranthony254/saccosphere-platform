@@ -1,3 +1,4 @@
+import { useMemberFeatures } from '../../hooks/useSaccoCapabilities'
 import { useState } from 'react'
 import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import { router } from 'expo-router'
@@ -14,6 +15,7 @@ import { useTheme } from '../../theme/ThemeProvider'
 
 type ServiceAction = 'income' | 'contribute' | 'withdraw' | 'transfer' | 'loan' | 'statement' | 'dividends'
 
+const features: Partial<Record<ServiceAction, string>> = { contribute: 'SAVINGS', withdraw: 'WITHDRAWALS', transfer: 'SAVINGS', dividends: 'DIVIDENDS', loan: 'LOANS' }
 const servicesList: Array<{
   action: ServiceAction
   label: string
@@ -79,6 +81,8 @@ export function ServicesSection() {
   const [currentAction, setCurrentAction] = useState<ServiceAction | null>(null)
 
   const activeMemberships = getActiveMemberships(memberships)
+  const { eligible, terms, failed, retry } = useMemberFeatures(activeMemberships)
+  const services = servicesList.filter(item => eligible(features[item.action]).length > 0)
   const pendingMemberships = getPendingMemberships(memberships)
 
   const handleServiceSelect = (action: ServiceAction) => {
@@ -87,8 +91,10 @@ export function ServicesSection() {
       return
     }
 
-    if (activeMemberships.length === 1) {
-      navigateToServiceAction(action, activeMemberships[0].sacco_slug)
+    const choices = eligible(features[action])
+    if (!choices.length) return
+    if (choices.length === 1) {
+      navigateToServiceAction(action, choices[0].sacco_slug)
       return
     }
 
@@ -103,11 +109,12 @@ export function ServicesSection() {
           contentContainerStyle={{ paddingBottom: ASSISTANT_CLEARANCE }}
           refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={c.success} />}
         >
-        <ServicesHero onSelectService={handleServiceSelect} />
+        {(!activeMemberships.length || services.length === servicesList.length) && <ServicesHero onSelectService={handleServiceSelect} />}
+        {failed && <TouchableOpacity onPress={retry}><Text style={{color:c.accent, padding:16}}>Could not verify all services. Retry</Text></TouchableOpacity>}
 
         <View style={{ paddingHorizontal: 16, paddingVertical: 12, backgroundColor: c.bg, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
           <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Services</Text>
-          <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 2 }}>Pick a service, then choose the SACCO it belongs to.</Text>
+          <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 2 }}>Pick a service, then choose the {terms.organisation} it belongs to.</Text>
         </View>
 
         <View style={{ padding: 14, paddingBottom: 32 }}>
@@ -131,14 +138,14 @@ export function ServicesSection() {
               <TouchableOpacity style={{paddingVertical:14}} onPress={()=>router.push('/(member)/governance/participate' as import('expo-router').Href)}>
                 <Text style={{color:c.accent,fontWeight:'700'}}>Governance · Meetings, elections and recalls</Text>
               </TouchableOpacity>
-              {servicesList.map((service, index) => (
+              {services.map((service, index) => (
                 <TouchableOpacity
                   key={service.action}
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
                     paddingVertical: 16,
-                    borderBottomWidth: index === servicesList.length - 1 ? 0 : 0.5,
+                    borderBottomWidth: index === services.length - 1 ? 0 : 0.5,
                     borderBottomColor: c.border,
                   }}
                   onPress={() => handleServiceSelect(service.action)}
@@ -160,6 +167,7 @@ export function ServicesSection() {
 
       <SaccoSelectModal
         visible={pickerVisible}
+        allowedSlugs={eligible(currentAction ? features[currentAction] : undefined).map(m => m.sacco_slug)}
         onClose={() => {
           setPickerVisible(false)
           setCurrentAction(null)
@@ -227,7 +235,7 @@ function navigateToServiceAction(action: ServiceAction, slug: string) {
   }
 
   if (action === 'dividends') {
-    router.push('/(member)/dividends')
+    router.push({ pathname: '/(member)/dividends', params: { slug } })
     return
   }
 

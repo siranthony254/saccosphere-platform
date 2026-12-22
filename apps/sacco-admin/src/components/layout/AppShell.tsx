@@ -1,3 +1,6 @@
+import { useLocation } from 'react-router-dom'
+import { pageEnabled } from '../../hooks/access'
+import { defaultTerms } from '@saccosphere/schemas'
 import { Link, Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { Icon, type IconName, AdminBackground, InfoTip } from '@saccosphere/ui'
 import { useLayoutStore } from '../../store/useLayoutStore'
@@ -21,7 +24,9 @@ export function AppShell() {
   const { data: applications } = useApplications({ status: 'PENDING' })
   const { data: loans } = useAdminLoans()
   const { data: kycQueue } = useKycQueue()
-  const { isModuleEnabled, hasAdminPermission } = useCapabilities()
+  const { isModuleEnabled, hasAdminPermission, data: access, isLoading: checkingAccess, isError: accessError } = useCapabilities()
+  const terms = access?.terms ?? defaultTerms
+  const { pathname } = useLocation()
 
   // Shared logout: revokes the refresh token server-side and clears the
   // React Query cache (the previous inline version did neither, so the next
@@ -65,7 +70,7 @@ export function AppShell() {
   const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | null; description: string }[] = [
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard', badge: null, description: "A snapshot of your SACCO right now — members, savings, loans and what needs your attention today." },
     { path: '/approvals', label: 'Maker-Checker', icon: 'user-check', badge: null, description: 'Sensitive actions that need a second admin to approve before they take effect, so no single person can move money alone.' },
-    { path: '/members', label: 'Members', icon: 'users', badge: null, description: 'Search, view and manage everyone who belongs to this SACCO.' },
+    { path: '/members', label: terms.members.charAt(0).toUpperCase() + terms.members.slice(1), icon: 'users', badge: null, description: 'Search, view and manage everyone who belongs to this SACCO.' },
     { path: '/member-requests', label: 'Member requests', icon: 'message', badge: waitingRequests > 0 ? (waitingRequests > 99 ? '99+' : String(waitingRequests)) : null, description: 'Problems your members reported from the app. Reply and resolve them here.' },
     { path: '/applications', label: 'Applications', icon: 'file-text', badge: pendingAppsCount > 0 ? String(pendingAppsCount) : null, description: 'People who have applied to join this SACCO and are waiting on your decision.' },
     { path: '/loans', label: 'Loan approvals', icon: 'coins', badge: pendingLoansCount > 0 ? String(pendingLoansCount) : null, description: 'Loan requests waiting for a decision, plus every loan already issued.' },
@@ -124,7 +129,7 @@ export function AppShell() {
           {!sidebarCollapsed && (
             <>
               <div className="font-bold text-[15px] text-white font-serif">SaccoSphere</div>
-              <div className="text-[10px] text-white/30 mt-0.5">SACCO Admin Portal</div>
+              <div className="text-[10px] text-white/30 mt-0.5">{terms.organisation} Admin Portal</div>
             </>
           )}
           {sidebarCollapsed && <div className="text-lg text-center font-serif text-white">S</div>}
@@ -140,7 +145,7 @@ export function AppShell() {
 
         {/* Nav */}
         <nav className="min-h-0 flex-1 overflow-y-auto pt-2 pb-2">
-          {NAV_ITEMS.filter(item => !NAV_PERMISSIONS[item.path] || hasAdminPermission(NAV_PERMISSIONS[item.path])).map(item => (
+          {NAV_ITEMS.filter(item => pageEnabled(access, item.path) && (!NAV_PERMISSIONS[item.path] || hasAdminPermission(NAV_PERMISSIONS[item.path]))).map(item => (
             <NavLink
               key={item.path}
               to={item.path}
@@ -171,7 +176,7 @@ export function AppShell() {
         </nav>
 
         {getSaccoId() && <button className="p-2 text-xs text-white" title="Choose another SACCO"
-          onClick={() => window.location.replace('/dashboard')}>{sidebarCollapsed ? '↔' : 'Switch SACCO'}</button>}
+          onClick={() => window.location.replace('/dashboard')}>{sidebarCollapsed ? '↔' : 'Switch ' + terms.organisation}</button>}
         {/* User footer */}
         <div className="border-t border-white/5 p-2.5">
           <div className="flex items-center gap-2 py-1.5 px-1.5 cursor-pointer hover:bg-white/5 rounded-md transition-colors" onClick={handleLogout}>
@@ -207,7 +212,10 @@ export function AppShell() {
           </p>
         )}
         <main className="min-h-0 flex-1 overflow-y-auto">
-          <Outlet />
+          {checkingAccess ? <p className="p-5">Checking access…</p> :
+            accessError ? <p role="alert" className="p-5">Unable to verify access. Refresh to try again.</p> :
+            !pageEnabled(access, pathname) ? <p role="alert" className="p-5">This feature is not part of your plan.</p> :
+            <Outlet />}
         </main>
       </AdminBackground>
     </div>

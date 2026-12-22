@@ -1,3 +1,4 @@
+import { OrganisationChange } from './OrganisationChange'
 import { useParams } from 'react-router-dom'
 import { useSaccoDetail } from '../../hooks/usePlatformData'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -14,6 +15,7 @@ export function SaccoDetail() {
 
   return (
     <div className="p-5">
+      {sacco.organisation_type && <OrganisationChange key={sacco.id} id={sacco.id} current={sacco.organisation_type} />}
       <PageHeader
         title={sacco.name}
         subtitle={`${sacco.sasra_reg_no || 'No SASRA reg'} · ${sacco.sector || 'SACCO'} · Active since ${sacco.joined_platform_at ? new Date(sacco.joined_platform_at).getFullYear() : 'N/A'}`}

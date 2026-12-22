@@ -1,3 +1,5 @@
+import { useQueries } from '@tanstack/react-query'
+import { featureState, defaultTerms, type Membership } from '@saccosphere/schemas'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 
@@ -42,4 +44,28 @@ export function transferBlockedReason(caps: ReturnType<typeof useSaccoCapabiliti
     return "This SACCO isn't licensed for withdrawable (FOSA) savings, so transfers aren't available."
   }
   return null
+}
+
+export function useFeature(code: string, saccoId: string) {
+  return featureState(useSaccoCapabilities(saccoId).data, code)
+}
+
+export function useTerms(saccoId: string) {
+  return useSaccoCapabilities(saccoId).data?.terms ?? defaultTerms
+}
+
+export function useMemberFeatures(active: Membership[]) {
+  const queries = useQueries({ queries: active.map(m => ({
+    queryKey: ['capabilities', m.sacco_id],
+    queryFn: () => api.auth.getCapabilities(m.sacco_id),
+    staleTime: 60_000,
+  })) })
+  const eligible = (code?: string) => active.filter((_, i) => !code || featureState(queries[i].data, code).enabled)
+  return {
+    eligible,
+    terms: active.length === 1 ? queries[0].data?.terms ?? defaultTerms : defaultTerms,
+    loading: queries.some(q => q.isLoading),
+    failed: queries.some(q => q.isError),
+    retry: () => queries.forEach(q => { void q.refetch() }),
+  }
 }

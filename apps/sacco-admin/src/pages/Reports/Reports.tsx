@@ -1,3 +1,4 @@
+import { useFeature } from '../../hooks/useCapabilities'
 import { useQuery } from '@tanstack/react-query'
 import { api, getSaccoId } from '@saccosphere/api-client'
 import { useState } from 'react'
@@ -8,6 +9,7 @@ import { useDownloadReport } from '../../hooks/useReports'
 import { InfoTip } from '@saccosphere/ui'
 
 export function Reports() {
+  const sasra = useFeature('SASRA_RETURNS').enabled
   const { data: analytics, isLoading } = useSaccoAdminDashboard()
   const downloadReport = useDownloadReport()
   const [reportType, setReportType] = useState<'loans' | 'contributions' | 'members'>('contributions')
@@ -129,7 +131,7 @@ export function Reports() {
           )}
         </div>
 
-        {/* SASRA regulatory returns */}
+        {sasra && (
         <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="font-semibold text-sm text-ink mb-1">SASRA Regulatory Returns</div>
           <div className="text-xs text-ink-muted mb-3.5">
@@ -141,7 +143,7 @@ export function Reports() {
           >
             Open SASRA Returns
           </Link>
-        </div>
+        </div>)}
       </div>
     </div>
   )

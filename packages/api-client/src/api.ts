@@ -1,3 +1,4 @@
+import { capabilityExtras, type CapabilityExtras, type OrganisationType } from '@saccosphere/schemas'
 import {
   checkoutOutcome,
   savingsStatement,
@@ -622,6 +623,7 @@ const normalizeSuperAdminSacco = (sacco: any): SuperAdminSacco => {
   const normalizedHealthStatus = healthStatus === 'API_ISSUE' || healthStatus === 'REVIEW' ? healthStatus : 'GOOD'
 
   return SuperAdminSaccoSchema.parse({
+    organisation_type: sacco.organisation_type,
     id: base.id,
     slug: base.slug,
     name: base.name,
@@ -1291,7 +1293,7 @@ export const api = {
     // `saccoId` scopes the payload to one SACCO via X-Sacco-ID (needed by a
     // multi-SACCO member, who otherwise gets a null/no-tenant payload).
     getCapabilities: (saccoId?: string) =>
-      apiCall<{
+      apiCall<CapabilityExtras & {
         active_sacco: { id: string; name: string } | null
         requires_active_sacco: boolean
         // DT / NWDT / COMMISSIONER_ONLY; null when there is no active SACCO.
@@ -1307,7 +1309,7 @@ export const api = {
         modules: Array<{ code: string; name: string; enabled: boolean; source: string }>
         // P40: effective delegated admin-permission codes for the active SACCO.
         admin_permissions: string[]
-      }>('GET', '/accounts/me/capabilities/', undefined, saccoId ? { saccoId: uuid(saccoId) } : undefined),
+      }>('GET', '/accounts/me/capabilities/', undefined, saccoId ? { saccoId: uuid(saccoId) } : undefined).then(data => ({ ...data, ...capabilityExtras.parse(data) })),
 
     // P24: switching active SACCO blacklists the OLD refresh token server-side
     // and returns a brand-new {access, refresh, capabilities} triple — the
@@ -1700,9 +1702,9 @@ export const api = {
     // across the member's SACCOs. Only the net amount that was credited is
     // available here — gross / withholding-tax / rate / share-capital breakdown
     // lives on the admin-only payout records.
-    getDividendPayouts: async () => {
+    getDividendPayouts: async (eligibleIds?: string[]) => {
       const memberships = await api.member.getMemberships()
-      const active = memberships.filter((m) => m.status === 'active' && !!m.sacco_id)
+      const active = memberships.filter((m) => m.status === 'active' && !!m.sacco_id && (!eligibleIds || eligibleIds.includes(m.sacco_id)))
 
       const byMembership = await Promise.all(
         active.map((m) =>
@@ -4395,8 +4397,8 @@ export const api = {
       }
     },
 
-    getSaccos: async () => {
-      const response = await listRows('/management/superadmin/saccos/')
+    getSaccos: async (type?: OrganisationType) => {
+      const response = await listRows('/management/superadmin/saccos/', type ? { organisation_type: type } : undefined)
       const items = unwrapResults(response)
 
       return {

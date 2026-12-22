@@ -1,3 +1,4 @@
+import { organisationTypes, type OrganisationType } from '@saccosphere/schemas'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAllSaccos } from '../../hooks/usePlatformData'
@@ -13,19 +14,20 @@ export function SaccosList() {
   const [page, setPage] = useState(1)
   const pageSize = 25
 
-  // The backend list is unpaginated and unfiltered — one fetch, filter here.
-  const { data, isLoading } = useAllSaccos()
+  const [type, setType] = useState<OrganisationType | ''>('')
+  const { data, isLoading } = useAllSaccos(type || undefined)
 
   const rows = useMemo(() => {
     const all: SuperAdminSacco[] = data?.results ?? []
     const q = search.trim().toLowerCase()
     return all.filter((s) => {
+      if (type && s.organisation_type !== type) return false
       if (q && !s.name.toLowerCase().includes(q)) return false
       if (status === 'active' && !s.is_active) return false
       if (status === 'suspended' && s.is_active) return false
       return true
     })
-  }, [data, search, status])
+  }, [data, search, status, type])
 
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
   const visibleRows = rows.slice((page - 1) * pageSize, page * pageSize)
@@ -45,6 +47,11 @@ export function SaccosList() {
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1) }}
         />
+        <select aria-label="Organisation type" className="border rounded-lg px-3 text-sm" value={type}
+          onChange={e => { setType(e.target.value as typeof type); setPage(1) }}>
+          <option value="">All organisation types</option>
+          {organisationTypes.map(code => <option key={code}>{code}</option>)}
+        </select>
         <select
           className="py-2 px-3 border border-mid rounded-lg text-[13px] outline-none bg-surface"
           value={status}
@@ -70,6 +77,9 @@ export function SaccosList() {
                 </div>
               </div>
             ),
+          },
+          {
+            key: 'organisation_type', header: 'Type', render: (row: SuperAdminSacco) => row.organisation_type ?? 'SACCO',
           },
           {
             key: 'member_count',

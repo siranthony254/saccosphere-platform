@@ -1,3 +1,4 @@
+import { defaultTerms, featureState } from '@saccosphere/schemas'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { saveRefreshToken } from './useAuth'
@@ -54,4 +55,16 @@ export function useCapabilities() {
     switchSacco: switchSaccoMutation.mutate,
     isSwitchingSacco: switchSaccoMutation.isPending,
   }
+}
+
+export function useFeature(code: string) {
+  return featureState(useCapabilities().data, code)
+}
+
+export function useTerms() {
+  return useCapabilities().data?.terms ?? defaultTerms
+}
+
+export function usePermission(code: string) {
+  return useCapabilities().hasAdminPermission(code)
 }

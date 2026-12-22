@@ -1,3 +1,4 @@
+import { useFeature } from '../../hooks/useCapabilities'
 import { MembershipPicker } from '../../components/ui/MembershipPicker'
 import { complaintCategories, complaintChannels } from '@saccosphere/api-client'
 import { useState } from 'react'
@@ -47,11 +48,14 @@ const AGENCY_TRANSACTION_TYPES = [
 ]
 
 export function ReturnsManagement() {
+  const sasra = useFeature('SASRA_RETURNS').enabled
+  const commissioner = useFeature('COMMISSIONER_RETURNS').enabled
   const queryClient = useQueryClient()
   const [activeTab, setActiveTab] = useState<'returns' | 'complaints' | 'agency'>('returns')
 
   // Returns state
-  const [selectedRegulator, setSelectedRegulator] = useState<'SASRA' | 'COMMISSIONER' | 'UFAA'>('SASRA')
+  const [preferred, setSelectedRegulator] = useState<'SASRA' | 'COMMISSIONER' | 'UFAA'>('SASRA')
+  const selectedRegulator = (preferred === 'SASRA' && !sasra) || (preferred === 'COMMISSIONER' && !commissioner) ? 'UFAA' : preferred
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null)
   const [manualLines, setManualLines] = useState<Record<string, string>>({})
   const [returnStatusMsg, setReturnStatusMsg] = useState<string | null>(null)
@@ -395,8 +399,8 @@ export function ReturnsManagement() {
                   onChange={(e) => setSelectedRegulator(e.target.value as any)}
                   className="w-full p-2 border border-ink-faint rounded text-xs bg-white"
                 >
-                  <option value="SASRA">SASRA</option>
-                  <option value="COMMISSIONER">Commissioner for Co-operatives</option>
+                  {sasra && <option value="SASRA">SASRA</option>}
+                  {commissioner && <option value="COMMISSIONER">Commissioner for Co-operatives</option>}
                   <option value="UFAA">UFAA (Unclaimed Financial Assets Authority)</option>
                 </select>
               </div>

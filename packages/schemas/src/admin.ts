@@ -1,3 +1,4 @@
+import { organisationType } from './expansion'
 import { z } from 'zod'
 import { TransactionSchema } from './member'
 
@@ -198,6 +199,7 @@ export const PlatformOverviewSchema = z.object({
 export type PlatformOverview = z.infer<typeof PlatformOverviewSchema>
 
 export const SuperAdminSaccoSchema = z.object({
+  organisation_type: organisationType.optional(),
   id: z.string().uuid(),
   slug: z.string(),
   name: z.string(),

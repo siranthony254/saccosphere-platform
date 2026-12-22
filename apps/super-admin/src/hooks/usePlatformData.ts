@@ -1,3 +1,4 @@
+import type { OrganisationType } from '@saccosphere/schemas'
 import { useQuery } from '@tanstack/react-query'
 import { QueryKeys, STALE_TIMES } from '@saccosphere/config'
 import { api } from '@saccosphere/api-client'
@@ -83,10 +84,10 @@ export function usePlatformAlerts() {
 
 // Backend returns the full SACCO list unpaginated with no filter params, so
 // fetch it once (stable key, shared across pages) and filter in the component.
-export function useAllSaccos() {
+export function useAllSaccos(type?: OrganisationType) {
   return useQuery({
-    queryKey: QueryKeys.allSaccos(),
-    queryFn: () => api.superAdmin.getSaccos(),
+    queryKey: type ? [...QueryKeys.allSaccos(), type] : QueryKeys.allSaccos(),
+    queryFn: () => api.superAdmin.getSaccos(type),
     staleTime: 60_000, // 1 minute
   })
 }

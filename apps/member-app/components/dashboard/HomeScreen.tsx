@@ -1,3 +1,4 @@
+import { useFeature, useMemberFeatures } from '../../hooks/useSaccoCapabilities'
 import { useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -54,6 +55,7 @@ export default function HomeScreen() {
 
   const activeMemberships = useMemo(() => getActiveMemberships(allMemberships), [allMemberships])
   const pendingMemberships = useMemo(() => getPendingMemberships(allMemberships), [allMemberships])
+  const { eligible } = useMemberFeatures(activeMemberships)
   const activeSlugs = useMemo(() => new Set(activeMemberships.map((m) => m.sacco_slug)), [activeMemberships])
   const dashboard = dashboardQuery.isError ? undefined : dashboardQuery.data
 
@@ -227,6 +229,7 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
       <SaccoSelectModal
+        allowedSlugs={eligible(currentAction === 'contribute' ? 'SAVINGS' : undefined).map(m => m.sacco_slug)}
         visible={pickerVisible}
         onClose={() => {
           setPickerVisible(false)
@@ -439,12 +442,14 @@ function SingleSaccoDashboard({
   const money = useMoney()
   const { data: loans = [] } = useLoans({ sacco: membership.sacco_slug })
   const activeLoan = loans.find((l) => l.status === 'active' || l.status === 'disbursed')
+  const savings = useFeature('SAVINGS', membership.sacco_id).enabled
+  const shares = useFeature('SHARES', membership.sacco_id).enabled
   const totalSavings = membership.savings_total
 
   return (
     <View>
       {/* ── Balance hero card — tap to view SACCO detail ── */}
-      <BalanceHeroCard
+      {savings && <BalanceHeroCard
         label={`Total savings — ${membership.sacco_name.toUpperCase()}`}
         value={money(totalSavings)}
         onPress={onViewDetail}
@@ -453,10 +458,10 @@ function SingleSaccoDashboard({
           { label: 'FOSA', value: money(membership.fosa_balance) },
           { label: 'Loan limit', value: money(membership.loan_limit) },
         ]}
-      />
+      />}
 
       {/* ── Quick actions ── */}
-      <QuickActions onAction={onAction} isSingle />
+      <QuickActions onAction={onAction} isSingle savings={savings} />
 
       {/* ── Account breakdown ── */}
       <View
@@ -470,7 +475,7 @@ function SingleSaccoDashboard({
         <Text style={{ fontSize: 13, fontWeight: '600', color: c.text, marginBottom: 8 }}>
           Account breakdown
         </Text>
-        <InfoRow
+        {savings && <><InfoRow
           label="BOSA savings"
           value={money(membership.bosa_balance)}
           hint={{ title: 'BOSA savings', text: 'Back-Office Service Activity — your core, locked-in SACCO savings. These build toward your dividends and loan limit, but you can’t withdraw them on demand like a bank account.' }}
@@ -480,7 +485,8 @@ function SingleSaccoDashboard({
           value={money(membership.fosa_balance)}
           hint={{ title: 'FOSA savings', text: 'Front-Office Service Activity — a withdrawable savings account, like a current account. You can deposit and withdraw this one anytime, unlike your BOSA savings.' }}
         />
-        <InfoRow label="Share capital" value={money(membership.share_capital)} />
+        </>}
+        {shares && <InfoRow label="Share capital" value={money(membership.share_capital)} />}
 
         <InfoRow
           label="Loan limit"
@@ -578,10 +584,12 @@ function UnifiedDashboard({
 }) {
   const { colors: c } = useTheme()
   const money = useMoney()
+  const { eligible } = useMemberFeatures(memberships)
+  const savers = eligible('SAVINGS')
   return (
     <View>
       {/* ── Total portfolio hero card ── */}
-      <BalanceHeroCard
+      {savers.length === memberships.length && <BalanceHeroCard
         label="Savings including share capital"
         value={money(dashboard.total_balance)}
         stats={[
@@ -589,10 +597,10 @@ function UnifiedDashboard({
           { label: 'Active loans', value: money(dashboard.active_loans_balance) },
           { label: 'SACCOs', value: `${memberships.length} linked` },
         ]}
-      />
+      />}
 
       {/* ── Quick actions ── */}
-      <QuickActions onAction={onAction} isSingle={false} />
+      <QuickActions onAction={onAction} savings={savers.length > 0} isSingle={false} />
 
       {/* ── My SACCOs ── */}
       <Text
@@ -628,10 +636,12 @@ function UnifiedDashboard({
 //  SHARED COMPONENTS
 
 function QuickActions({
+  savings = true,
   onAction,
   isSingle,
 }: {
   onAction: (action: QuickAction) => void
+  savings?: boolean
   isSingle: boolean
 }) {
   if (isSingle) {
@@ -644,7 +654,7 @@ function QuickActions({
           marginBottom: 16,
         }}
       >
-        <QuickActionButton label="Contribute" icon="card" tone="mint" onPress={() => onAction('contribute')} />
+        {savings && <QuickActionButton label="Contribute" icon="card" tone="mint" onPress={() => onAction('contribute')} />}
         <QuickActionButton label="Apply loan" icon="loan" tone="blue" onPress={() => onAction('loan')} />
         <QuickActionButton label="Statement" icon="file" tone="amber" onPress={() => onAction('statement')} />
         <QuickActionButton label="Add SACCO" icon="plus" tone="violet" onPress={() => router.push(exploreHref('saccos'))} />
@@ -661,7 +671,7 @@ function QuickActions({
         marginBottom: 16,
       }}
     >
-      <QuickActionButton label="Contribute" icon="card" tone="mint" onPress={() => onAction('contribute')} />
+      {savings && <QuickActionButton label="Contribute" icon="card" tone="mint" onPress={() => onAction('contribute')} />}
       <QuickActionButton label="Pay loan" icon="withdraw" tone="blue" onPress={() => onAction('repay')} />
       <QuickActionButton label="Apply loan" icon="loan" tone="amber" onPress={() => onAction('loan')} />
       <QuickActionButton label="Statement" icon="file" tone="violet" onPress={() => onAction('statement')} />
@@ -725,6 +735,7 @@ function QuickActionButton({
 function SaccoRow({ membership, onPress }: { membership: Membership; onPress: () => void }) {
   const { colors: c } = useTheme()
   const money = useMoney()
+  const showSavings = useFeature('SAVINGS', membership.sacco_id).enabled
   const totalSavings = getMembershipSavings(membership)
 
   return (
@@ -761,10 +772,10 @@ function SaccoRow({ membership, onPress }: { membership: Membership; onPress: ()
         </Text>
       </View>
 
-      <View style={{ alignItems: 'flex-end' }}>
+      {showSavings && <View style={{ alignItems: 'flex-end' }}>
         <Text style={{ fontSize: 14, fontWeight: '600', color: c.text }}>{money(totalSavings)}</Text>
         <Text style={{ fontSize: 12, color: c.textMuted }}>Savings</Text>
-      </View>
+      </View>}
       <Icon name="arrow-right" size={14} color={c.textMuted} />
     </TouchableOpacity>
   )

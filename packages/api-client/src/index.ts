@@ -2,3 +2,5 @@ export { withdrawalState, withdrawalStop, type WithdrawalInput } from './financi
 export * from './core'
 export * from './api'
 export * from './dates'
+
+export * from './expansion'

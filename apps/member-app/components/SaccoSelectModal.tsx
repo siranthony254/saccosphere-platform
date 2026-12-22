@@ -5,6 +5,7 @@ import { SaccoPickerSheet } from './SaccoPickerSheet'
 import { useTheme } from '../theme/ThemeProvider'
 
 interface SaccoSelectModalProps {
+  allowedSlugs?: string[]
   visible: boolean
   onClose: () => void
   onSelect: (slug: string) => void
@@ -13,6 +14,7 @@ interface SaccoSelectModalProps {
 }
 
 export default function SaccoSelectModal({
+  allowedSlugs,
   visible,
   onClose,
   onSelect,
@@ -21,7 +23,7 @@ export default function SaccoSelectModal({
 }: SaccoSelectModalProps) {
   const { colors: c } = useTheme()
   const { data: memberships = [], isLoading } = useMemberships()
-  const activeMemberships = getActiveMemberships(memberships)
+  const activeMemberships = getActiveMemberships(memberships).filter(m => !allowedSlugs || allowedSlugs.includes(m.sacco_slug))
 
   const handleSelect = (saccoSlug: string) => {
     onSelect(saccoSlug)
