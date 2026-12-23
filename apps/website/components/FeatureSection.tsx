@@ -43,7 +43,7 @@ export function FeatureSection({ id, icon: Icon, eyebrow, title, intro, features
               const soon = typeof f !== 'string' && !isLive(f.release)
               return (
                 <li key={text} className="flex gap-2.5 rounded-lg border border-rule bg-white p-4 text-[13px] leading-snug text-ink-soft">
-                  {!soon && <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-mint" />}
+                  {!soon && <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-violet" />}
                   <span>
                     {text}
                     {soon && (

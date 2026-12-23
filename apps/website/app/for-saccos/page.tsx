@@ -116,7 +116,7 @@ export default async function ForSaccosPage() {
           <ul className="mt-8 grid gap-3 sm:grid-cols-2">
             {CORE_CAPABILITIES.map((c) => (
               <li key={c.area} className="flex gap-2.5 rounded-lg border border-rule bg-white p-4 text-[13.5px] text-ink">
-                <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-mint" />
+                <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-violet" />
                 <span>
                   <span className="font-semibold">{c.area}</span>
                   <span className="block text-[12.5px] text-ink-soft">{c.items.slice(0, 3).join(' · ')}</span>

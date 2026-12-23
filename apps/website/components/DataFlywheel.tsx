@@ -43,7 +43,7 @@ export function DataFlywheel() {
           )
         })}
         {points.map((p, i) => (
-          <circle key={i} cx={p.x} cy={p.y} r={7} className="fill-mint" />
+          <circle key={i} cx={p.x} cy={p.y} r={7} className="fill-accent" />
         ))}
         <circle cx={center} cy={center} r={44} className="fill-violet/[0.06] stroke-violet/20" strokeWidth={1} />
         <text x={center} y={center - 4} textAnchor="middle" className="fill-violet text-[11px] font-semibold">

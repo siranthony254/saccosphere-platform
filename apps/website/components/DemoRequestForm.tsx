@@ -75,7 +75,7 @@ export function DemoRequestForm({ to, phone, whatsapp }: Props) {
   }
 
   const input =
-    'w-full rounded-lg border border-white/15 bg-white/5 px-3.5 py-2.5 text-[14px] text-white outline-none placeholder:text-white/30 focus:border-mint'
+    'w-full rounded-lg border border-white/15 bg-white/5 px-3.5 py-2.5 text-[14px] text-white outline-none placeholder:text-muted focus:border-accent'
   const emailLink = (
     <a className="underline" href={`mailto:${to}`}>
       {to}
@@ -85,7 +85,7 @@ export function DemoRequestForm({ to, phone, whatsapp }: Props) {
   return (
     <div className="mt-9 grid gap-8 sm:grid-cols-[1.4fr_1fr]">
       {state === 'sent' ? (
-        <div role="status" className="rounded-card border border-mint/30 bg-mint/10 p-6">
+        <div role="status" className="rounded-card border border-accent/30 bg-accent/10 p-6">
           <p className="text-[16px] font-semibold text-white">Thank you. We&rsquo;ve got your request.</p>
           <p className="mt-2 text-[13.5px] text-white/70">
             Someone from our team will call or email you within two working days to set up your demo.
@@ -96,7 +96,7 @@ export function DemoRequestForm({ to, phone, whatsapp }: Props) {
           {FIELDS.map((f) => (
             <label key={f.name} className="block text-[12.5px] font-medium text-white/70">
               {f.label}
-              {f.required && <span className="text-mint-light"> *</span>}
+              {f.required && <span className="text-accent"> *</span>}
               <input
                 name={f.name}
                 type={f.type}
@@ -125,7 +125,7 @@ export function DemoRequestForm({ to, phone, whatsapp }: Props) {
             <button
               type="submit"
               disabled={state === 'sending'}
-              className="rounded-lg bg-mint px-6 py-3.5 text-[14px] font-semibold text-navy transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="rounded-lg bg-accent px-6 py-3.5 text-[14px] font-semibold text-navy transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {state === 'sending' ? 'Sending…' : 'Request a demo'}
             </button>
@@ -149,21 +149,21 @@ export function DemoRequestForm({ to, phone, whatsapp }: Props) {
         <p className="font-semibold text-white">Prefer to talk?</p>
         <p>
           Email{' '}
-          <a className="text-mint-light underline" href={`mailto:${to}`}>
+          <a className="text-violet-light underline" href={`mailto:${to}`}>
             {to}
           </a>
         </p>
         {phone && (
           <p>
             Call{' '}
-            <a className="text-mint-light underline" href={`tel:${phone.replace(/\s+/g, '')}`}>
+            <a className="text-violet-light underline" href={`tel:${phone.replace(/\s+/g, '')}`}>
               {phone}
             </a>
           </p>
         )}
         {whatsapp && (
           <p>
-            <a className="text-mint-light underline" href={`https://wa.me/${whatsapp.replace(/\D/g, '')}`}>
+            <a className="text-violet-light underline" href={`https://wa.me/${whatsapp.replace(/\D/g, '')}`}>
               Message us on WhatsApp
             </a>
           </p>

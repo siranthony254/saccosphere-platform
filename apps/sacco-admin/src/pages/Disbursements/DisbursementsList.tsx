@@ -1,4 +1,7 @@
+import { availableApis } from '@saccosphere/schemas'
 import { BankQueue } from './BankQueue'
+import { useCapabilities } from '../../hooks/useCapabilities'
+import { canReviewLoan } from '../../hooks/access'
 import React, { useState } from 'react'
 import { toast } from 'react-hot-toast'
 import { useReviewLoan, useDisbursementHistory, useB2CStatus, useLoanDisbursementAudit } from '../../hooks/useLoans'
@@ -61,7 +64,14 @@ function B2CStatusBadge({ conversationId, fallback }: { conversationId: string; 
 }
 
 export function DisbursementsList() {
-  const [view, setView] = useState<'pending' | 'history'>('pending')
+  const {hasAdminPermission, adminPermissions} = useCapabilities()
+  const pending = hasAdminPermission('DASHBOARD_LOANS_VIEW')
+  const history = hasAdminPermission('B2C_DISBURSEMENT_HISTORY_VIEW')
+  const audit = hasAdminPermission('LOAN_DISBURSEMENT_AUDIT_VIEW')
+  const status = hasAdminPermission('B2C_DISBURSEMENT_STATUS_VIEW')
+  const canPay = pending && canReviewLoan(adminPermissions, 'disburse')
+  const [selected, setView] = useState<'pending' | 'history'>('pending')
+  const view = !pending ? 'history' : !history ? 'pending' : selected
   const { data: dashboard, isLoading: loadingLoans, isError: loansError } = useDisbursementsDashboard()
   const loansData = dashboard?.approvedLoans
   const { data: historyData, isLoading: loadingHistory, isError: historyError } = useDisbursementHistory()
@@ -74,7 +84,7 @@ export function DisbursementsList() {
   const [submitted, setSubmitted] = useState<Record<string, string>>({})
   const submit = (verification_code?: string) => {
     const id = activeId
-    if (!id || disbursing || submitted[id] || loansError || !loansData?.some(row => row.id === id)) return
+    if (!canPay || !id || disbursing || submitted[id] || loansError || !loansData?.some(row => row.id === id)) return
     const finish = (message: string) => {
       setSubmitted(prev => ({ ...prev, [id]: message }))
       setShowStepUp(false)
@@ -103,7 +113,6 @@ export function DisbursementsList() {
 
   return (
     <div className="p-5">
-      <BankQueue />
       <div className="flex justify-between items-center mb-6">
         <div>
           <div className="text-xl font-bold text-ink flex items-center gap-1.5">
@@ -114,23 +123,24 @@ export function DisbursementsList() {
         </div>
         <div className="flex items-center gap-4">
           <div className="flex bg-white border border-[#e5ede9] rounded-lg p-1">
-            <button 
+            {pending && <button
               onClick={() => setView('pending')}
               className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${view === 'pending' ? 'bg-[#0d7a4e] text-white' : 'text-ink-muted hover:bg-surface-2'}`}
             >
               Pending ({dashboard?.pending_disbursement.count ?? '—'})
-            </button>
-            <button 
+            </button>}
+            {history && <button
               onClick={() => setView('history')}
               className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${view === 'history' ? 'bg-[#0d7a4e] text-white' : 'text-ink-muted hover:bg-surface-2'}`}
             >
               History
-            </button>
+            </button>}
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-5 mb-6">
+      {availableApis.bankQueue && <BankQueue />}
+      {pending && <div className="grid grid-cols-3 gap-5 mb-6">
         <div className="bg-white border border-[#e5ede9] rounded-[10px] p-5">
           <div className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1">Disbursed today</div>
           <div className="text-2xl font-bold text-ink mb-1">KES {dashboard?.disbursed_today?.total_amount?.toLocaleString() ?? '—'}</div>
@@ -146,9 +156,9 @@ export function DisbursementsList() {
           <div className="text-2xl font-bold text-ink mb-1">KES {dashboard?.total_disbursements?.total_amount?.toLocaleString() ?? '—'}</div>
           <div className="text-xs text-ink-faint font-medium">All time</div>
         </div>
-      </div>
+      </div>}
 
-      {lastConvId && (
+      {status && lastConvId && (
         <div className="mb-5 bg-mint-50 border border-mint-200 rounded-lg p-3 flex justify-between items-center">
           <div>
             <div className="text-sm font-semibold text-mint-800">Disbursement initiated</div>
@@ -181,7 +191,7 @@ export function DisbursementsList() {
                 loansData.map((loan) => {
                   const loanId = loan.id
                   const loanAmount = loan.amount_requested
-                  const isExpanded = activeId === loanId
+                  const isExpanded = (canPay || audit) && activeId === loanId
                   const initials = (loan.member_name || 'M').split(' ').map((n: any) => n[0]).join('')
                   const productLabel = loan.loan_product_label
                   const termMonths = loan.period_months
@@ -211,7 +221,7 @@ export function DisbursementsList() {
                         <td className="px-5 py-3">
                           <button
                             className="px-3 py-1.5 rounded bg-[#0d7a4e] text-white text-[11px] font-semibold cursor-pointer hover:bg-[#0b6340] transition-colors whitespace-nowrap"
-                            disabled={disbursing || !!submitted[loanId]}
+                            disabled={(!canPay && !audit) || disbursing || !!submitted[loanId]}
                             onClick={() => setActiveId(isExpanded ? null : loanId)}
                           >
                             {submitted[loanId] || (isExpanded ? 'Close' : 'Review payout')}
@@ -238,13 +248,13 @@ export function DisbursementsList() {
                                 </div>
                                 <div>
                                   <p className="mb-4 text-sm">Pay KES {loanAmount.toLocaleString()} to the member’s registered M-Pesa number. Additional approval may be required.</p>
-                                  <button disabled={disbursing || !!submitted[loanId]} onClick={() => submit()}
+                                  <button disabled={!canPay || disbursing || !!submitted[loanId]} onClick={() => submit()}
                                     className="rounded bg-mint-700 p-3 text-white disabled:opacity-50">
                                     {disbursing ? 'Submitting…' : 'Request payout'}
                                   </button>
                                 </div>
                               </div>
-                              <DisbursementAuditTrail loanId={loanId} />
+                              {audit && <DisbursementAuditTrail loanId={loanId} />}
                             </div>
                           </td>
                         </tr>
@@ -280,7 +290,7 @@ export function DisbursementsList() {
                     <td className="px-5 py-3 text-sm font-medium">{item.loan_id}</td>
                     <td className="px-5 py-3 text-sm font-bold">{item.amount == null ? '—' : 'KES ' + item.amount.toLocaleString()}</td>
                     <td className="px-5 py-3">
-                      <B2CStatusBadge conversationId={item.conversation_id} fallback={item.status} />
+                      {status && item.conversation_id ? <B2CStatusBadge conversationId={item.conversation_id} fallback={item.status} /> : item.status}
                       <div className="text-xs text-ink-muted">{item.receipt || item.result_desc}</div>
                     </td>
                   </tr>
@@ -291,7 +301,7 @@ export function DisbursementsList() {
         </div>
       )}
 
-      {showStepUp && <StepUpModal isOpen title="Verify payout request"
+      {canPay && showStepUp && <StepUpModal isOpen title="Verify payout request"
         description="Enter your verification code for this loan payout."
         error={stepUpError} onClose={() => setShowStepUp(false)} onSubmitCode={submit} />}
     </div>

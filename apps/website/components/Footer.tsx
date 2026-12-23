@@ -29,7 +29,7 @@ const LEGAL_LINKS = [
 function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   return (
     <div>
-      <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-white/35">{title}</div>
+      <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{title}</div>
       <ul className="flex flex-col gap-2.5">
         {links.map((l) => (
           <li key={l.href}>
@@ -49,8 +49,8 @@ export function Footer() {
       <div className="relative z-10 mx-auto max-w-page px-6 sm:px-10">
         <div className="grid grid-cols-2 gap-10 border-b border-white/10 pb-12 sm:grid-cols-5">
           <div className="col-span-2">
-            <div className="font-serif text-lg text-white">SaccoSphere</div>
-            <p className="mt-3 max-w-xs text-[12.5px] leading-relaxed text-white/40">
+            <div className="font-serif text-lg text-white">Sacco<span className="text-accent">Sphere</span></div>
+            <p className="mt-3 max-w-xs text-[12.5px] leading-relaxed text-muted">
               The AI-powered platform for SACCOs. A technology provider, not a deposit-taking
               institution. Member funds move directly between members and their own SACCO.
             </p>
@@ -60,7 +60,7 @@ export function Footer() {
           <FooterColumn title="Company" links={COMPANY_LINKS} />
         </div>
 
-        <div className="flex flex-col gap-4 border-t border-white/10 py-6 text-[11.5px] text-white/30 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 border-t border-white/10 py-6 text-[11.5px] text-muted sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-4">
             {LEGAL_LINKS.map((l) => (
               <Link key={l.href} href={l.href} className="hover:text-white/60">

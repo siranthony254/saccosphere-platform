@@ -1,3 +1,4 @@
+import { usePermission } from './useCapabilities'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type SupportRequestStatus } from '@saccosphere/api-client'
 import { useAuthStore } from '../store/useAuthStore'
@@ -6,12 +7,13 @@ const inbox = api.support.saccoInbox
 
 export function useSupportInbox(status?: SupportRequestStatus) {
   const saccoId = useAuthStore((s) => s.user?.sacco_id)
+  const canRead = usePermission('SUPPORT_REQUEST_VIEW')
   return useQuery({
     queryKey: ['support-inbox', saccoId, 'list', status ?? 'ALL'],
     queryFn: () => inbox.list(status),
     staleTime: 30_000,
     refetchInterval: 60_000,
-    enabled: !!saccoId,
+    enabled: canRead && !!saccoId,
   })
 }
 

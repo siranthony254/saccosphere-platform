@@ -1,3 +1,4 @@
+import { canAssignScope } from '../../hooks/access'
 import { assignScope, type ScopeKind } from '@saccosphere/api-client'
 import { useCapabilities } from '../../hooks/useCapabilities'
 import { useState } from 'react'
@@ -136,7 +137,7 @@ function CustomRolesTab() {
             setTemplate(e.target.value)
             setName(chosen?.name ?? '')
             setPermissionCodes(chosen?.permissions ?? [])
-            setDescription('')
+            setDescription(chosen?.description ?? '')
           }}>
             <option value="">Custom role</option>
             {templates.data.map(t=><option key={t.code} value={t.code}>{t.name} · {t.usual_scope}</option>)}
@@ -244,10 +245,13 @@ function CustomRolesTab() {
 }
 
 function AssignmentsTab() {
-  const scope = useCapabilities().data?.branch_scope
+  const capabilities = useCapabilities()
+  const scope = capabilities.data?.branch_scope
+  const mayScope = capabilities.hasAdminPermission('BRANCH_SCOPE_ASSIGN')
   const [kind,setKind] = useState<ScopeKind>('BRANCHES')
   const [chosen,setChosen] = useState<string[]>([])
-  const single = scope?.can_view_all && scope.branches.length===1
+  const validAssignment = !!capabilities.data && !capabilities.isError &&
+    (!scope || canAssignScope(scope, mayScope, kind, chosen))
   const options = kind==='REGIONS' ? scope?.regions : scope?.branches
   const queryClient = useQueryClient()
   const [targetUserId, setTargetUserId] = useState('')
@@ -265,7 +269,11 @@ function AssignmentsTab() {
   })
 
   const assignMutation = useMutation({
-    mutationFn: () => scope ? assignScope(targetUserId,roleId,single ? 'SACCO' : kind,chosen) : api.adminRoles.createAssignment({ target_user_id: targetUserId, role_id: roleId }),
+    mutationFn: async () => {
+      if (!validAssignment) throw new Error('Check your current branch permissions.')
+      return scope ? assignScope(targetUserId,roleId,kind,chosen)
+        : api.adminRoles.createAssignment({ target_user_id: targetUserId, role_id: roleId })
+    },
     onSuccess: (result: any) => {
       queryClient.invalidateQueries({ queryKey: ['admin-role-assignments'] })
       setChosen([])
@@ -290,10 +298,7 @@ function AssignmentsTab() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
       <div className="md:col-span-3 p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg font-semibold">
-        Known backend limitation: a staff member assigned ONLY a role here (and who does not also hold the
-        legacy SACCO_ADMIN role) cannot currently log into this portal — the login endpoint doesn't yet check
-        this permission system when deciding who counts as an admin. Until that's fixed backend-side, only
-        assign roles to staff who already have SACCO_ADMIN access some other way.
+        Assign only the permissions needed for this role. Sensitive assignments require a second administrator.
       </div>
 
       {msg && (
@@ -311,7 +316,8 @@ function AssignmentsTab() {
         </div>
         <div>
           <label className="text-ink-muted mb-1 block">Role</label>
-          {scope && !single && <>
+          {scope && !mayScope && <p>You need permission to assign branch access.</p>}
+          {scope && mayScope && <>
             <select aria-label="Assignment scope" className="border rounded p-2" value={kind} onChange={e=>{setKind(e.target.value as ScopeKind);setChosen([])}}>
               <option value="BRANCHES">Branches</option>
               {!!scope.regions.length && <option value="REGIONS">Regions</option>}
@@ -328,7 +334,7 @@ function AssignmentsTab() {
         </div>
         <button
           onClick={() => targetUserId && roleId && assignMutation.mutate()}
-          disabled={!targetUserId || !roleId || assignMutation.isPending || (!!scope && !single && kind!=='SACCO' && !chosen.length)}
+          disabled={!targetUserId || !roleId || assignMutation.isPending || !validAssignment}
           className="w-full py-2 bg-violet-600 hover:bg-violet-700 text-white font-bold rounded cursor-pointer disabled:opacity-50"
         >
           Assign Role

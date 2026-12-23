@@ -19,10 +19,10 @@ export function Nav() {
   const [open, setOpen] = useState(false)
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/5 bg-navy/80 backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/5 bg-navy/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-wide items-center justify-between px-6 py-4 sm:px-10">
         <Link href="/" className="font-serif text-lg text-white" onClick={() => setOpen(false)}>
-          SaccoSphere
+          Sacco<span className="text-accent">Sphere</span>
         </Link>
 
         <nav className="hidden items-center gap-7 lg:flex">
@@ -33,7 +33,7 @@ export function Nav() {
                 key={l.href}
                 href={l.href}
                 className={`text-[13px] font-medium transition-colors ${
-                  active ? 'text-mint-light' : 'text-white/60 hover:text-white'
+                  active ? 'text-accent' : 'text-white/60 hover:text-white'
                 }`}
               >
                 {l.label}
@@ -45,7 +45,7 @@ export function Nav() {
         <div className="flex items-center gap-3">
           <Link
             href="/for-saccos#demo"
-            className="hidden rounded-lg bg-mint px-4 py-2 text-[13px] font-semibold text-navy transition-opacity hover:opacity-90 sm:inline-block"
+            className="hidden rounded-lg bg-accent px-4 py-2 text-[13px] font-semibold text-navy transition-opacity hover:opacity-90 sm:inline-block"
           >
             Request a demo
           </Link>
@@ -75,7 +75,7 @@ export function Nav() {
                   href={l.href}
                   onClick={() => setOpen(false)}
                   className={`rounded-md px-2 py-2.5 text-[14px] font-medium ${
-                    active ? 'text-mint-light' : 'text-white/70'
+                    active ? 'text-accent' : 'text-white/70'
                   }`}
                 >
                   {l.label}
@@ -85,7 +85,7 @@ export function Nav() {
             <Link
               href="/for-saccos#demo"
               onClick={() => setOpen(false)}
-              className="mt-2 rounded-lg bg-mint px-4 py-2.5 text-center text-[13px] font-semibold text-navy sm:hidden"
+              className="mt-2 rounded-lg bg-accent px-4 py-2.5 text-center text-[13px] font-semibold text-navy sm:hidden"
             >
               Request a demo
             </Link>

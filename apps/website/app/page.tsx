@@ -90,7 +90,7 @@ export default function HomePage() {
       <section className="texture texture-lines relative overflow-hidden border-b border-white/5 bg-navy py-20">
         <div className="glow -right-20 -top-10 h-[320px] w-[420px] bg-violet/30" />
         <div className="relative z-10 mx-auto max-w-page px-6 sm:px-10">
-          <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-mint-light">
+          <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-accent">
             <IconSparkle className="h-4 w-4" />
             SaccoSphere AI
           </div>
@@ -105,9 +105,9 @@ export default function HomePage() {
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {AI_FEATURES.map((f) => (
               <div key={f.title} className="rounded-card border border-white/10 bg-white/[0.04] p-6">
-                <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-mint-light">{f.tag}</div>
+                <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-violet-light">{f.tag}</div>
                 <div className="text-[16px] font-semibold text-white">{f.title}</div>
-                <p className="mt-2 text-[13.5px] leading-relaxed text-white/55">{f.body}</p>
+                <p className="mt-2 text-[13.5px] leading-relaxed text-white/75">{f.body}</p>
                 {!f.releases.every(isLive) && (
                   <div className="mt-4">
                     <ComingSoon dark />
@@ -116,13 +116,13 @@ export default function HomePage() {
               </div>
             ))}
           </div>
-          <p className="mt-6 max-w-2xl text-[13px] leading-relaxed text-white/50">
+          <p className="mt-6 max-w-2xl text-[13px] leading-relaxed text-muted">
             The members&rsquo; assistant is free. AI on admin dashboards {isLive('adminAi') ? 'is' : 'will be'} an optional add-on for SACCOs.
             Coming later: optional AI plans for members who want deeper analysis of their money.
           </p>
           <Link
             href="/platform#intelligence"
-            className="mt-8 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-mint-light"
+            className="mt-8 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-accent"
           >
             See what the AI does
             <IconArrowRight className="arrow-nudge h-3 w-3" />
@@ -158,10 +158,10 @@ export default function HomePage() {
                 On one shared platform
               </div>
               <ul className="space-y-3 text-[13.5px] text-ink-soft">
-                <li className="flex gap-2.5"><span className="text-mint">&bull;</span> See what a borrower owes at other SACCOs before approving</li>
-                <li className="flex gap-2.5"><span className="text-mint">&bull;</span> Find guarantors from any SACCO on the platform</li>
-                <li className="flex gap-2.5"><span className="text-mint">&bull;</span> A credit record that rewards members who save and repay well</li>
-                <li className="flex gap-2.5"><span className="text-mint">&bull;</span> Every SACCO a member belongs to, in one app</li>
+                <li className="flex gap-2.5"><span className="text-violet">&bull;</span> See what a borrower owes at other SACCOs before approving</li>
+                <li className="flex gap-2.5"><span className="text-violet">&bull;</span> Find guarantors from any SACCO on the platform</li>
+                <li className="flex gap-2.5"><span className="text-violet">&bull;</span> A credit record that rewards members who save and repay well</li>
+                <li className="flex gap-2.5"><span className="text-violet">&bull;</span> Every SACCO a member belongs to, in one app</li>
               </ul>
             </div>
           </div>

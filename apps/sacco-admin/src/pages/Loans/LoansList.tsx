@@ -1,4 +1,5 @@
-import { useMultipleBranches } from '../../hooks/useCapabilities'
+import { canReviewLoan } from '../../hooks/access'
+import { useCapabilities, useMultipleBranches } from '../../hooks/useCapabilities'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { useState } from 'react'
 import { useAdminLoans, useReviewLoan, useRunCRBCheck } from '../../hooks/useLoans'
@@ -27,6 +28,8 @@ const VALID_TRANSITIONS: Record<string, { canMoveToReview: boolean; canApprove: 
 }
 
 export function LoansList() {
+  const { adminPermissions, hasAdminPermission } = useCapabilities()
+  const canCheck = hasAdminPermission('LOAN_CRB_CHECK')
   const multiple = useMultipleBranches()
   const [statusFilter, setStatusFilter] = useState('all')
   const { data, isLoading, isError } = useAdminLoans({ status: statusFilter === 'all' ? undefined : statusFilter })
@@ -46,6 +49,7 @@ export function LoansList() {
   }
 
   const handleReview = (loan: any, action: 'under_review' | 'approve' | 'reject', verification_code?: string) => {
+    if (!canReviewLoan(adminPermissions, action)) return
     if (reviewing || queued[loan.loan_id]) return
     if (action === 'approve' && loan.crb_listed_negative && overrideReason.trim().length < 10) {
       showAlert('error', 'CRB check shows negative listing. Override reason (min 10 characters) is required.')
@@ -84,6 +88,7 @@ export function LoansList() {
   }
 
   const handleRunCRB = (loan: any) => {
+    if (!canCheck) return
     runCRB(
       { loanId: loan.loan_id },
       {
@@ -191,7 +196,7 @@ export function LoansList() {
                         setOverrideReason('')
                       }}
                     >
-                      {isExpanded ? 'Close' : loan.status === 'UNDER_REVIEW' ? 'Approve/Reject' : 'Review'}
+                      {isExpanded ? 'Close' : 'View details'}
                     </button>
                   ) : (
                     <span className="text-xs text-ink-faint">—</span>
@@ -226,13 +231,13 @@ export function LoansList() {
                       )}
 
                       <div className="mt-2.5 flex items-center gap-2">
-                        <button
+                        {canCheck && <button
                           className={`px-2.5 py-1 rounded-[6px] border border-ink-faint bg-white hover:bg-surface-2 text-ink text-[11px] font-semibold cursor-pointer transition-colors ${crbRunning ? 'opacity-60' : ''}`}
                           onClick={() => handleRunCRB(loan)}
                           disabled={crbRunning}
                         >
                           {crbRunning ? 'Checking…' : loan.crb_checked_at ? 'Re-run CRB check' : 'Run CRB check'}
-                        </button>
+                        </button>}
                         {!loan.crb_checked_at && (
                           <span className="text-[10px] text-amber-700">Required before approval</span>
                         )}
@@ -260,7 +265,7 @@ export function LoansList() {
                         onChange={(e) => setNotes(e.target.value)}
                       />
 
-                      {loan.crb_listed_negative && rules.canApprove && (
+                      {loan.crb_listed_negative && rules.canApprove && canReviewLoan(adminPermissions, 'approve') && (
                         <div className="mb-2.5">
                           <label className="block text-[11px] font-bold text-red-700 mb-1">
                             CRB Override Reason (Required for approval - min 10 chars):
@@ -276,7 +281,7 @@ export function LoansList() {
 
                       <div className="flex gap-2">
 
-                        {rules.canMoveToReview && (
+                        {rules.canMoveToReview && canReviewLoan(adminPermissions, 'under_review') && (
                           <button
                             className={`flex-1 py-2 rounded-lg border-none text-white text-sm font-semibold cursor-pointer bg-blue-600 hover:bg-blue-700 transition-colors ${reviewing ? 'opacity-60' : ''}`}
                             onClick={() => handleReview(loan, 'under_review')}
@@ -286,7 +291,7 @@ export function LoansList() {
                           </button>
                         )}
 
-                        {rules.canApprove && (
+                        {rules.canApprove && canReviewLoan(adminPermissions, 'approve') && (
                           <button
                             className={`flex-1 py-2 rounded-lg border-none text-white text-sm font-semibold cursor-pointer bg-mint-600 hover:bg-mint-700 transition-colors ${reviewing ? 'opacity-60' : ''}`}
                             onClick={() => handleReview(loan, 'approve')}
@@ -296,7 +301,7 @@ export function LoansList() {
                           </button>
                         )}
 
-                        {rules.canReject && (
+                        {rules.canReject && canReviewLoan(adminPermissions, 'reject') && (
                           <button
                             className={`flex-1 py-2 rounded-lg border-none text-sm font-semibold cursor-pointer bg-red-50 text-red-700 hover:bg-red-100 transition-colors ${reviewing ? 'opacity-60' : ''}`}
                             onClick={() => handleReview(loan, 'reject')}

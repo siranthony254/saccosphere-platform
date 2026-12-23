@@ -36,8 +36,18 @@ export type BranchRef = z.infer<typeof branchRef>
 export const region = branchRef.extend({ is_active:z.boolean().optional() })
 export const branch = branchRef.extend({
   region: branchRef.nullable(), county:z.string(), address:z.string(), phone:z.string(),
-  is_head_office:z.boolean(), status:z.string(), opened_on:z.string(), closed_on:z.string().nullable(),
+  is_head_office:z.boolean(), status:z.string(), opened_on:z.string().nullable(), closed_on:z.string().nullable(),
   member_count:z.number().int(),
 })
 export type Branch = z.infer<typeof branch>
 export const publicBranch = branchRef.omit({code:true}).extend({county:z.string()})
+
+// A catalogue entry can precede the corresponding API. Enable a group only
+// once its routes have been verified in the backend release.
+export const availableApis = {
+  branchTransfers: false,
+  snapshots: false,
+  aiSettings: false,
+  agents: false,
+  bankQueue: false,
+} as const

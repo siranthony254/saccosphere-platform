@@ -75,8 +75,8 @@ export default function SecurityPage() {
             We provide the software. Your SACCO holds the money.
           </h2>
           <div className="mt-10 grid gap-5 sm:grid-cols-2">
-            <div className="rounded-card border border-mint/30 bg-mint/[0.04] p-7">
-              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: '#047857' }}>
+            <div className="rounded-card border border-violet/30 bg-violet/[0.04] p-7">
+              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-violet">
                 What SaccoSphere is
               </div>
               <div className="mb-3 text-[15px] font-semibold text-ink">A technology and infrastructure provider</div>
@@ -86,8 +86,8 @@ export default function SecurityPage() {
                 holds members&rsquo; money, just as with any other SACCO software.
               </p>
             </div>
-            <div className="rounded-card border border-gold/30 bg-gold/5 p-7">
-              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: '#92400E' }}>
+            <div className="rounded-card border border-accent/30 bg-accent/5 p-7">
+              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-accent-dark">
                 What SaccoSphere is not
               </div>
               <div className="mb-3 text-[15px] font-semibold text-ink">A bank or a SACCO</div>
@@ -113,7 +113,7 @@ export default function SecurityPage() {
           >
             {BADGES.map((b) => (
               <div key={b.title} className="rounded-card border border-rule bg-white p-6">
-                <b.icon className="mb-4 h-6 w-6 text-navy-2" />
+                <b.icon className="mb-4 h-6 w-6 text-indigo" />
                 <div className="mb-2 text-[13.5px] font-semibold leading-snug text-ink">{b.title}</div>
                 <p className="text-[12.5px] leading-relaxed text-ink-soft">{b.body}</p>
               </div>
@@ -179,7 +179,7 @@ export default function SecurityPage() {
           <div className="mt-8 max-w-2xl space-y-3 rounded-card border border-rule bg-surface p-7">
             {COMMITMENTS.map((item) => (
               <div key={item} className="flex gap-2.5 text-[13.5px] leading-relaxed text-ink-soft">
-                <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-mint" />
+                <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-violet" />
                 <span>{item}</span>
               </div>
             ))}

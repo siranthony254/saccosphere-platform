@@ -1,3 +1,4 @@
+import { availableApis } from '@saccosphere/schemas'
 import { useMemberFeatures } from '../../hooks/useSaccoCapabilities'
 import { MoveBranch } from '../../components/MoveBranch'
 /**
@@ -161,7 +162,7 @@ export default function AccountScreen() {
                   {unread > 0 && <Badge label={`${unread > 99 ? '99+' : unread} new`} variant="warning" />}
                   <Badge label="Active" variant="success" />
                 </View>
-                <MoveBranch sacco={membership.sacco_id} slug={slug} home={membership.home_branch?.id}/>
+                {availableApis.branchTransfers && <MoveBranch sacco={membership.sacco_id} slug={slug} home={membership.home_branch?.id}/>}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   <SaccoAction label="Dashboard" onPress={() => router.push({ pathname: '/sacco/[slug]', params: { slug } })} />
                   <SaccoAction label="Pay" onPress={() => router.push({ pathname: '/sacco/[slug]/pay', params: { slug } })} />

@@ -1,9 +1,12 @@
+import { usePermission } from './useCapabilities'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { QueryKeys } from '@saccosphere/config'
 import { api } from '@saccosphere/api-client'
 
 export function useAdminLoans(filters?: { status?: string }) {
+  const canRead = usePermission('LOAN_APPROVAL_QUEUE_VIEW')
   return useQuery({
+    enabled: canRead,
     queryKey: QueryKeys.adminLoans(filters),
     queryFn: () => api.saccoAdmin.getLoanApprovals(filters?.status),
   })
@@ -50,7 +53,9 @@ export function useB2CStatus(conversationId: string) {
 }
 
 export function useDisbursementHistory() {
+  const canRead = usePermission('B2C_DISBURSEMENT_HISTORY_VIEW')
   return useQuery({
+    enabled: canRead,
     queryKey: ['disbursement-history'],
     queryFn: api.saccoAdmin.getDisbursements,
   })

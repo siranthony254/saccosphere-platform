@@ -1,3 +1,4 @@
+import { availableApis } from '@saccosphere/schemas'
 import { featureState, type CapabilityExtras } from '@saccosphere/schemas'
 
 const pageFeatures: Record<string, string> = {
@@ -13,41 +14,62 @@ export function pageEnabled(data: CapabilityExtras | undefined, path: string) {
   return !code || featureState(data, code).enabled
 }
 
-const legacyPages: Record<string, string> = {
-    '/approvals': 'APPROVAL_PENDING_VIEW',
-    '/applications': 'MEMBERSHIP_APPLICATION_REVIEW',
-    '/loans': 'LOAN_APPROVAL_QUEUE_VIEW',
-    '/collections': 'COLLECTIONS_QUEUE_VIEW',
-    '/exits': 'MEMBER_EXIT_REFUND_QUEUE_VIEW',
-    '/checkoff': 'CHECKOFF_DASHBOARD_VIEW',
-    '/sms': 'BULK_SMS_CAMPAIGN_LIST_VIEW',
-    '/bill-manager': 'BILL_MANAGER_INVOICE_LIST_VIEW',
-    '/insider-lending': 'INSIDER_LOAN_REPORT_VIEW',
-    '/aml': 'AML_ALERT_LIST_VIEW',
-    '/analytics/liquidity-npl': 'NPL_DASHBOARD_VIEW',
-    '/kyc': 'KYC_QUEUE_VIEW',
-    '/roles': 'ADMIN_ACCESS_MANAGE',
-    '/import': 'MEMBER_IMPORT_CREATE',
-    '/external-guarantors': 'GUARANTOR_EXTERNAL_REVIEW_LIST',
-  }
+// Catalogue screen hints are group names, not routes. Ordinary staff cannot
+// fetch the catalogue, so check the read permission of each underlying view.
+const pages: Record<string, string[]> = {
+  '/approvals':['APPROVAL_PENDING_VIEW','APPROVAL_HISTORY_VIEW'],
+  '/members':['MEMBER_LIST_VIEW'], '/members/add':['MEMBER_IMPORT_CREATE'],
+  '/applications':['MEMBERSHIP_APPLICATION_REVIEW'], '/loans':['LOAN_APPROVAL_QUEUE_VIEW'],
+  '/collections':['COLLECTIONS_QUEUE_VIEW'], '/exits':['MEMBER_EXIT_REFUND_QUEUE_VIEW','DECEASED_CLAIM_VIEW'],
+  '/checkoff':['CHECKOFF_DASHBOARD_VIEW'], '/sms':['BULK_SMS_CAMPAIGN_LIST_VIEW'],
+  '/bill-manager':['BILL_MANAGER_INVOICE_LIST_VIEW'], '/insider-lending':['INSIDER_LOAN_REPORT_VIEW'],
+  '/aml':['AML_ALERT_LIST_VIEW','AML_CASE_LIST_VIEW','AML_METRICS_VIEW'],
+  '/analytics/liquidity-npl':['NPL_DASHBOARD_VIEW','DASHBOARD_LIQUIDITY_VIEW'],
+  '/kyc':['KYC_QUEUE_VIEW'], '/roles':['ADMIN_ACCESS_MANAGE'], '/import':['MEMBER_IMPORT_CREATE'],
+  '/statement-import':['MEMBER_IMPORT_STATUS_VIEW'], '/external-guarantors':['GUARANTOR_EXTERNAL_REVIEW_LIST'],
+  '/member-requests':['SUPPORT_REQUEST_VIEW'], '/contact-saccosphere':['SUPPORT_TICKET_VIEW'],
+  '/settings':['SACCO_SETTINGS_VIEW'], '/billing':['PLATFORM_INVOICE_VIEW'],
+  '/reports':['SACCO_REPORTS_VIEW'], '/reports/sasra':['SASRA_LEGACY_RETURN_GENERATE','SASRA_AUDITOR_PACK_EXPORT'],
+  '/disbursements':['DASHBOARD_LOANS_VIEW','B2C_DISBURSEMENT_HISTORY_VIEW'],
+  '/contributions':['DASHBOARD_SAVINGS_VIEW'], '/dividends':['DIVIDEND_PAYOUT_LIST','DIVIDEND_BATCH_STATUS_VIEW','DIVIDEND_CALCULATE'],
+  '/ledger':['GL_TRIAL_BALANCE_VIEW','GL_ACCOUNT_STATEMENT_VIEW','GL_ACCOUNT_LIST_VIEW','GL_MANUAL_JOURNAL_VIEW','SAVINGS_ADJUSTMENT_CREATE'],
+  '/dormancy':['SAVINGS_DORMANCY_VIEW'], '/suspense':['SUSPENSE_VIEW'],
+  '/returns':['REGULATORY_RETURN_TEMPLATE_LIST_VIEW','REGULATORY_RETURN_INSTANCE_LIST_VIEW','AGENCY_AGENT_LIST','COMPLAINT_LIST_VIEW'],
+  '/governance':['MEETING_VIEW','MEETING_MANAGE','ELECTION_MANAGE','ELECTION_RESULTS_VIEW'],
+  '/credit-bureau':['CRB_SUBMISSION_BATCH_LIST','CRB_LISTING_DISPUTE_LIST','REPAYMENT_PASSPORT_VERIFY'],
+  '/lending':['LENDING_ASSET_VIEW','INCOME_VERIFICATION_VIEW','LOAN_TRANCHE_VIEW','LENDING_DATA_TAPE_EXPORT'],
+  '/branches':['BRANCH_VIEW'], '/agents':['AGENT_VIEW'], '/ai-settings':['AI_SETTINGS_VIEW'],
+}
+const sectors = ['agriculture','transport','education','healthcare','government','technology','finance','retail','treasury','welfare']
 
-type Grant = { code: string; screen?: string | null }
-export function canOpen(path: string, permissions?: string[], hints: Grant[] = []) {
+export function canOpen(path:string, permissions?:string[]) {
   const key = path.toLowerCase().replace(/\/+$/, '')
-  if (!key) return true
-  const parent = '/' + key.split('/')[1]
-  if (parent === '/branches') return !!permissions?.includes('BRANCH_VIEW')
-  if (parent === '/ai-settings') return !!permissions?.includes('AI_SETTINGS_VIEW')
-  if (parent === '/agents') return !!permissions?.includes('AGENT_VIEW')
-  const mapped = hints.filter(p => p.screen && '/' + p.screen.toLowerCase().replace(/^\/+|\/+$/g,'') === key)
-  if (mapped.length) return mapped.some(p => permissions?.includes(p.code))
-  if (hints.some(p => p.screen) && parent !== key) return canOpen(parent, permissions, hints)
-  if (hints.some(p=>p.screen)) return key === '/dashboard'
-  const code = legacyPages[key] ?? legacyPages[parent]
-  if (code) return !!permissions?.includes(code)
-  return true
+  if (key === '/agents' && !availableApis.agents) return false
+  if (key === '/ai-settings' && !availableApis.aiSettings) return false
+  if (!permissions?.length) return false
+  if (!key || key === '/dashboard') return true
+  if (key.startsWith('/members/') && key !== '/members/add') return permissions.includes('MEMBER_DETAIL_VIEW')
+  if (sectors.includes(key.slice(1))) return permissions.some(code=>code.startsWith(key.slice(1).toUpperCase()+'_'))
+  return !!pages[key]?.some(code=>permissions.includes(code))
 }
 
-export function canSeeCard(permissions: string[] | undefined, card: string, modern: boolean) {
-  return !modern || !!permissions?.includes('DASHBOARD_' + card + '_VIEW')
+export function canSeeCard(permissions:string[]|undefined, card:string) {
+  return !!permissions?.includes('DASHBOARD_'+card+'_VIEW')
+}
+
+export function canReviewLoan(permissions: string[] | null, action: 'under_review' | 'approve' | 'reject' | 'disburse') {
+  if (!permissions?.includes('LOAN_REVIEW_START')) return false
+  if (action === 'under_review') return true
+  const required = { approve:'LOAN_APPROVE', reject:'LOAN_REJECT', disburse:'LOAN_DISBURSEMENT_TRIGGER' }
+  return permissions.includes(required[action])
+}
+
+export function canAssignScope(
+  scope: CapabilityExtras['branch_scope'], allowed: boolean,
+  kind: 'SACCO' | 'REGIONS' | 'BRANCHES', selected: string[],
+) {
+  if (!scope || !allowed) return false
+  if (kind === 'SACCO') return scope.can_view_all
+  const choices = kind === 'REGIONS' ? scope.regions : scope.branches
+  return selected.length > 0 && selected.every(id => choices.some(choice => choice.id === id))
 }

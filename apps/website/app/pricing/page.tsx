@@ -182,7 +182,7 @@ function Checklist({ items, cols = 2 }: { items: readonly string[]; cols?: 1 | 2
     <ul className={`mt-6 grid gap-2.5 text-[13.5px] text-ink-soft ${cols === 2 ? 'sm:grid-cols-2' : ''}`}>
       {items.map((item) => (
         <li key={item} className="flex gap-2.5">
-          <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-mint" />
+          <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-violet" />
           <span>{item}</span>
         </li>
       ))}
@@ -257,7 +257,7 @@ export default async function PricingPage() {
                 <ul className="space-y-1.5 text-[13px] text-ink-soft">
                   {c.items.map((i) => (
                     <li key={i} className="flex gap-2">
-                      <IconCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-mint" />
+                      <IconCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-violet" />
                       <span>{i}</span>
                     </li>
                   ))}
@@ -371,7 +371,7 @@ export default async function PricingPage() {
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {SYSTEM_RULES.map((r) => (
               <div key={r.title} className="flex gap-3 rounded-card bg-surface p-5">
-                <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-mint" />
+                <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-violet" />
                 <div>
                   <div className="mb-1 text-[13.5px] font-semibold text-ink">{r.title}</div>
                   <p className="text-[12.5px] leading-relaxed text-ink-soft">{r.body}</p>

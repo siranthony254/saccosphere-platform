@@ -14,13 +14,13 @@ export default function GlobalError() {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            background: '#06091A',
+            background: '#0C0E26',
             color: '#fff',
             textAlign: 'center',
             padding: '24px',
           }}
         >
-          <p style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', color: '#A78BFA', marginBottom: 12 }}>
+          <p style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', color: '#C3A5FF', marginBottom: 12 }}>
             SOMETHING WENT WRONG
           </p>
           <h1 style={{ fontSize: 28, marginBottom: 16 }}>We hit an unexpected error</h1>
@@ -28,8 +28,8 @@ export default function GlobalError() {
             href="/"
             style={{
               borderRadius: 8,
-              background: '#10B981',
-              color: '#06091A',
+              background: '#E99A36',
+              color: '#0C0E26',
               padding: '12px 20px',
               fontSize: 13,
               fontWeight: 600,

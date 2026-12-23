@@ -44,7 +44,7 @@ export function Login() {
   const verifyMutation = useMfaLoginVerify()
   const completeLogin = useCompleteStaffLogin()
   const { user, authReady } = useAuthStore()
-  const isSaccoAdmin = user?.role === 'sacco_admin' && user.sacco_id != null
+  const signedIn = !!user
 
   const handleCredentialsSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -108,10 +108,10 @@ export function Login() {
   // Navigate from auth state instead of mutation state. The login mutation clears
   // the query client on success, which can reset mutation status before effects run.
   useEffect(() => {
-    if (authReady && isSaccoAdmin) {
+    if (authReady && signedIn) {
       navigate(from, { replace: true })
     }
-  }, [authReady, isSaccoAdmin, navigate, from])
+  }, [authReady, signedIn, navigate, from])
 
   const isBusy = loginMutation.isPending || enrollMutation.isPending || confirmMutation.isPending || verifyMutation.isPending
 

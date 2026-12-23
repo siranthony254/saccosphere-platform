@@ -1,15 +1,20 @@
+import { usePermission } from '../../hooks/useCapabilities'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { InfoTip } from '@saccosphere/ui'
 
 export function LiquidityNPLDashboard() {
+  const liquidityAccess = usePermission('DASHBOARD_LIQUIDITY_VIEW')
+  const nplAccess = usePermission('NPL_DASHBOARD_VIEW')
   const { data: liquidity, isLoading: loadingLiquidity } = useQuery({
     queryKey: ['liquidity-status'],
+    enabled: liquidityAccess,
     queryFn: () => api.saccoAdmin.getLiquidityStatus(),
   })
 
   const { data: npl, isLoading: loadingNPL } = useQuery({
     queryKey: ['npl-dashboard'],
+    enabled: nplAccess,
     queryFn: () => api.saccoAdmin.getNPLDashboard(),
   })
 
@@ -26,7 +31,7 @@ export function LiquidityNPLDashboard() {
       </div>
 
       {/* Liquidity Overview Card */}
-      <div className="bg-surface border border-border rounded-xl p-5 shadow-sm">
+      {liquidityAccess && <div className="bg-surface border border-border rounded-xl p-5 shadow-sm">
         <h2 className="text-sm font-bold text-ink mb-4 flex items-center gap-2">
           <span>Liquidity Ratio & Cash Reserves</span>
         </h2>
@@ -66,10 +71,10 @@ export function LiquidityNPLDashboard() {
             </div>
           </div>
         ) : null}
-      </div>
+      </div>}
 
       {/* NPL Portfolio Breakdown */}
-      <div className="bg-surface border border-border rounded-xl p-5 shadow-sm">
+      {nplAccess && <div className="bg-surface border border-border rounded-xl p-5 shadow-sm">
         <h2 className="text-sm font-bold text-ink mb-4 flex items-center gap-2">
           <span>Non-Performing Loans (NPL) & Provisioning</span>
         </h2>
@@ -150,7 +155,7 @@ export function LiquidityNPLDashboard() {
             </div>
           </div>
         ) : null}
-      </div>
+      </div>}
     </div>
   )
 }

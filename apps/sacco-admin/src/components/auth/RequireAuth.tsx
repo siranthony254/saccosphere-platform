@@ -4,9 +4,6 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation, Navigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 
-const isSaccoAdmin = (user: ReturnType<typeof useAuthStore.getState>['user']) =>
-  user?.role === 'sacco_admin' && user.sacco_id != null
-
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, authReady } = useAuthStore()
   const location = useLocation()
@@ -21,62 +18,52 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     )
   }
 
-  if (!user || !isSaccoAdmin(user)) {
+  if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />
   }
 
-  return <AdminContext key={user.id} primary={user.sacco_id!}>{children}</AdminContext>
+  return <AdminContext key={user.id}>{children}</AdminContext>
 }
 
-// Django allows an implicit scope only when the admin has a single SACCO.
-// Verify it before any tenant queries mount. The profile alone names the first role.
-function AdminContext({ primary, children }: { primary: string; children: ReactNode }) {
+// The profile can say MEMBER for a custom role. Confirm the server's admin list
+// and the effective grants before mounting any SACCO screen.
+function AdminContext({ children }: { children: ReactNode }) {
   const { selectContext, clearAuth } = useAuthStore()
   const cache = useQueryClient()
-  const [input, setInput] = useState(primary)
-  const [candidate, setCandidate] = useState<string>()
+  const [choice, choose] = useState('')
   const [ready, setReady] = useState(false)
+  const list = useQuery({
+    queryKey: ['admin-saccos'], queryFn: api.saccoAdmin.adminSaccos, retry: false, staleTime: Infinity,
+  })
+  const options = list.data ?? []
+  const selected = options.length === 1 ? options[0].id : options.find(row => row.id === choice)?.id
   const check = useQuery({
-    queryKey: ['admin-context', candidate],
-    queryFn: () => api.saccoAdmin.verifyContext(candidate),
-    retry: false,
-    staleTime: Infinity,
-    gcTime: 0,
-    enabled: !ready,
+    queryKey: ['admin-context', selected],
+    queryFn: () => api.saccoAdmin.verifyContext(selected),
+    retry: false, gcTime: 0, enabled: !ready && !!selected,
   })
   useEffect(() => {
-    if (!check.data || ready) return
-    selectContext(check.data.sacco_id, !!candidate)
+    if (!check.data || check.data.sacco_id !== selected || ready) return
+    selectContext(check.data.sacco_id, true)
     setReady(true)
-  }, [candidate, check.data, ready, selectContext])
+  }, [selected, check.data, ready, selectContext])
 
   if (ready) return <>{children}</>
-  if (!check.isError || check.isFetching) return <p className="p-8">Verifying SACCO access…</p>
-  const status = (check.error as { status?: number }).status
+  if (list.isLoading || check.isFetching) return <p className="p-8">Verifying SACCO access…</p>
   return (
-    <main className="mx-auto max-w-lg p-8">
+    <main className="mx-auto max-w-lg p-8 space-y-4">
       <h1 className="text-xl font-semibold">Choose your SACCO</h1>
-      <p className="my-3">{!candidate && status === 400
-        ? 'Confirm your primary SACCO or enter another SACCO ID you administer.'
-        : 'Unable to verify access. Check your SACCO ID and connection.'}</p>
-      <form onSubmit={event => {
-        event.preventDefault()
-        if (candidate === input.trim()) void check.refetch()
-        else setCandidate(input.trim())
-      }}>
-        <label>SACCO ID
-          <input className="my-2 w-full rounded border p-3" value={input} onChange={e => setInput(e.target.value)} required />
-        </label>
-        <button className="rounded bg-mint-700 px-4 py-2 text-white" disabled={!input.trim()}>Verify and continue</button>
-      </form>
-      <button className="mt-5" onClick={async () => {
-        // Revoke server-side too; LogoutView needs the refresh token.
+      {list.isSuccess && !options.length && <p role="alert">No SACCO administration access is assigned to this account.</p>}
+      {options.map(row => <button key={row.id} className="block rounded bg-mint-700 px-4 py-2 text-white"
+        onClick={() => row.id === selected ? void check.refetch() : choose(row.id)}>{row.name}</button>)}
+      {(check.error || list.error) && <p role="alert">{(check.error ?? list.error)?.message}</p>}
+      {list.isError && <button onClick={() => void list.refetch()}>Retry</button>}
+      <button onClick={async () => {
         await api.auth.logout(sessionStorage.getItem('sacco-admin-refresh-token')).catch(() => undefined)
         sessionStorage.removeItem('sacco-admin-refresh-token')
         cache.clear()
         clearAuth()
       }}>Sign out</button>
-      {!candidate && <button className="ml-6" onClick={() => void check.refetch()}>Retry connection</button>}
     </main>
   )
 }

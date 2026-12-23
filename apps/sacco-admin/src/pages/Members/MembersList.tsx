@@ -20,7 +20,10 @@ const statusColors: Record<string, { bg: string; color: string }> = {
 
 export function MembersList() {
   const multiple = useMultipleBranches()
-  const scope = useCapabilities().data?.branch_scope
+  const { data: access, hasAdminPermission } = useCapabilities()
+  const scope = access?.branch_scope
+  const details = hasAdminPermission('MEMBER_DETAIL_VIEW')
+  const review = hasAdminPermission('MEMBERSHIP_APPLICATION_REVIEW')
   const branch = scope?.branches.find(b=>b.id===getBranchId())
   const exportScope = multiple ? (branch?.name ?? 'permitted-branches').toLowerCase().replace(/[^a-z0-9]+/g,'-') + '_' : ''
   const terms = useTerms()
@@ -37,7 +40,7 @@ export function MembersList() {
   const figures = useQuery({
     queryKey: ['admin-members', 'figures', params, page, data?.results.map(m => m.id)],
     queryFn: () => api.saccoAdmin.directoryMembers(params, data!.results),
-    enabled: showFigures && !!data?.results.length,
+    enabled: details && showFigures && !!data?.results.length,
     retry: false,
     staleTime: 30_000,
   })
@@ -45,7 +48,7 @@ export function MembersList() {
     ? null : Math.round((m.bosa_balance + m.fosa_balance) * 100) / 100
 
   const handleExportCSV = async () => {
-    if (!data?.results || data.results.length === 0) {
+    if (!details || !data?.results || data.results.length === 0) {
       toast.error('No members to export')
       return
     }
@@ -92,11 +95,11 @@ export function MembersList() {
           </div>
         </div>
         <div className="flex gap-2">
-          <button className="text-sm text-violet-700" disabled={figures.isFetching} onClick={() => figures.isError ? figures.refetch() : setShowFigures(!showFigures)}>
+          {details && <><button className="text-sm text-violet-700" disabled={figures.isFetching} onClick={() => figures.isError ? figures.refetch() : setShowFigures(!showFigures)}>
             {figures.isFetching ? 'Loading details…' : figures.isError ? 'Retry details' : showFigures ? 'Hide details' : 'Load financial details'}
           </button>
-          <button disabled={exporting || !data?.results.length} onClick={handleExportCSV} className="px-3.5 py-1.5 rounded-lg border border-ink-faint bg-white text-sm cursor-pointer hover:bg-surface-2 transition-colors">{exporting ? 'Exporting…' : 'Export all matches'}</button>
-          <button onClick={() => navigate('/members/add')} className="px-3.5 py-1.5 rounded-lg border border-mint-600 bg-mint-600 text-white text-sm cursor-pointer hover:bg-mint-700 transition-colors">+ Add member</button>
+          <button disabled={exporting || !data?.results.length} onClick={handleExportCSV} className="px-3.5 py-1.5 rounded-lg border border-ink-faint bg-white text-sm cursor-pointer hover:bg-surface-2 transition-colors">{exporting ? 'Exporting…' : 'Export all matches'}</button></>}
+          {hasAdminPermission('MEMBER_IMPORT_CREATE') && <button onClick={() => navigate('/members/add')} className="px-3.5 py-1.5 rounded-lg border border-mint-600 bg-mint-600 text-white text-sm cursor-pointer hover:bg-mint-700 transition-colors">+ Add member</button>}
         </div>
       </div>
 
@@ -150,13 +153,13 @@ export function MembersList() {
                   <td colSpan={8 + Number(multiple) - (showSavings ? 0 : 2)} className="p-10 text-center text-ink-muted italic">No members found.</td>
                 </tr>
               ) : (
-                ((showFigures && !figures.isError && figures.data) || data?.results || []).map((m: AdminMember, ri: number) => {
+                ((details && showFigures && !figures.isError && figures.data) || data?.results || []).map((m: AdminMember, ri: number) => {
                   const sc = statusColors[m.membership_status] ?? { bg: 'bg-surface-2', color: 'text-ink-muted' }
                   const isPending = m.membership_status === 'applied' || m.membership_status === 'under_review'
 
                   return (
                     <tr key={m.id} className={`${ri % 2 === 0 ? 'bg-white' : 'bg-surface-2'} border-b border-surface-3 cursor-pointer hover:bg-violet-50/30 transition-colors`}
-                      onClick={() => navigate(`/members/${m.id}`)}>
+                      onClick={() => details && navigate(`/members/${m.id}`)}>
                       <td className="px-3 py-2.5">
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 rounded-full bg-mint-600 flex items-center justify-center text-[10px] font-bold text-white shrink-0">
@@ -184,7 +187,7 @@ export function MembersList() {
                         </span>
                       </td>
                       <td className="px-3 py-2.5">
-                        {isPending ? (
+                        {isPending && review ? (
                           <button
                             className="px-2 py-1 rounded bg-violet-600 text-white text-[10px] font-bold uppercase hover:bg-violet-700"
                             onClick={(e) => {
@@ -195,7 +198,7 @@ export function MembersList() {
                             Review App
                           </button>
                         ) : (
-                          <span className="text-mint-600 font-medium text-xs">Details</span>
+                          <span className="text-mint-600 font-medium text-xs">{details ? 'Details' : ''}</span>
                         )}
                       </td>
                     </tr>

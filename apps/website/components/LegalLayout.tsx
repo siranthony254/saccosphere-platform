@@ -12,7 +12,7 @@ export function LegalLayout({ title, children }: LegalLayoutProps) {
       <section className="border-b border-rule bg-surface pb-12 pt-28 sm:pt-32">
         <div className="mx-auto max-w-page px-6 sm:px-10">
           <h1 className="font-serif text-[2rem] text-ink sm:text-[2.4rem]">{title}</h1>
-          <div className="mt-6 rounded-lg border border-gold/30 bg-gold/5 p-4 text-[12.5px] leading-relaxed text-ink-soft">
+          <div className="mt-6 rounded-lg border border-accent/30 bg-accent/5 p-4 text-[12.5px] leading-relaxed text-ink-soft">
             <strong className="text-ink">Draft — pending legal review.</strong> This page is a
             structural template for counsel to review and finalize before it governs any real
             account. It is not yet SaccoSphere&rsquo;s binding policy.

@@ -1,4 +1,4 @@
-import { branch, region, publicBranch, type Branch } from '@saccosphere/schemas'
+import { branch, region, publicBranch } from '@saccosphere/schemas'
 import { z } from 'zod'
 import { organisationPreview, organisationType, queuedApproval, type OrganisationType } from '@saccosphere/schemas'
 import { apiCall } from './core'
@@ -23,20 +23,27 @@ async function rows<T>(url:string, schema:z.ZodType<T>, params?:Record<string,un
   }
   throw new Error('Too many pages. Narrow your search.')
 }
+const branchWrite = branch.pick({code:true,name:true,county:true,address:true,phone:true,opened_on:true})
+  .partial({county:true,address:true,phone:true,opened_on:true})
+  .extend({region_id:z.string().uuid().nullable().optional()})
+type BranchWrite = z.infer<typeof branchWrite>
 export const branches = {
   list:(saccoId?:string)=>rows('/branches/',branch,undefined,saccoId ? id(saccoId) : undefined),
-  get:(key:string)=>apiCall<Branch>('GET','/branches/'+id(key)+'/'),
-  create:(body:Omit<Branch,'id'>)=>apiCall('POST','/branches/',branch.omit({id:true}).parse(body)),
-  edit:(key:string,body:Partial<Omit<Branch,'id'>>)=>apiCall('PATCH','/branches/'+id(key)+'/',branch.omit({id:true}).partial().parse(body)),
+  get:async(key:string)=>branch.parse(await apiCall('GET','/branches/'+id(key)+'/')),
+  create:(body:BranchWrite)=>apiCall('POST','/branches/',branchWrite.parse(body)),
+  edit:(key:string,body:Partial<BranchWrite>)=>apiCall('PATCH','/branches/'+id(key)+'/',branchWrite.partial().parse(body)),
   close:(key:string)=>apiCall('POST','/branches/'+id(key)+'/close/'),
   regions:()=>rows('/branches/regions/',region),
   addRegion:(code:string,name:string)=>apiCall('POST','/branches/regions/',{code:required(code),name:required(name)}),
   editRegion:(key:string,name:string,is_active:boolean)=>apiCall('PATCH','/branches/regions/'+id(key)+'/',{name:required(name),is_active}),
   publicList:(slug:string)=>rows('/branches/public/'+encodeURIComponent(required(slug))+'/',publicBranch),
-  upload:(file:File,dryRun:boolean)=>{
+  upload:async(file:File,dryRun:boolean)=>{
     const form = new FormData()
     form.append('file',file)
-    return apiCall<{errors?:unknown[];row_errors?:unknown[]}>('POST','/branches/import/',form,{params:{dry_run:dryRun}})
+    return z.object({
+      rows:z.number().int().nonnegative(),created:z.number().int().nonnegative(),dry_run:z.literal(dryRun),
+      errors:z.array(z.object({row:z.number().int(),errors:z.array(z.string())})),
+    }).parse(await apiCall('POST','/branches/import/',form,{params:{dry_run:dryRun}}))
   },
 }
 
@@ -48,7 +55,7 @@ export const lookupMember = (q:string)=>rows('/branches/member-lookup/',z.object
 export const assignScope = (user:string,role:string,kind:ScopeKind,selected:string[]) => {
   const ids = kind==='SACCO' ? [] : z.array(z.string().uuid()).min(1).parse(selected)
   return apiCall<{id?:string;approval_request_id?:string}>('POST','/saccoadmin/assignments/',{
-    user_id:id(user),role_id:id(role),scope:{kind,branch_ids:kind==='BRANCHES'?ids:[],region_ids:kind==='REGIONS'?ids:[]}
+    target_user_id:id(user),role_id:id(role),scope:{kind,branch_ids:kind==='BRANCHES'?ids:[],region_ids:kind==='REGIONS'?ids:[]}
   })
 }
 

@@ -2804,14 +2804,25 @@ export const api = {
   // ─── SACCO ADMIN ───────────────────────────────────────────────────────────
 
   saccoAdmin: {
+    adminSaccos: async () => {
+      const result = await apiCall<{ saccos: Array<{ id: string; name: string; is_admin: boolean }> }>(
+        'GET', '/accounts/me/saccos/', undefined, {
+          params: { admin: 'true' },
+          responseSchema: z.object({ saccos: z.array(z.object({
+            id: z.string().uuid(), name: z.string().min(1), is_admin: z.boolean(),
+          })) }),
+        })
+      return result.saccos.filter(row => row.is_admin)
+    },
     verifyContext: async (candidate?: string) => {
-      const saccoId = candidate ? z.string().uuid().parse(candidate.trim()).toLowerCase() : undefined
-      const context = await apiCall<{ sacco_id: string; sacco_name: string }>('GET', '/management/stats/', undefined, {
-        saccoId,
-        responseSchema: z.object({ sacco_id: z.string().uuid(), sacco_name: z.string().min(1) }),
-      })
-      if (saccoId && context.sacco_id !== saccoId) throw new Error('The selected SACCO could not be verified.')
-      return context
+      const saccoId = candidate ? uuid(candidate.trim()).toLowerCase() : undefined
+      const response = await api.auth.getCapabilities(saccoId)
+      const active = response.active_sacco
+      if (!active || response.requires_active_sacco || (saccoId && active.id !== saccoId) ||
+          !Array.isArray(response.admin_permissions) || !response.admin_permissions.length) {
+        throw new Error('The selected SACCO could not be verified.')
+      }
+      return { sacco_id: uuid(active.id), sacco_name: active.name }
     },
     getDashboard: async () => normalizeAdminDashboard(await apiCall<any>('GET', '/management/stats/')),
 
@@ -5925,7 +5936,10 @@ export const api = {
         'GET', '/saccoadmin/permissions/'
       ),
 
-    templates: () => listRows<{code:string; name:string; permissions:string[]; usual_scope:string}>('/saccoadmin/role-templates/'),
+    templates: async () => z.array(z.object({
+      code: z.string(), name: z.string(), description: z.string(), permissions: z.array(z.string()),
+      usual_scope: z.enum(['ORGANISATION', 'REGION', 'BRANCHES']),
+    })).parse(await listRows<unknown>('/saccoadmin/role-templates/')),
     fromTemplate: (code: string, name: string) => apiCall<{id?:string; approval_request_id?:string}>('POST','/saccoadmin/roles/', {
       from_template: z.string().trim().min(1).parse(code), name: z.string().trim().min(1).parse(name),
     }),

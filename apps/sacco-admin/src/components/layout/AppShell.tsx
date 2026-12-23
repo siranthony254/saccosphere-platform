@@ -12,7 +12,7 @@ import { useLogout } from '../../hooks/useAuth'
 import { useApplications } from '../../hooks/useApplications'
 import { useAdminLoans } from '../../hooks/useLoans'
 import { useKycQueue } from '../../hooks/useKyc'
-import { useScreenHints, useCapabilities } from '../../hooks/useCapabilities'
+import { useCapabilities } from '../../hooks/useCapabilities'
 import { useWaitingRequestCount } from '../../hooks/useSupportInbox'
 import { useOwnTickets, usePlatformNotice } from '../../hooks/useTickets'
 
@@ -46,8 +46,7 @@ export function AppShell() {
   const pendingKycCount = kycQueue?.length ?? 0
 
 
-  const hints = useScreenHints()
-  const allowed = (path: string) => canOpen(path, access?.admin_permissions, hints)
+  const allowed = (path: string) => canOpen(path, access?.admin_permissions)
   const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | null; description: string }[] = [
     ...(access?.admin_permissions?.includes('BRANCH_VIEW') ? [{ path: '/branches', label: 'Branches', icon: 'users' as IconName, badge: null, description: 'Branches' }] : []),
     ...(access?.admin_permissions?.includes('AI_SETTINGS_VIEW') ? [{ path: '/ai-settings', label: 'AI usage and limits', icon: 'users' as IconName, badge: null, description: 'AI usage and limits' }] : []),

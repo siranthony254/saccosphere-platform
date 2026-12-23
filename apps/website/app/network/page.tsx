@@ -34,15 +34,15 @@ function Feature({
   surface,
 }: {
   icon: typeof IconLink
-  tone: 'violet' | 'mint'
+  tone: 'violet' | 'indigo'
   title: string
   body: string
   example?: string
   surface?: boolean
 }) {
-  const box = tone === 'violet' ? 'bg-violet/10' : 'bg-mint/10'
-  const text = tone === 'violet' ? 'text-violet' : 'text-mint'
-  const card = tone === 'violet' ? 'border-violet/20 bg-violet/[0.04]' : 'border-mint/20 bg-mint/[0.04]'
+  const box = tone === 'violet' ? 'bg-violet/10' : 'bg-indigo/10'
+  const text = tone === 'violet' ? 'text-violet' : 'text-indigo'
+  const card = tone === 'violet' ? 'border-violet/20 bg-violet/[0.04]' : 'border-indigo/20 bg-indigo/[0.04]'
   return (
     <section className={`border-b border-rule py-16 ${surface ? 'bg-surface' : ''}`}>
       <div className="mx-auto max-w-page px-6 sm:px-10">
@@ -81,7 +81,7 @@ export default function NetworkPage() {
           <ul className="mt-2 grid gap-3 sm:grid-cols-3">
             {CONSENT_RULES.map((rule) => (
               <li key={rule} className="flex gap-2.5 rounded-lg border border-rule bg-white p-4 text-[13.5px] leading-relaxed text-ink-soft">
-                <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-mint" />
+                <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-violet" />
                 <span>{rule}</span>
               </li>
             ))}
@@ -99,7 +99,7 @@ export default function NetworkPage() {
 
       <Feature
         icon={IconUsers}
-        tone="mint"
+        tone="indigo"
         surface
         title="Guarantors from any SACCO"
         body="A member can be guaranteed by someone who belongs to a different SACCO on the network. “Not enough guarantors” is one of the most common reasons loans are turned down, and this helps fix it."
@@ -115,7 +115,7 @@ export default function NetworkPage() {
 
       <Feature
         icon={IconPortfolio}
-        tone="mint"
+        tone="indigo"
         surface
         title="Everything a member has, in one place"
         body="Savings, loans and dividends from every SACCO a member belongs to, on one phone."
@@ -134,7 +134,7 @@ export default function NetworkPage() {
           <ul className="mt-8 grid gap-3 sm:grid-cols-2">
             {ONLY_TOGETHER.map((item) => (
               <li key={item} className="flex gap-3 rounded-lg border border-rule bg-white p-4 text-[13.5px] text-ink-soft">
-                <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-mint" />
+                <IconCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-violet" />
                 <span>{item}</span>
               </li>
             ))}

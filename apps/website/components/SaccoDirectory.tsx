@@ -116,7 +116,7 @@ export function SaccoDirectory() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="text-[14px] font-semibold text-ink">{s.name}</div>
                     {s.is_verified && (
-                      <span className="shrink-0 rounded-full bg-mint/10 px-2 py-0.5 text-[10px] font-semibold text-mint">
+                      <span className="shrink-0 rounded-full bg-violet/10 px-2 py-0.5 text-[10px] font-semibold text-violet">
                         Verified
                       </span>
                     )}
@@ -147,7 +147,7 @@ export function SaccoDirectory() {
           )}
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-card border border-gold/30 bg-gold/5 p-6">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-card border border-accent/30 bg-accent/5 p-6">
           <p className="max-w-md text-[13.5px] leading-relaxed text-ink-soft">
             Don&rsquo;t see your SACCO? Bring it onto the network and give your members the same
             unified portfolio — in weeks, not a core-banking migration project.

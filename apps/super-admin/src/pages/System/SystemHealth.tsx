@@ -1,3 +1,4 @@
+import { availableApis } from '@saccosphere/schemas'
 import { AgentOverview } from './AgentOverview'
 import { AIUsage } from './AIUsage'
 import { SnapshotStatus } from './SnapshotStatus'
@@ -139,9 +140,9 @@ export function SystemHealth() {
         }
       />
 
-      <SnapshotStatus />
-      <AIUsage />
-      <AgentOverview />
+      {availableApis.snapshots && <SnapshotStatus />}
+      {availableApis.aiSettings && <AIUsage />}
+      {availableApis.agents && <AgentOverview />}
       <div className="grid grid-cols-2 gap-4 mb-5">
         <MetricCard
           label="Readiness status"

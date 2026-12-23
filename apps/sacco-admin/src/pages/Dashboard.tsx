@@ -1,6 +1,7 @@
+import { availableApis } from '@saccosphere/schemas'
 import { useFeature, useTerms } from '../hooks/useCapabilities'
 import { Leadership } from '../components/Leadership'
-import { useCapabilities, useScreenHints } from '../hooks/useCapabilities'
+import { useCapabilities } from '../hooks/useCapabilities'
 import { canSeeCard, canOpen } from '../hooks/access'
 import { useSaccoAdminDashboard, useDisbursementsDashboard, useContributionsDashboard } from '../hooks/useSaccoAdminDashboard'
 import { useLiquidityStatus, useNPLDashboard } from '../hooks/useLiquidityNpl'
@@ -22,10 +23,8 @@ export function Dashboard() {
   const terms=useTerms()
   const savings=useFeature('SAVINGS').enabled
   const { data: access } = useCapabilities()
-  const hints = useScreenHints()
   const permissions = access?.admin_permissions
-  const modern = !!permissions?.some(p=>p.startsWith('DASHBOARD_')) || hints.some(p=>p.code.startsWith('DASHBOARD_'))
-  const card = (code:string) => canSeeCard(permissions, code, modern)
+  const card = (code:string) => canSeeCard(permissions, code)
   const { data, isLoading, error } = useSaccoAdminDashboard()
   const { data: disbursements, isError: payoutError } = useDisbursementsDashboard()
   const { data: contributions, isError: contributionError } = useContributionsDashboard()
@@ -42,7 +41,7 @@ export function Dashboard() {
     </div>
   )
 
-  if (error || !data) return (
+  if (card('MEMBERS') && (error || !data)) return (
     <div className="p-5">
       <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700">
         <div className="font-semibold mb-1">Failed to load dashboard</div>
@@ -51,7 +50,7 @@ export function Dashboard() {
     </div>
   )
 
-  const d = data
+  const d: Partial<NonNullable<typeof data>> = card('MEMBERS') ? data ?? {} : {}
   const fmt = (n: number) => n >= 1e9 ? `KES ${(n/1e9).toFixed(1)}B` : n >= 1e6 ? `KES ${(n/1e6).toFixed(1)}M` : `KES ${n.toLocaleString()}`
 
   const pendingActions = [
@@ -59,7 +58,7 @@ export function Dashboard() {
     { bg: 'bg-amber-50', text: `${d.pending_loan_approvals} loans in the application process`, borderColor: 'border-l-amber-500', textColor: 'text-amber-700', path: '/loans' },
     { bg: 'bg-red-50', text: `${d.members_in_arrears} defaulted loans`, borderColor: 'border-l-red-500', textColor: 'text-red-700', path: '/collections' },
     { bg: 'bg-blue-50', text: `${pendingKyc} KYC documents pending verification`, borderColor: 'border-l-blue-500', textColor: 'text-blue-700', path: '/kyc' },
-  ].filter(a => !a.text.startsWith('undefined') && canOpen(a.path, permissions, hints))
+  ].filter(a => !a.text.startsWith('undefined') && canOpen(a.path, permissions))
 
   return (
     <div className="p-5">
@@ -80,7 +79,8 @@ export function Dashboard() {
         </div>
       </div>
 
-      <Leadership />
+      {availableApis.agents && <Leadership />}
+      {!card('MEMBERS') && <p className="mb-4 text-sm text-ink-muted">Your role has limited dashboard access. Open an available service from the menu.</p>}
       {/* Primary Metrics */}
       <div className="grid grid-cols-4 gap-3 mb-5">
         {card('MEMBERS') && d.total_members != null && <MetricCard label={'Total ' + terms.members} value={d.total_members.toLocaleString()} />}
@@ -122,7 +122,7 @@ export function Dashboard() {
         </div>}
 
         {/* NPL Non-Performing Loans Classification */}
-        {card('ARREARS') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
+        {card('ARREARS') && permissions?.includes('NPL_DASHBOARD_VIEW') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="flex justify-between items-center mb-3">
             <div className="font-semibold text-sm text-ink">Non-Performing Loans (NPL)</div>
             <span className="text-xs font-bold text-red-700">
@@ -152,7 +152,7 @@ export function Dashboard() {
 
       {/* Disbursements & Contributions */}
       <div className="grid grid-cols-2 gap-4 mb-5">
-        {card('FINANCIALS') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
+        {card('FINANCIALS') && card('LOANS') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="font-semibold text-sm text-ink mb-3">Disbursements</div>
           {disbursements ? (
             <div className="space-y-2">
@@ -173,7 +173,7 @@ export function Dashboard() {
             <div className="text-xs text-ink-muted">{payoutError ? 'Disbursements unavailable' : 'Loading disbursements…'}</div>
           )}
         </div>}
-        {card('FINANCIALS') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
+        {savings && card('FINANCIALS') && card('SAVINGS') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="font-semibold text-sm text-ink mb-3">Contributions</div>
           {contributions ? (
             <div className="space-y-2">

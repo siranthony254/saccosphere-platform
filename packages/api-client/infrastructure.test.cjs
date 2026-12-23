@@ -107,7 +107,7 @@ test('Django, DRF, plain text and nested errors keep status, message and support
 test('explicit SACCO selection is verified before use and cleared at logout', async () => {
   handle = config => {
     assert.equal(config.headers['X-Sacco-ID'],id)
-    return [200,{sacco_id:id,sacco_name:'A'}]
+    return [200,{active_sacco:{id,name:'A'},admin_permissions:['LOAN_APPROVE']}]
   }
   assert.equal((await api.saccoAdmin.verifyContext(id)).sacco_id,id)
   assert.equal(client.getSaccoId(),null)
@@ -116,10 +116,10 @@ test('explicit SACCO selection is verified before use and cleared at logout', as
   client.clearTokens()
   handle = config => {
     assert.equal(config.headers['X-Sacco-ID'],undefined)
-    return [200,{sacco_id:id,sacco_name:'A'}]
+    return [200,{active_sacco:{id,name:'A'},admin_permissions:['LOAN_APPROVE']}]
   }
   await api.saccoAdmin.verifyContext()
-  handle = () => [200,{sacco_id:id,sacco_name:'A'}]
+  handle = () => [200,{active_sacco:{id,name:'A'},admin_permissions:['LOAN_APPROVE']}]
   await assert.rejects(api.saccoAdmin.verifyContext(id.slice(0,-1)+'2'),/could not be verified/)
 })
 
@@ -1010,35 +1010,37 @@ test('F01 menus and deep links share feature checks and explain server denials',
 
 test('F02 permissions guard deep links and missing cards, templates use exact payload',async()=>{
   const {canOpen,canSeeCard}=require('../../apps/sacco-admin/src/hooks/access.ts')
-  const hints=[{screen:'members',code:'VIEW_MEMBERS'}]
-  assert.ok(canOpen('/',[],hints))
-  assert.equal(canOpen('/members/123',[],hints),false)
-  assert.equal(canOpen('/members/123',['VIEW_MEMBERS'],hints),true)
-  assert.equal(canSeeCard([], 'SAVINGS',true),false)
-  assert.equal(canSeeCard(['DASHBOARD_LOANS_VIEW'],'LOANS',true),true)
+  assert.equal(canOpen('/',[]),false)
+  assert.equal(canOpen('/members/123',['MEMBER_LIST_VIEW']),false)
+  assert.equal(canOpen('/members/123',['MEMBER_DETAIL_VIEW']),true)
+  assert.equal(canSeeCard([], 'SAVINGS'),false)
+  assert.equal(canSeeCard(['DASHBOARD_LOANS_VIEW'],'LOANS'),true)
   handle=({url,data})=>{
     if(url.endsWith('/stats/'))return [200,{sacco_id:id,total_members:5}]
-    if(url.endsWith('/role-templates/'))return [200,[{code:'LOANS_OFFICER',name:'Loans officer',permissions:[],usual_scope:'BRANCHES'}]]
+    if(url.endsWith('/role-templates/'))return [200,[{code:'LOANS_OFFICER',name:'Loans officer',description:'Review applications',permissions:[],usual_scope:'BRANCHES'}]]
     assert.deepEqual(JSON.parse(data),{from_template:'LOANS_OFFICER',name:'Loans officer'})
     return [202,{approval_request_id:id}]
   }
   assert.equal((await api.saccoAdmin.getDashboard()).total_savings_kes,undefined)
   const [template]=await api.adminRoles.templates()
+  assert.equal(template.description,'Review applications')
   assert.equal((await api.adminRoles.fromTemplate(template.code,template.name)).approval_request_id,id)
 })
 
 test('F03 branches page completely, use public slug and retain branch conflict counts',async()=>{
-  const item={id,name:'Kisumu branch',code:'KSM',county:'Kisumu',region:null,address:'...',phone:'+2547',is_head_office:false,status:'OPEN',opened_on:'2027-01-05',closed_on:null,member_count:412}
+  const item={id,name:'Kisumu branch',code:'KSM',county:'Kisumu',region:null,address:'...',phone:'+2547',is_head_office:false,status:'OPEN',opened_on:null,closed_on:null,member_count:412}
   handle=({url,method,data})=>{
-    if(url.endsWith('/close/'))return [409,{error_code:'BRANCH_NOT_EMPTY',errors:{members:412}}]
+    if(url.endsWith('/close/'))return [409,{error_code:'BRANCH_NOT_EMPTY',counts:{members:412,open_loans:9}}]
     if(url.includes('/public/')){assert.equal(url,'/branches/public/kisumu/');return [200,[item]]}
-    if(method==='post'){assert.ok(!('id' in JSON.parse(data)));return [201,item]}
+    if(method==='post'){assert.deepEqual(JSON.parse(data),{code:item.code,name:item.name,region_id:id,opened_on:null,county:item.county,address:item.address,phone:item.phone});return [201,item]}
+    if(method==='patch'){assert.deepEqual(JSON.parse(data),{region_id:null});return [200,item]}
     return [200,{results:[item],next:null}]
   }
   assert.equal((await client.branches.list())[0].member_count,412)
   assert.equal((await client.branches.publicList('kisumu'))[0].county,'Kisumu')
-  await client.branches.create(item)
-  await assert.rejects(client.branches.close(id),{code:'BRANCH_NOT_EMPTY'})
+  await client.branches.create({...item,region_id:id})
+  await client.branches.edit(id,{region_id:null})
+  await assert.rejects(client.branches.close(id),{code:'BRANCH_NOT_EMPTY',details:{error_code:'BRANCH_NOT_EMPTY',counts:{members:412,open_loans:9}}})
 })
 
 test('F04 narrows requests, drops branch on SACCO change and scopes assignments',async()=>{
@@ -1047,7 +1049,7 @@ test('F04 narrows requests, drops branch on SACCO change and scopes assignments'
   handle=({headers,url,data})=>{
     if(url.includes('capabilities')) assert.equal(headers.get('X-Branch-ID'),undefined)
     else assert.equal(headers.get('X-Branch-ID'),id)
-    if(data)assert.deepEqual(JSON.parse(data),{user_id:id,role_id:id,scope:{kind:'BRANCHES',branch_ids:[id],region_ids:[]}})
+    if(data)assert.deepEqual(JSON.parse(data),{target_user_id:id,role_id:id,scope:{kind:'BRANCHES',branch_ids:[id],region_ids:[]}})
     return [200,{}]
   }
   await api.auth.getCapabilities()
@@ -1176,4 +1178,93 @@ test('F01 capabilities when a SACCO still needs to be selected',async()=>{
   const result=await api.auth.getCapabilities()
   assert.equal(result.features_version,null)
   assert.equal(result.requires_active_sacco,true)
+})
+
+test('delegated admins verify scope without dashboard permission or a legacy role',async()=>{
+  handle=({url,params})=>{
+    if(url==='/accounts/me/saccos/'){
+      assert.equal(params.admin,'true')
+      return [200,{saccos:[{id,name:'A',is_admin:true},{id,name:'B',is_admin:false}]}]
+    }
+    assert.equal(url,'/accounts/me/capabilities/')
+    return [200,{active_sacco:{id,name:'A'},admin_permissions:['LOAN_REVIEW_START']}]
+  }
+  assert.equal((await api.saccoAdmin.adminSaccos()).length,1)
+  assert.equal((await api.saccoAdmin.verifyContext(id)).sacco_id,id)
+  handle=()=>[200,{active_sacco:{id,name:'A'},admin_permissions:[]}]
+  await assert.rejects(api.saccoAdmin.verifyContext(id),/could not be verified/)
+})
+
+test('F02 menu grants do not depend on access to the role catalogue',()=>{
+  const {canOpen}=require('../../apps/sacco-admin/src/hooks/access.ts')
+  const paths={members:'MEMBER_LIST_VIEW',billing:'PLATFORM_INVOICE_VIEW',ledger:'GL_TRIAL_BALANCE_VIEW',
+    settings:'SACCO_SETTINGS_VIEW',loans:'LOAN_APPROVAL_QUEUE_VIEW','member-requests':'SUPPORT_REQUEST_VIEW',
+    'contact-saccosphere':'SUPPORT_TICKET_VIEW','reports/sasra':'SASRA_LEGACY_RETURN_GENERATE',treasury:'TREASURY_INVESTMENT_LIST'}
+  for(const [path,code] of Object.entries(paths)){
+    assert.ok(canOpen('/'+path+'/',[code]),path)
+    assert.equal(canOpen('/'+path,['BRANCH_IMPORT']),false)
+  }
+  assert.equal(canOpen('/members/add',['MEMBER_DETAIL_VIEW']),false)
+  assert.equal(canOpen('/unmapped',['ADMIN_ACCESS_MANAGE']),false)
+})
+
+test('F03 import checks dry run before accepting a CSV response',async()=>{
+  const file=new File(['name,code\nNorth,N'],'test.csv')
+  handle=({url,params,data})=>{
+    assert.equal(url,'/branches/import/')
+    assert.equal(data.get('file').name,'test.csv')
+    assert.equal(params.dry_run,true)
+    return [200,{rows:1,created:0,errors:[],dry_run:true}]
+  }
+  assert.equal((await client.branches.upload(file,true)).rows,1)
+  handle=()=>[200,{rows:1,created:0,errors:[],dry_run:false}]
+  await assert.rejects(client.branches.upload(file,true))
+})
+
+test('F02 loan decisions require both review access and the specific grant',()=>{
+  const {canReviewLoan}=require('../../apps/sacco-admin/src/hooks/access.ts')
+  const base=['LOAN_REVIEW_START']
+  assert.ok(canReviewLoan(base,'under_review'))
+  for(const [action,code] of Object.entries({approve:'LOAN_APPROVE',reject:'LOAN_REJECT',disburse:'LOAN_DISBURSEMENT_TRIGGER'})){
+    assert.equal(canReviewLoan([code],action),false)
+    assert.equal(canReviewLoan(base,action),false)
+    assert.ok(canReviewLoan([...base,code],action))
+  }
+})
+
+test('F04 scoped assignments reject removed branches, missing grants and implicit whole-SACCO access',()=>{
+  const {canAssignScope}=require('../../apps/sacco-admin/src/hooks/access.ts')
+  const scope={branches:[{id}],regions:[],can_view_all:false}
+  assert.equal(canAssignScope(scope,false,'BRANCHES',[id]),false)
+  assert.equal(canAssignScope(scope,true,'BRANCHES',['gone']),false)
+  assert.equal(canAssignScope(scope,true,'REGIONS',[id]),false)
+  assert.equal(canAssignScope(scope,true,'SACCO',[]),false)
+  assert.ok(canAssignScope(scope,true,'BRANCHES',[id]))
+  assert.ok(canAssignScope({...scope,can_view_all:true},true,'SACCO',[]))
+})
+
+test('reserved permissions do not enable unpublished API routes',()=>{
+  const {canOpen}=require('../../apps/sacco-admin/src/hooks/access.ts')
+  assert.equal(canOpen('/agents',['AGENT_VIEW']),false)
+  assert.equal(canOpen('/ai-settings',['AI_SETTINGS_VIEW']),false)
+  assert.ok(canOpen('/branches',['BRANCH_VIEW']))
+})
+
+test('F03 joining sends only the selected branch UUID and omits unsure choices',async t=>{
+  t.mock.method(api.saccos,'get',async()=>({id,slug:'pilot',name:'Pilot'}))
+  const sent=[]
+  handle=({method,url,data})=>{
+    assert.equal(url,'/members/memberships/')
+    assert.equal(method,'post')
+    sent.push(JSON.parse(data))
+    return [201,{id,application_id:id}]
+  }
+  const join=branch_id=>api.applications.submit({sacco_slug:'pilot',form_data:{},branch_id})
+  await join(id)
+  await join(undefined)
+  await assert.rejects(join('invalid'))
+  assert.equal(sent.length,2)
+  assert.equal(sent[0].branch_id,id)
+  assert.equal(sent[0].sacco,id)
+  assert.ok(!('branch_id' in sent[1]))
 })

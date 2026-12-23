@@ -20,9 +20,9 @@ export function HeroFacts() {
       <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
         {FACTS.map((item) => (
           <div key={item.label}>
-            <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-white/35">{item.tag}</div>
+            <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-muted">{item.tag}</div>
             <div className="text-2xl font-semibold text-white sm:text-[28px]"><CountUp value={item.value} /></div>
-            <div className="mt-1 text-[12px] leading-snug text-white/45">{item.label}</div>
+            <div className="mt-1 text-[12px] leading-snug text-muted">{item.label}</div>
           </div>
         ))}
       </div>

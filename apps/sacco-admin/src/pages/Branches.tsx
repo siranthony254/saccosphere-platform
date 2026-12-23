@@ -1,3 +1,4 @@
+import { availableApis } from '@saccosphere/schemas'
 import { TransferList } from '../components/BranchTransfer'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -7,6 +8,7 @@ import { usePermission } from '../hooks/useCapabilities'
 
 const field = 'border rounded p-2 bg-white'
 export function Branches() {
+  const canImport = usePermission('BRANCH_IMPORT')
   const manage = usePermission('BRANCH_MANAGE')
   const cache = useQueryClient()
   const list = useQuery({queryKey:['branches'],queryFn:()=>branches.list()})
@@ -25,8 +27,16 @@ export function Branches() {
       select(undefined)
       setRegion('')
     },
-    onError:(e:Error & {code?:string;details?:{errors?:unknown}})=>notify(e.code==='BRANCH_NOT_EMPTY'
-      ? 'Move members and open loans before closing. '+JSON.stringify(e.details?.errors ?? {}) : e.message)
+    onError:(e:Error & {code?:string;details?:{counts?:{members:number;open_loans:number};errors?:unknown}})=>{
+      const counts=e.details?.counts
+      const rows=e.details?.errors
+      if(e.code==='BRANCH_NOT_EMPTY' && counts) {
+        notify('Move '+counts.members+' members and '+counts.open_loans+' open loans before closing.')
+      } else if(e.code==='IMPORT_ROWS_INVALID' && Array.isArray(rows)) {
+        setVerified(undefined)
+        notify(rows.map(row=>'Row '+row.row+' · '+row.errors.join(', ')).join(' · '))
+      } else notify(e.message)
+    }
   })
   if(list.isLoading) return <p className="p-5">Loading branches…</p>
   if(list.error || regions.error) return <p className="p-5" role="alert">{(list.error ?? regions.error)?.message}</p>
@@ -48,11 +58,11 @@ export function Branches() {
           const data = new FormData(e.currentTarget)
           const value = (key:string)=>String(data.get(key)??'').trim()
           const body={name:value('name'),code:value('code'),county:value('county'),address:value('address'),phone:value('phone'),
-            opened_on:value('opened_on'),region:regions.data?.find(r=>r.id===value('region'))??null}
-          change.mutate(()=>selected?branches.edit(selected.id,body):branches.create({...body,status:'OPEN',is_head_office:false,member_count:0,closed_on:null}))
+            opened_on:value('opened_on') || null,region_id:value('region') || null}
+          change.mutate(()=>selected?branches.edit(selected.id,body):branches.create(body))
         }}>
           {(['name','code','county','address','phone','opened_on'] as const).map(key=><label key={key}>{key.replace('_',' ')}
-            <input className={field+' block'} name={key} required={key!=='address' && key!=='phone'} type={key==='opened_on'?'date':'text'} defaultValue={selected?.[key]}/></label>)}
+            <input className={field+' block'} name={key} required={key==='name' || key==='code'} type={key==='opened_on'?'date':'text'} defaultValue={selected?.[key] ?? ''}/></label>)}
           <select className={field} name="region" aria-label="Region" defaultValue={selected?.region?.id}>
             <option value="">No region</option>{regions.data?.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
@@ -74,24 +84,25 @@ export function Branches() {
           {region && <label><input type="checkbox" name="active" defaultChecked={region.is_active??true}/> Active</label>}
           <button className={field}>Save region</button>
         </form>
+      </>}
+      {canImport && <>
         <h2 className="font-bold">Import branches</h2>
         <p>CSV columns · name,code,region_code,county,phone</p>
         <input type="file" accept=".csv" onChange={e=>{setFile(e.target.files?.[0]);setVerified(undefined)}}/>
         <button className={field} disabled={!file} onClick={()=>file && change.mutate(async()=>{
           setVerified(undefined)
           const result=await branches.upload(file,true)
-          const errors=result?.row_errors ?? result?.errors
-          if(!Array.isArray(errors) || errors.length) return notify(JSON.stringify(result) || 'Could not verify file')
+          if(result.errors.length || !result.rows) return notify('Check the CSV rows before importing.')
           setVerified(file)
-          notify('Validation passed. You can import this file.')
+          notify(result.rows+' rows validated. You can import this file.')
         })}>Validate CSV</button>
         {verified && verified===file && <button className={field} onClick={()=>change.mutate(async()=>{
-          await branches.upload(verified,false)
+          const result=await branches.upload(verified,false)
           setVerified(undefined)
-          notify('Import submitted.')
+          notify(result.created+' branches imported.')
         })}>Import validated file</button>}
       </>}
     </fieldset>
-    {manage && <TransferList />}
+    {availableApis.branchTransfers && manage && <TransferList />}
   </section>
 }

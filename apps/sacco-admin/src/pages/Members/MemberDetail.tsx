@@ -1,28 +1,35 @@
+import { availableApis } from '@saccosphere/schemas'
 import { MoveMember } from '../../components/BranchTransfer'
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQueryClient, useMutation } from '@tanstack/react-query'
-import { api } from '@saccosphere/api-client'
+import { api, getSaccoId } from '@saccosphere/api-client'
 import { Icon } from '@saccosphere/ui'
 import { useMemberDetail, useOpenSavingsAccount } from '../../hooks/useMembers'
 import { useLoanRestructures, useRequestLoanRestructure } from '../../hooks/useLoans'
 import { useUserRoles } from '../../hooks/useRoles'
 import { useSavingsTypesList } from '../../hooks/useSavingsTypes'
-import { useAuthStore } from '../../store/useAuthStore'
+import { useCapabilities, useFeature } from '../../hooks/useCapabilities'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 
 export function MemberDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { data: member, isLoading, error } = useMemberDetail(id!)
-  const { user } = useAuthStore()
+  const { hasAdminPermission: has } = useCapabilities()
+  const savings = useFeature('SAVINGS').enabled
+  const canOpen = savings && has('SAVINGS_ACCOUNT_OPEN')
+  const canChange = savings && has('SAVINGS_STATUS_CHANGE')
+  const canDividend = useFeature('DIVIDENDS').enabled && has('SAVINGS_DIVIDEND_ELIGIBILITY_TOGGLE')
+  const canReverse = savings && has('SAVINGS_ADJUSTMENT_CREATE')
+  const canRestructure = useFeature('LOANS').enabled && has('LOAN_RESTRUCTURE_REQUEST')
 
   // Fetch all roles for this user (they may be both a member AND a SACCO admin)
   // user_id is populated from the backend member.user.id field
   const queryClient = useQueryClient()
-  const { data: roles } = useUserRoles(member?.user_id ?? '')
+  const { data: roles } = useUserRoles(has('ROLE_LIST_VIEW') ? member?.user_id ?? '' : '')
 
-  const { data: savingsTypes } = useSavingsTypesList(user?.sacco_id ?? undefined)
+  const { data: savingsTypes } = useSavingsTypesList(canOpen && member?.membership_status === 'active' ? getSaccoId() ?? undefined : undefined)
   const openSavingsAccount = useOpenSavingsAccount()
   const [selectedTypeId, setSelectedTypeId] = useState('')
   const [openingBalance, setOpeningBalance] = useState('')
@@ -58,7 +65,7 @@ export function MemberDetail() {
   const [showRestructureStepUp, setShowRestructureStepUp] = useState(false)
   const [restructureStepUpError, setRestructureStepUpError] = useState<string | null>(null)
 
-  const { data: restructureHistory = [] } = useLoanRestructures(restructureModalLoan?.id ?? null)
+  const { data: restructureHistory = [] } = useLoanRestructures(canRestructure && has('LOAN_RESTRUCTURE_LIST') ? restructureModalLoan?.id ?? null : null)
   const requestRestructure = useRequestLoanRestructure(restructureModalLoan?.id ?? null)
 
   function buildRestructurePayload() {
@@ -196,7 +203,7 @@ export function MemberDetail() {
 
   return (
     <div className="p-5">
-      <MoveMember key={member.id} member={member.id} home={member.home_branch?.id}/>
+      {availableApis.branchTransfers && <MoveMember key={member.id} member={member.id} home={member.home_branch?.id}/>}
       {/* Breadcrumb */}
       <div className="flex justify-between items-center mb-5">
         <div className="flex items-center gap-2.5">
@@ -218,7 +225,7 @@ export function MemberDetail() {
 
       </div>
 
-      {isPending && (
+      {isPending && has('MEMBERSHIP_APPLICATION_REVIEW') && (
         <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-xl">
           <div className="text-sm font-semibold text-blue-800 mb-1">Application pending</div>
           <p className="text-[11px] text-blue-700">
@@ -296,7 +303,7 @@ export function MemberDetail() {
       </div>
 
       {/* Open savings account */}
-      {member.membership_status === 'active' && (
+      {canOpen && member.membership_status === 'active' && (
         <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 mb-4">
           <div className="font-semibold text-sm text-ink mb-1">Open a savings account</div>
           <p className="text-xs text-ink-muted mb-3">
@@ -369,7 +376,7 @@ export function MemberDetail() {
 
                 {s.id && (
                   <div className="flex gap-2 pt-1.5 border-t border-surface-3 justify-end">
-                    <button
+                    {canChange && <button
                       onClick={() => {
                         setActionError(null)
                         setStatusModalSaving({ id: s.id!, type: s.savings_type || 'General', currentStatus: s.status || 'ACTIVE' })
@@ -377,8 +384,8 @@ export function MemberDetail() {
                       className="px-2 py-1 bg-white border border-[#e5ede9] rounded text-[10px] font-semibold text-ink-muted hover:text-ink cursor-pointer"
                     >
                       Status Action
-                    </button>
-                    <button
+                    </button>}
+                    {canDividend && <button
                       onClick={() => {
                         setActionError(null)
                         setDividendModalSaving({ id: s.id!, type: s.savings_type || 'General', currentEligible: s.dividend_eligible !== false })
@@ -386,8 +393,8 @@ export function MemberDetail() {
                       className="px-2 py-1 bg-white border border-[#e5ede9] rounded text-[10px] font-semibold text-ink-muted hover:text-ink cursor-pointer"
                     >
                       Dividend Eligibility
-                    </button>
-                    <button
+                    </button>}
+                    {canReverse && <button
                       onClick={() => {
                         setActionError(null)
                         setReversalModalSaving({ id: s.id!, type: s.savings_type || 'General' })
@@ -395,7 +402,7 @@ export function MemberDetail() {
                       className="px-2 py-1 bg-red-50 border border-red-200 text-red-700 rounded text-[10px] font-bold hover:bg-red-100 cursor-pointer"
                     >
                       Reverse Transaction
-                    </button>
+                    </button>}
                   </div>
                 )}
               </div>
@@ -422,7 +429,7 @@ export function MemberDetail() {
                     <div className="text-xs font-semibold text-ink">KES {loan.outstanding_balance.toLocaleString()} owed</div>
                     {loan.status && <div className="text-[10px] text-ink-muted">{loan.status}</div>}
                   </div>
-                  <button
+                  {canRestructure && <button
                     onClick={() => setRestructureModalLoan({
                       id: loan.id,
                       label: loan.loan_type || 'Loan',
@@ -433,7 +440,7 @@ export function MemberDetail() {
                     className="px-2.5 py-1 rounded-[6px] border border-ink-faint bg-white hover:bg-surface-1 text-ink text-[11px] font-semibold cursor-pointer transition-colors"
                   >
                     Restructure
-                  </button>
+                  </button>}
                 </div>
               </div>
             ))}
@@ -489,7 +496,7 @@ export function MemberDetail() {
       )}
 
       {/* MODAL 1: SAVINGS STATUS */}
-      {statusModalSaving && (
+      {canChange && statusModalSaving && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl space-y-4 border border-[#e5ede9]">
             <div className="flex justify-between items-center border-b border-[#e5ede9] pb-3">
@@ -538,7 +545,7 @@ export function MemberDetail() {
       )}
 
       {/* MODAL 2: DIVIDEND ELIGIBILITY */}
-      {dividendModalSaving && (
+      {canDividend && dividendModalSaving && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl space-y-4 border border-[#e5ede9]">
             <div className="flex justify-between items-center border-b border-[#e5ede9] pb-3">
@@ -575,7 +582,7 @@ export function MemberDetail() {
       )}
 
       {/* MODAL 3: REVERSAL */}
-      {reversalModalSaving && (
+      {canReverse && reversalModalSaving && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl space-y-4 border border-[#e5ede9]">
             <div className="flex justify-between items-center border-b border-[#e5ede9] pb-3">
@@ -644,20 +651,20 @@ export function MemberDetail() {
       )}
 
       <StepUpModal
-        isOpen={showStepUp}
+        isOpen={canReverse && showStepUp}
         title="Authorize Savings Reversal"
         description="Savings entry reversals are high-risk financial actions requiring staff step-up authorization."
         error={stepUpError}
         onClose={() => { setShowStepUp(false); setStepUpError(null) }}
         onSubmitCode={(code) => {
-          if (pendingReversalPayload) {
+          if (canReverse && pendingReversalPayload) {
             reverseTransactionMutation.mutate({ ...pendingReversalPayload, verification_code: code })
           }
         }}
       />
 
       {/* MODAL 4: LOAN RESTRUCTURE (P17) */}
-      {restructureModalLoan && (
+      {canRestructure && restructureModalLoan && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4 border border-[#e5ede9] max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b border-[#e5ede9] pb-3">
@@ -767,7 +774,7 @@ export function MemberDetail() {
       )}
 
       <StepUpModal
-        isOpen={showRestructureStepUp}
+        isOpen={canRestructure && showRestructureStepUp}
         title="Authorize loan restructure"
         description="Restructuring a loan is a maker-checker-gated financial action requiring staff step-up authorization."
         error={restructureStepUpError}

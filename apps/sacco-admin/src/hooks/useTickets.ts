@@ -1,3 +1,4 @@
+import { usePermission } from './useCapabilities'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type SaccoTicket, type SaccoTicketDetail, type SupportRequestStatus } from '@saccosphere/api-client'
 import { useAuthStore } from '../store/useAuthStore'
@@ -16,11 +17,12 @@ const toDetail = (ticket: SaccoTicketDetail) => ({
 
 export function useOwnTickets(status?: SupportRequestStatus) {
   const saccoId = useAuthStore((s) => s.user?.sacco_id)
+  const canRead = usePermission('SUPPORT_TICKET_VIEW')
   return useQuery({
     queryKey: ['sacco-tickets', saccoId, 'list', status ?? 'ALL'],
     queryFn: () => inbox.list(status),
     select: (rows) => rows.map(toRow),
-    enabled: !!saccoId,
+    enabled: canRead && !!saccoId,
     staleTime: 30_000,
     refetchInterval: 60_000,
   })

@@ -5,23 +5,23 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        navy: '#06091A',
-        'navy-2': '#111B3D',
+        navy: '#0C0E26',
+        indigo: '#262C5E',
         violet: {
-          DEFAULT: '#6D28D9',
-          light: '#A78BFA',
+          DEFAULT: '#6D27DA',
+          light: '#C3A5FF',
         },
-        mint: {
-          DEFAULT: '#10B981',
-          light: '#6EE7B7',
+        accent: {
+          DEFAULT: '#E99A36',
+          dark: '#884607',
         },
-        gold: '#F59E0B',
+        muted: '#A7A8BC',
         ink: {
-          DEFAULT: '#1C1C2E',
-          soft: '#4B4B6B',
+          DEFAULT: '#0C0E26',
+          soft: '#464B70',
         },
-        surface: '#F8F8FC',
-        rule: 'rgba(109,40,217,0.15)',
+        surface: '#F8F7FF',
+        rule: 'rgba(109,39,218,0.15)',
       },
       fontFamily: {
         serif: ['var(--font-dm-serif)', 'Georgia', 'serif'],

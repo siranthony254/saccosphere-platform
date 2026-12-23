@@ -8,7 +8,21 @@ html {
 
 body {
   background: #ffffff;
-  color: #1c1c2e;
+  @apply text-ink;
+}
+
+::selection {
+  @apply bg-violet text-white;
+}
+
+:focus-visible {
+  outline: 3px solid theme('colors.violet.DEFAULT');
+  outline-offset: 3px;
+}
+
+.bg-navy :focus-visible,
+header :focus-visible {
+  outline-color: theme('colors.accent.DEFAULT');
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -147,7 +161,7 @@ html.reveal-on [data-reveal]:not(.is-visible) {
 
 .card-lift:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 28px -14px rgba(109, 40, 217, 0.35);
+  box-shadow: 0 10px 28px -14px rgba(109, 39, 218, 0.35);
 }
 
 .arrow-nudge {
