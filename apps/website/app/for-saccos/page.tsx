@@ -36,10 +36,10 @@ export default async function ForSaccosPage() {
   const catalog = await getPricingCatalog()
   return (
     <main>
-      <PageHero
+      <PageHero photo="officer"
         eyebrow="For SACCOs"
         title="Everything your SACCO does, on one platform"
-        subtitle="Members, loans, savings, dividends and SASRA reports in one AI-powered platform, with accounts that stay up to date on their own and early warnings before loans go bad."
+        subtitle="From membership applications to SASRA reports, see how your team can manage everyday work in one place."
       />
 
       {/* Outcomes */}

@@ -144,15 +144,14 @@ export default function NetworkPage() {
 
       <section className="border-b border-rule bg-surface py-20">
         <div className="mx-auto max-w-page px-6 sm:px-10">
-          <div className="grid gap-10 sm:grid-cols-[1fr_auto] sm:items-center">
+          <div className="grid gap-8 md:grid-cols-2 md:items-center">
             <div>
               <SectionLabel>Growing together</SectionLabel>
               <h2 className="max-w-md font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
                 Every SACCO that joins makes the network better for all
               </h2>
               <p className="mt-4 max-w-md text-[14px] leading-relaxed text-ink-soft">
-                Each new SACCO helps share the running costs and, where members agree, gives
-                every SACCO a clearer picture when making lending decisions.
+                Select an example to see how membership, consent and access permissions affect what each person can do.
               </p>
             </div>
             <DataFlywheel />

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-// Five links. Network is a section of Platform and Security is linked from
+// Network is a section of Platform and Security is linked from
 // Platform, Company and the footer, so neither needs its own menu slot.
 const LINKS = [
   { href: '/platform', label: 'Platform' },
@@ -12,6 +12,7 @@ const LINKS = [
   { href: '/for-members', label: 'For Members' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/company', label: 'Company' },
+  { href: '/demo', label: 'Try demo' },
 ]
 
 export function Nav() {
@@ -25,7 +26,7 @@ export function Nav() {
           Sacco<span className="text-accent">Sphere</span>
         </Link>
 
-        <nav className="hidden items-center gap-7 lg:flex">
+        <nav className="hidden items-center gap-5 lg:flex">
           {LINKS.map((l) => {
             const active = pathname === l.href || pathname.startsWith(`${l.href}/`)
             return (

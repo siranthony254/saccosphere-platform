@@ -1,3 +1,6 @@
+import Image from 'next/image'
+import { Insights } from '@/components/demo/Insights'
+import { Explorer } from '@/components/demo/Explorer'
 import Link from 'next/link'
 import { Hero } from '@/components/Hero'
 import { CTABand } from '@/components/CTABand'
@@ -56,10 +59,11 @@ export default function HomePage() {
   return (
     <main>
       <Hero />
+      <Explorer />
 
       {/* Three doors */}
-      <section className="border-b border-rule py-20">
-        <div className="mx-auto max-w-page px-6 sm:px-10">
+      <section className="scroll-mt-20 border-b border-rule py-16">
+        <div className="mx-auto max-w-wide px-6 sm:px-10">
           <SectionLabel>Start here</SectionLabel>
           <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.4rem]">
             Who SaccoSphere is for
@@ -71,9 +75,13 @@ export default function HomePage() {
                 href={d.href}
                 className="card-lift group rounded-card border border-rule bg-white p-7 hover:border-violet/40"
               >
-                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-[10px] bg-violet/10">
-                  <d.icon className="h-5 w-5 text-violet" />
-                </div>
+                {d.href==='/for-saccos'||d.href==='/for-members' ? (
+                  <Image width={1536} height={1024} sizes="(min-width: 768px) 310px, 84vw" alt=""
+                    className="mb-5 aspect-[3/2] w-full rounded-lg object-cover"
+                    src={d.href==='/for-saccos'?'/officer.png':'/member.png'}/>
+                ) : <div className="mb-5 grid aspect-[3/2] place-items-center rounded-lg bg-indigo text-violet-light">
+                  <d.icon className="h-16 w-16"/>
+                </div>}
                 <div className="mb-2 text-[16px] font-semibold text-ink">{d.title}</div>
                 <p className="mb-5 text-[13px] leading-relaxed text-ink-soft">{d.body}</p>
                 <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-violet">
@@ -89,7 +97,7 @@ export default function HomePage() {
       {/* AI — the main differentiator */}
       <section className="texture texture-lines relative overflow-hidden border-b border-white/5 bg-navy py-20">
         <div className="glow -right-20 -top-10 h-[320px] w-[420px] bg-violet/30" />
-        <div className="relative z-10 mx-auto max-w-page px-6 sm:px-10">
+        <div className="relative z-10 mx-auto max-w-wide px-6 sm:px-10">
           <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-accent">
             <IconSparkle className="h-4 w-4" />
             SaccoSphere AI
@@ -102,6 +110,7 @@ export default function HomePage() {
               ? 'Older SACCO systems record what happened. SaccoSphere uses AI to help you understand it, answer your members, and act before small problems become bad loans.'
               : 'Older SACCO systems record what happened. SaccoSphere already uses AI to answer your members, and we are adding AI that helps you understand your numbers and act early.'}
           </p>
+          <Insights />
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {AI_FEATURES.map((f) => (
               <div key={f.title} className="rounded-card border border-white/10 bg-white/[0.04] p-6">
@@ -203,8 +212,8 @@ export default function HomePage() {
         title={<>Bring your SACCO, or find yours, <em className="italic text-violet-light">on the network</em></>}
         body="Whether you run a SACCO or belong to one, getting started takes one conversation."
         buttons={[
-          { label: 'For SACCOs', href: '/for-saccos' },
-          { label: 'For members', href: '/for-members', variant: 'secondary' },
+          { label: 'Request a demo', href: '/for-saccos#demo' },
+          { label: 'Try the sample SACCO', href: '/demo', variant: 'secondary' },
         ]}
       />
     </main>

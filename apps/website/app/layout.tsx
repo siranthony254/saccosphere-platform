@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: '%s — SaccoSphere',
   },
   description:
-    'SaccoSphere is the AI-powered platform for Kenyan SACCOs: members, savings, loans, accounts and SASRA reports in one place, an app and AI assistant for members, and early warnings before loans go bad.',
+    'Explore SaccoSphere for Kenyan SACCOs. Try the dashboard, review sample loans, track savings and see the member app without signing in.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

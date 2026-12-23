@@ -1,3 +1,4 @@
+import { MemberTour } from '@/components/demo/MemberTour'
 import type { Metadata } from 'next'
 import { PageHero } from '@/components/PageHero'
 import { SectionLabel } from '@/components/SectionLabel'
@@ -30,11 +31,12 @@ const CAPABILITIES = [
 export default function ForMembersPage() {
   return (
     <main>
-      <PageHero
+      <PageHero photo="member"
         eyebrow="For members"
         title="One account for every SACCO you belong to"
         subtitle="Open the member app, or search the network below to find your SACCO."
       />
+      <MemberTour />
 
       <section className="border-b border-rule py-20">
         <div className="mx-auto max-w-page px-6 sm:px-10">

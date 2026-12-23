@@ -172,3 +172,29 @@ a:hover .arrow-nudge,
 .group:hover .arrow-nudge {
   transform: translateX(3px);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo-line { stroke-dasharray: 1; animation: trace-savings 1s ease-out; }
+  @keyframes trace-savings { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+}
+
+@layer components {
+  .demo { @apply text-sm leading-relaxed text-ink; }
+  .demo h2 { @apply font-serif text-[2rem] leading-tight sm:text-[2.5rem]; }
+  .demo h4 { @apply mb-3 text-base font-semibold; }
+  .demo-label { @apply mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-violet; }
+  .demo-action, .demo-option { @apply inline-flex items-center justify-center rounded-lg border px-4 py-2.5 text-sm font-semibold transition-colors; }
+  .demo-action { @apply border-violet bg-violet text-white hover:bg-indigo; }
+  .demo-option { @apply border-rule bg-white text-indigo hover:border-violet; }
+  .demo-option[aria-pressed=true] { @apply border-violet bg-violet text-white; }
+}
+
+.demo button:focus-visible, .demo a:focus-visible, #top button:focus-visible {
+  outline: 3px solid theme('colors.violet.DEFAULT');
+  box-shadow: 0 0 0 3px white;
+}
+.demo button, .demo input { min-width: 0; }
+.demo h2 { text-wrap: balance; }
+@media (max-width: 400px) {
+  .demo input { font-size: 16px; }
+}

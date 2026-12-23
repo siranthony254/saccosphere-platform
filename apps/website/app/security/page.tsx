@@ -107,6 +107,19 @@ export default function SecurityPage() {
           <h2 className="max-w-xl font-serif text-[2rem] leading-tight text-ink sm:text-[2.2rem]">
             Five safeguards, always on
           </h2>
+          <figure className="mt-8 rounded-2xl bg-navy p-6 text-white">
+            <figcaption className="mb-5 font-semibold">Example · Who can review a loan?</figcaption>
+            <ol className="grid gap-5 sm:grid-cols-3">
+              {[
+                ['SACCO selection','The officer selects an institution they administer.'],
+                ['Review permission','A reviewer can examine the application. Approval requires a separate grant.'],
+                ['Approval controls','Where a second decision is required, the request stays pending until another authorised person acts.'],
+              ].map(([name,body],i)=><li key={name}>
+                <div className="mb-2 text-xs font-bold uppercase tracking-wider text-accent">0{i+1} · {name}</div>
+                <p className="text-sm text-white/80">{body}</p>
+              </li>)}
+            </ol>
+          </figure>
           <div
             className="mt-10 grid gap-3"
             style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}

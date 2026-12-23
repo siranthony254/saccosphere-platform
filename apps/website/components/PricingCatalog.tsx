@@ -1,3 +1,4 @@
+import { PlanFinder } from './PlanFinder'
 import type { PricingCatalog } from '@/lib/api'
 import { FALLBACK_TIERS, ONBOARDING_FROM_TIERS } from '@/lib/pricing'
 
@@ -15,7 +16,9 @@ const members = (min: number, max: number | null) =>
 export function Plans({ catalog, compact = false }: { catalog: PricingCatalog | null; compact?: boolean }) {
   const tiers = catalog?.subscription_tiers?.length ? catalog.subscription_tiers : FALLBACK_TIERS
   return (
-    <div className="mt-8 overflow-x-auto rounded-card border border-rule bg-white">
+    <>
+    <PlanFinder tiers={tiers}/>
+    <div tabIndex={0} role="region" aria-label="Compare subscription packages" className="mt-8 overflow-x-auto rounded-card border border-rule bg-white">
       <table className="w-full min-w-[520px] text-left text-[13.5px]">
         <thead>
           <tr className="bg-navy text-[11.5px] uppercase tracking-[0.08em] text-white/80">
@@ -45,5 +48,6 @@ export function Plans({ catalog, compact = false }: { catalog: PricingCatalog | 
         </tbody>
       </table>
     </div>
+    </>
   )
 }

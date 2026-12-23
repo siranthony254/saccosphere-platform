@@ -1,3 +1,4 @@
+import { Explorer } from '@/components/demo/Explorer'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PageHero } from '@/components/PageHero'
@@ -57,6 +58,7 @@ export default function PlatformPage() {
       />
 
       <InPageNav items={NAV_ITEMS} />
+      <Explorer initial="Dashboard" />
 
       <FeatureSection
         id="members"

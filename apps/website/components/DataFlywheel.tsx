@@ -1,66 +1,30 @@
-const STEPS = [
-  { label: 'More SACCOs join', angle: -90 },
-  { label: 'More signal in the network', angle: 0 },
-  { label: 'Better credit decisions', angle: 90 },
-  { label: 'Cheaper to run, per SACCO', angle: 180 },
+'use client'
+
+import { useState } from 'react'
+
+const scenarios = [
+  ['Memberships','A member checks two SACCOs in one app. Each balance belongs to its own account.','My accounts'],
+  ['Guarantors','A borrower asks a guarantor at another SACCO. Sending a request does not commit the guarantor to the loan.','Request'],
+  ['Repayment history','A member chooses whether to share a repayment record with a new SACCO. This example assumes the member has agreed.','Consent'],
+  ['Access controls','A branch officer reviews an application within their SACCO. The other SACCO’s member register stays separate.','Restricted'],
 ]
 
-// A simple circular flywheel diagram — four nodes around a circle with
-// arrows chasing each other, rendered as inline SVG so it stays crisp at
-// any size and needs no image asset.
-export function DataFlywheel() {
-  const radius = 130
-  const center = 160
-
-  const points = STEPS.map((s) => {
-    const rad = (s.angle * Math.PI) / 180
-    return {
-      ...s,
-      x: center + radius * Math.cos(rad),
-      y: center + radius * Math.sin(rad),
-    }
-  })
-
-  return (
-    <div className="flex flex-col items-center">
-      <svg viewBox="0 0 320 320" className="h-[280px] w-[280px] sm:h-[320px] sm:w-[320px]">
-        <circle cx={center} cy={center} r={radius} className="fill-none stroke-rule" strokeWidth={1.5} strokeDasharray="2 6" />
-        {points.map((p, i) => {
-          const next = points[(i + 1) % points.length]
-          const midX = (p.x + next.x) / 2
-          const midY = (p.y + next.y) / 2
-          const dx = next.x - p.x
-          const dy = next.y - p.y
-          const angle = (Math.atan2(dy, dx) * 180) / Math.PI
-          return (
-            <g key={`arrow-${i}`}>
-              <polygon
-                points="-5,-4 5,0 -5,4"
-                transform={`translate(${midX}, ${midY}) rotate(${angle})`}
-                className="fill-violet/50"
-              />
-            </g>
-          )
-        })}
-        {points.map((p, i) => (
-          <circle key={i} cx={p.x} cy={p.y} r={7} className="fill-accent" />
-        ))}
-        <circle cx={center} cy={center} r={44} className="fill-violet/[0.06] stroke-violet/20" strokeWidth={1} />
-        <text x={center} y={center - 4} textAnchor="middle" className="fill-violet text-[11px] font-semibold">
-          The
-        </text>
-        <text x={center} y={center + 12} textAnchor="middle" className="fill-violet text-[11px] font-semibold">
-          flywheel
-        </text>
-      </svg>
-
-      <div className="mt-2 grid max-w-md grid-cols-2 gap-3 text-center">
-        {STEPS.map((s) => (
-          <div key={s.label} className="rounded-lg border border-rule bg-white px-3 py-2.5 text-[12px] font-medium text-ink-soft">
-            {s.label}
-          </div>
-        ))}
-      </div>
-    </div>
-  )
+export function DataFlywheel(){
+  const [step,set]=useState(0)
+  return <div className="demo w-full max-w-md rounded-2xl border border-rule bg-white p-4">
+    <p className="demo-label">Explore a network example</p>
+    <svg viewBox="0 0 320 160" className="w-full" aria-hidden="true">
+      {[0,1].map(i=><g key={i} transform={'translate('+(i?258:62)+' 35)'}>
+        <path d={i?'M0 0 Q0 90 -98 90':'M0 0 Q0 90 98 90'}
+          className={i && step===3?'stroke-rule':'stroke-violet'} fill="none" strokeWidth="2" strokeDasharray={i&&step===3?'4 5':'0'}/>
+        <rect x="-53" y="-21" width="106" height="42" rx="11" className={i&&step===3?'fill-ink-soft':'fill-indigo'}/>
+        <text textAnchor="middle" y="4" className="fill-white text-xs">SACCO {i?'B':'A'}</text>
+      </g>)}
+      <rect x="105" y="101" width="110" height="45" rx="22" className="fill-accent"/>
+      <text textAnchor="middle" x="160" y="128" className="fill-navy text-xs font-bold">{scenarios[step][2]}</text>
+    </svg>
+    <div className="grid grid-cols-2 gap-2">{scenarios.map(([label],i)=>
+      <button key={label} className="demo-option px-2 text-xs" aria-pressed={step===i} onClick={()=>set(i)}>{label}</button>)}</div>
+    <p className="mt-4 text-ink-soft" aria-live="polite">{scenarios[step][1]}</p>
+  </div>
 }
