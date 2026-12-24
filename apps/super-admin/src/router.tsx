@@ -1,6 +1,8 @@
 import { availableApis } from '@saccosphere/schemas'
 import { FeatureSwitches } from './pages/Saccos/FeatureSwitches'
 import { CountryRules } from './pages/Rules/CountryRules'
+import { PilotOutreach } from './pages/Leads/PilotOutreach'
+import { Countries } from './pages/Countries/Countries'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppShell } from './components/layout/AppShell'
 import { RequireAuth } from './components/auth/RequireAuth'
@@ -63,6 +65,8 @@ export const router = createBrowserRouter([
       { path: 'migration-toolkit', element: <MigrationToolkit /> },
       { path: 'audit-logs', element: <AuditLogs /> },
       { path: 'billing', element: <Billing /> },
+      { path: 'pilot', element: <PilotOutreach /> },
+      { path: 'countries', element: <Countries /> },
       { path: 'demo-requests', element: <DemoRequests /> },
       { path: 'member-requests', element: <MemberRequests /> },
       { path: 'sacco-support', element: <SaccoSupport /> },

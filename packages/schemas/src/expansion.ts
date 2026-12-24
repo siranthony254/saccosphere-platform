@@ -13,6 +13,12 @@ export const capabilityExtras = z.object({
     branches:z.array(z.object({id:z.string().uuid(),name:z.string(),code:z.string(),region_id:z.string().uuid().nullable()}))
   }).nullish(),
   features_version: z.number().int().nullish(),
+  // F-16: the active SACCO's country (null without one; absent on older servers).
+  country: z.object({
+    code: z.string(), name: z.string(), currency_code: z.string(), currency_minor_units: z.number().int(),
+    phone_country_code: z.string(), phone_national_length: z.number().int(), timezone: z.string(),
+    id_document_types: z.array(z.string()), status: z.string(),
+  }).nullish(),
 })
 export type CapabilityExtras = z.infer<typeof capabilityExtras>
 export const defaultTerms = { organisation: 'SACCO', organisations: 'SACCOs', member: 'member', members: 'members' }

@@ -186,3 +186,35 @@ export async function submitDemoRequest(body: DemoRequest): Promise<DemoRequestR
     return { ok: false, kind: 'unavailable' }
   }
 }
+
+// Pilot program private page. The token travels in the body, never in the
+// backend URL, so it stays out of request logs.
+export type PilotResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; fields: Record<string, string>; message: string | null }
+
+export async function pilotCall<T>(path: 'open' | 'demo' | 'reply' | 'decline' | 'join' | 'join/confirm', body: Record<string, unknown>): Promise<PilotResult<T>> {
+  try {
+    const res = await fetch(`${API_V1}/leads/pilot/${path}/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10000),
+    })
+    const json = await res.json().catch(() => null)
+    const data = json?.data ?? json
+    if (res.ok) return { ok: true, data: data as T }
+    const fields: Record<string, string> = {}
+    const errors = json?.errors ?? (res.status === 400 ? json : null)
+    if (errors && typeof errors === 'object') {
+      for (const [key, value] of Object.entries(errors)) {
+        const first = Array.isArray(value) ? value[0] : value
+        if (typeof first === 'string') fields[key] = first
+      }
+    }
+    const message = typeof json?.detail === 'string' ? json.detail : typeof json?.message === 'string' ? json.message : null
+    return { ok: false, status: res.status, fields, message }
+  } catch {
+    return { ok: false, status: 0, fields: {}, message: null }
+  }
+}

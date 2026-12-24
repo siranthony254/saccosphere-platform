@@ -137,6 +137,7 @@ export const agents={
   editMessage:(key:string,body:Partial<z.infer<typeof message>>)=>apiCall<Decision>('PATCH','/agents/message-kinds/'+id(key)+'/',message.partial().parse(body)),
   overview:()=>rows('/agents/super/overview/',z.object({sacco_id:uid,sacco_name:z.string(),agents:z.number(),spend:kes,error_rate:z.union([z.string(),z.number()])})),
   stopPlatform:()=>act('super/pause-all'),
+  resumePlatform:()=>act('super/resume-all'),
 }
 
 const brief = z.object({
@@ -271,4 +272,96 @@ export const adminNotices={
   },
   read:(key:string)=>apiCall<void>('POST','/notifications/'+id(key)+'/read/'),
   readAll:()=>apiCall<void>('POST','/notifications/read-all/'),
+}
+
+// Pilot outreach (leads app): super admin screens. Nothing here sends an
+// email - a person sends the invitation and then marks it as sent.
+export const PILOT_STAGES = ['NOT_SENT','SENT','VISITED','TRIED_DEMO','REPLIED','MEETING','JOINED','DECLINED'] as const
+const pilotStage=z.enum(PILOT_STAGES)
+const when=z.string().nullable()
+const pilotRow=z.object({
+  id:uid,name:z.string(),licence_type:z.string(),county:z.string(),sector:z.string(),contact_email:z.string(),
+  stage:pilotStage,sent_at:when,first_visited_at:when,last_visited_at:when,visit_count:z.number().int(),
+  demo_opened_at:when,replied_at:when,meeting_requested_at:when,meeting_at:when,joined_at:when,declined_at:when,
+  do_not_contact:z.boolean(),
+})
+export type PilotRow=z.infer<typeof pilotRow>
+const pilotDetail=pilotRow.extend({
+  register_year:z.number().int().nullable(),register_number:z.string(),postal_address:z.string(),physical_location:z.string(),
+  contact_name:z.string(),contact_role:z.string(),contact_phone:z.string(),contact_source:z.string(),notes:z.string(),
+  draft_subject:z.string(),draft_body:z.string(),draft:z.object({subject:z.string(),body:z.string(),edited:z.boolean()}),
+  invite_url:z.string(),link_expires_at:when,created_at:z.string(),updated_at:z.string(),
+  replies:z.array(z.object({id:uid,full_name:z.string(),role:z.string(),phone:z.string(),email:z.string(),
+    member_count:z.number().int().nullable(),interests:z.array(z.string()),comments:z.string(),questions:z.string(),
+    wants_meeting:z.boolean(),meeting_kind:z.string(),meeting_preference:z.string(),created_at:z.string()})),
+  joins:z.array(z.object({id:uid,full_name:z.string(),role:z.string(),email:z.string(),may_name_us:z.boolean(),
+    terms_version:z.string(),terms_text:z.string(),confirmed_at:when,created_at:z.string()})),
+})
+export type PilotDetail=z.infer<typeof pilotDetail>
+export type PilotEdit=Partial<Pick<PilotDetail,'name'|'county'|'sector'|'postal_address'|'physical_location'|'contact_name'|
+  'contact_role'|'contact_email'|'contact_phone'|'contact_source'|'notes'|'draft_subject'|'draft_body'|'meeting_at'|'do_not_contact'>>
+const reached=z.object({total:z.number(),sent:z.number(),visited:z.number(),tried_demo:z.number(),replied:z.number(),meeting:z.number(),joined:z.number()})
+const pilotPath=(key:string,rest='')=>'/leads/admin/pilot/prospects/'+id(key)+'/'+rest
+export const pilot={
+  summary:async()=>z.object({reached,stages:z.record(z.string(),z.number()),code_emails_ready:z.boolean(),counties:z.array(z.string())})
+    .parse(await apiCall('GET','/leads/admin/pilot/summary/')),
+  list:(filters:{stage?:string;licence_type?:string;county?:string;sector?:string;search?:string}={})=>
+    rows('/leads/admin/pilot/prospects/',pilotRow,Object.fromEntries(Object.entries(filters).filter(([,v])=>v))),
+  get:async(key:string)=>pilotDetail.parse(await apiCall('GET',pilotPath(key))),
+  add:async(body:{name:string}&PilotEdit)=>pilotDetail.parse(await apiCall('POST','/leads/admin/pilot/prospects/',{...body,name:required(body.name)})),
+  edit:async(key:string,body:PilotEdit)=>pilotDetail.parse(await apiCall('PATCH',pilotPath(key),body)),
+  markSent:async(key:string)=>pilotDetail.parse(await apiCall('POST',pilotPath(key,'sent/'))),
+  newLink:async(key:string)=>pilotDetail.parse(await apiCall('POST',pilotPath(key,'new-link/'))),
+  // A super admin's look at the private page is not counted as a visit.
+  preview:async(token:string)=>apiCall<Record<string,unknown>>('POST','/leads/pilot/open/',{token,preview:true}),
+}
+
+// F-16 countries (super admin). Sensitive changes return 202 and wait for a second super admin.
+const countryField=z.object({field:z.string(),locked:z.boolean(),sensitive:z.boolean(),needs_second_person:z.boolean(),
+  warning:z.object({level:z.string(),text:z.string()}).nullable()})
+const countryChange=z.object({
+  id:uid,country:z.string(),country_name:z.string(),kind:z.enum(['SETTINGS','STATUS','SACCO_MOVE']),sacco_id:uid.nullable(),
+  sacco_name:z.string().nullable(),changes:z.record(z.string(),z.tuple([z.unknown(),z.unknown()])),reason:z.string(),status:z.string(),
+  failure_reason:z.string().nullable(),requested_by:z.string().nullable(),approval_request_id:uid.nullable(),
+  created_at:z.string(),applied_at:z.string().nullable(),
+})
+export type CountryChange=z.infer<typeof countryChange>
+const countryRow=z.object({
+  id:uid,code:z.string(),name:z.string(),status:z.enum(['DRAFT','PILOT','LIVE','CLOSED']),status_label:z.string(),
+  currency_code:z.string(),currency_name:z.string(),currency_minor_units:z.number().int(),
+  phone_country_code:z.string(),phone_national_length:z.number().int(),phone_mobile_prefixes:z.array(z.string()),
+  timezone:z.string(),id_document_types:z.array(z.string()),payment_provider:z.string(),sms_provider:z.string(),
+  identity_provider:z.string(),savings_regulator:z.string(),lender_regulator:z.string(),legal_note:z.string(),
+  sacco_count:z.number().int(),readiness:z.array(z.object({code:z.string(),text:z.string()})),updated_at:z.string(),
+})
+const countryDetail=countryRow.extend({fields:z.array(countryField),next_statuses:z.array(z.string()),pending_change:countryChange.nullable()})
+export type CountryRow=z.infer<typeof countryRow>
+export type CountryDetail=z.infer<typeof countryDetail>
+export type CountrySettings=Partial<Omit<CountryRow,'id'|'code'|'status'|'status_label'|'sacco_count'|'readiness'|'updated_at'>>
+const countryCode=(code:string)=>z.string().regex(/^[A-Za-z]{2}$/).parse(code).toUpperCase()
+const why=(reason:string)=>z.string().trim().min(1,'Give a reason.').parse(reason)
+const countryResult=countryChange.extend({error_code:z.string().optional()})
+const provider=z.object({code:z.string(),label:z.string(),countries:z.array(z.string()),note:z.string()})
+export const countries={
+  list:async()=>z.array(countryRow).parse(await apiCall('GET','/countries/')),
+  get:async(code:string)=>countryDetail.parse(await apiCall('GET','/countries/'+countryCode(code)+'/')),
+  create:async(body:CountrySettings&{code:string})=>countryDetail.parse(await apiCall('POST','/countries/',{...body,code:countryCode(body.code)})),
+  update:async(code:string,body:CountrySettings,reason:string)=>countryResult.parse(await apiCall('PATCH','/countries/'+countryCode(code)+'/',{...body,reason:why(reason)})),
+  setStatus:async(code:string,status:string,reason:string)=>countryResult.parse(await apiCall('POST','/countries/'+countryCode(code)+'/status/',{status,reason:why(reason)})),
+  saccos:async(code:string)=>z.array(z.object({id:uid,name:z.string(),slug:z.string().nullable()})).parse(await apiCall('GET','/countries/'+countryCode(code)+'/saccos/')),
+  move:async(sacco:string,country:string,reason:string)=>countryResult.parse(await apiCall('POST','/countries/saccos/'+id(sacco)+'/move/',{country:countryCode(country),reason:why(reason)})),
+  history:(params:{country?:string;sacco?:string}={})=>rows('/countries/changes/',countryChange,params),
+  providers:async()=>z.record(z.string(),z.array(provider)).parse(await apiCall('GET','/countries/providers/')),
+}
+
+// Members leaving: admins finalize each exit once its notice period is over.
+const exitRow=z.object({
+  id:uid,status:z.string(),member_name:z.string(),member_number:z.string().nullable(),reason:z.string().nullable(),
+  notice_given_at:z.string(),earliest_exit_date:z.string(),due:z.boolean(),
+  loan_offset_amount:z.string().nullable(),net_refund_amount:z.string().nullable(),share_capital_amount:z.string().nullable(),
+})
+export type ExitRow=z.infer<typeof exitRow>
+export const exits={
+  list:(status?:string)=>rows('/services/exits/',exitRow,status?{status}:undefined),
+  finalize:(key:string)=>apiCall<Record<string,unknown>>('POST','/services/exits/'+id(key)+'/finalize/',undefined,{idempotent:true}),
 }

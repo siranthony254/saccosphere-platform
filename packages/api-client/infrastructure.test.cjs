@@ -1514,3 +1514,35 @@ test('SACCO settings preserve the guarantor choice, optional joining terms and a
  }
  assert.equal((await api.saccoAdmin.updateSettings(data)).approval_request_id,id)
 })
+
+test('F16 country changes send a reason and keep the second-person answer',async()=>{
+  const change={id,country:'KE',country_name:'Kenya',kind:'SETTINGS',sacco_id:null,sacco_name:null,changes:{timezone:['Africa/Nairobi','Africa/Kampala']},
+    reason:'x',status:'PENDING_APPROVAL',failure_reason:null,requested_by:'A',approval_request_id:id,created_at:'2027-01-01T00:00:00Z',applied_at:null}
+  handle=({url,method,data})=>{
+    assert.equal(url,'/countries/KE/');assert.equal(method,'patch')
+    assert.deepEqual(JSON.parse(data),{timezone:'Africa/Kampala',reason:'Move'})
+    return [202,{...change,error_code:'APPROVAL_REQUIRED'}]
+  }
+  assert.equal((await client.countries.update('ke',{timezone:'Africa/Kampala'},'Move')).error_code,'APPROVAL_REQUIRED')
+  await assert.rejects(client.countries.update('KE',{timezone:'Africa/Kampala'},' '))
+  await assert.rejects(client.countries.get('KEN'))
+})
+
+test('pilot screens read prospects and only record sending',async()=>{
+  const row={id,name:'Umoja',licence_type:'DT',county:'Nairobi',sector:'',contact_email:'',stage:'NOT_SENT',sent_at:null,
+    first_visited_at:null,last_visited_at:null,visit_count:0,demo_opened_at:null,replied_at:null,meeting_requested_at:null,
+    meeting_at:null,joined_at:null,declined_at:null,do_not_contact:false}
+  handle=({url,params})=>{assert.equal(url,'/leads/admin/pilot/prospects/');assert.equal(params.stage,'SENT');assert.equal(params.county,undefined);return [200,{results:[row],next:null}]}
+  assert.equal((await client.pilot.list({stage:'SENT',county:''}))[0].name,'Umoja')
+  handle=({url})=>{assert.equal(url,'/leads/admin/pilot/prospects/'+id+'/sent/');return [200,{...row,bad:true}]}
+  await assert.rejects(client.pilot.markSent(id))
+})
+
+test('members leaving list and finalize use the exit routes',async()=>{
+  const row={id,status:'NOTICE_PERIOD',member_name:'A B',member_number:'M1',reason:null,notice_given_at:'2026-11-01T00:00:00Z',
+    earliest_exit_date:'2026-12-01T00:00:00Z',due:true,loan_offset_amount:null,net_refund_amount:null,share_capital_amount:null}
+  handle=({url})=>{assert.equal(url,'/services/exits/');return [200,{results:[row],next:null}]}
+  assert.ok((await client.exits.list())[0].due)
+  handle=({url,method})=>{assert.equal(url,'/services/exits/'+id+'/finalize/');assert.equal(method,'post');return [200,{id}]}
+  await client.exits.finalize(id)
+})

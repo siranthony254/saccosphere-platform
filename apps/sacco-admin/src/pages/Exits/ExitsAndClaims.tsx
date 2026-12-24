@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, type ApiError } from '@saccosphere/api-client'
+import { api, exits, type ApiError } from '@saccosphere/api-client'
+import { useQuery } from '@tanstack/react-query'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { usePermission } from '../../hooks/useCapabilities'
 import { useState } from 'react'
@@ -26,6 +27,45 @@ const DOCUMENT_TYPES = [
   { value: 'BURIAL_PERMIT', label: 'Burial permit' },
   { value: 'OTHER', label: 'Other' },
 ]
+
+function LeavingTab() {
+  const cache = useQueryClient()
+  const canFinalize = usePermission('MEMBER_EXIT_FINALIZE')
+  const [status, setStatus] = useState('')
+  const list = useQuery({ queryKey: ['exit-requests', status], queryFn: () => exits.list(status || undefined), retry: false })
+  const finalize = useMutation({
+    mutationFn: exits.finalize,
+    onSuccess: () => { cache.invalidateQueries({ queryKey: ['exit-requests'] }); cache.invalidateQueries({ queryKey: ['refund-queue'] }) },
+  })
+  return (
+    <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-3 shadow-sm text-sm">
+      <p className="text-[11px] text-ink-faint bg-surface-2 p-2.5 rounded-lg">
+        Members who gave notice to leave. Once the notice period is over, finalize the exit: loans are offset against
+        savings and the refund goes to the refund queue for approval.
+      </p>
+      <select className="border rounded p-2" aria-label="Status" value={status} onChange={e => setStatus(e.target.value)}>
+        <option value="">Open exits</option><option value="READY_FOR_REFUND">Ready for refund</option>
+        <option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option>
+      </select>
+      {list.isLoading && <p>Loading…</p>}
+      {list.error && <p role="alert">{list.error.message}</p>}
+      {finalize.error && <p role="alert" className="text-red-700">{finalize.error.message}</p>}
+      {finalize.isSuccess && <p role="status">Exit finalized. The refund is in the refund queue.</p>}
+      {list.data?.length === 0 && <p>No members in this list.</p>}
+      {list.data?.map(row => <div key={row.id} className="border-t pt-2 flex flex-wrap justify-between gap-2">
+        <div>
+          <strong>{row.member_name}</strong>{row.member_number ? ` · ${row.member_number}` : ''}
+          <p className="text-xs text-ink-muted">Notice given {formatBusinessDate(row.notice_given_at)} · may leave from {formatBusinessDate(row.earliest_exit_date)}</p>
+          {row.net_refund_amount != null && <p className="text-xs">Loan offset {formatCurrency(Number(row.loan_offset_amount ?? 0))} · refund {formatCurrency(Number(row.net_refund_amount))}</p>}
+        </div>
+        {canFinalize && row.status === 'NOTICE_PERIOD' && (row.due
+          ? <button className="rounded bg-emerald-800 text-white px-3 py-1.5 disabled:opacity-50" disabled={finalize.isPending}
+              onClick={() => confirm(`Finalize ${row.member_name}'s exit? Loans are offset against savings and this cannot be undone.`) && finalize.mutate(row.id)}>Finalize exit</button>
+          : <span className="text-xs text-ink-muted">Notice period still running</span>)}
+      </div>)}
+    </div>
+  )
+}
 
 function RefundsTab() {
   const [statusFilter, setStatusFilter] = useState('')
@@ -338,7 +378,7 @@ function DeceasedClaimsTab() {
 }
 
 export function ExitsAndClaims() {
-  const [tab, setTab] = useState<'refunds' | 'deceased'>('refunds')
+  const [tab, setTab] = useState<'leaving' | 'refunds' | 'deceased'>('leaving')
 
   return (
     <div className="p-5 space-y-5">
@@ -354,6 +394,12 @@ export function ExitsAndClaims() {
 
       <div className="flex border-b border-[#e5ede9] gap-4 text-sm font-medium">
         <button
+          onClick={() => setTab('leaving')}
+          className={`pb-2.5 px-1 border-b-2 transition-colors cursor-pointer ${tab === 'leaving' ? 'border-violet-600 text-violet-700 font-semibold' : 'border-transparent text-ink-muted hover:text-ink'}`}
+        >
+          Members leaving
+        </button>
+        <button
           onClick={() => setTab('refunds')}
           className={`pb-2.5 px-1 border-b-2 transition-colors cursor-pointer ${tab === 'refunds' ? 'border-violet-600 text-violet-700 font-semibold' : 'border-transparent text-ink-muted hover:text-ink'}`}
         >
@@ -367,7 +413,7 @@ export function ExitsAndClaims() {
         </button>
       </div>
 
-      {tab === 'refunds' ? <RefundsTab /> : <DeceasedClaimsTab />}
+      {tab === 'leaving' ? <LeavingTab /> : tab === 'refunds' ? <RefundsTab /> : <DeceasedClaimsTab />}
     </div>
   )
 }

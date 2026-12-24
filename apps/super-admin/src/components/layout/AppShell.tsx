@@ -11,6 +11,7 @@ import { useSaccoTickets } from '../../hooks/useTickets'
 
 const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | null; live?: boolean; description: string }[] = [
   { path: '/overview',     label: 'System overview',    icon: 'globe',            badge: null, description: 'A top-level snapshot of the whole platform — every SACCO, at a glance.' },
+  { path: '/pilot', label: 'Pilot SACCOs', icon: 'handshake', badge: null, description: 'Invite SACCOs to the pilot and follow each one from invitation to joining.' },
   { path: '/demo-requests', label: 'Demo Requests',     icon: 'handshake',        badge: null, description: "SACCOs that asked for a demo on the public website — follow up and track each one." },
   { path: '/sacco-support', label: 'SACCO support',     icon: 'building',         badge: null, description: 'SACCOs asking for help, and the notice shown on every SACCO portal.' },
   { path: '/member-requests', label: 'Member requests', icon: 'message',          badge: null, description: 'Problems members reported about the app — reply within 2 business days.' },
@@ -21,6 +22,7 @@ const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | 
   { path: '/kyc',          label: 'KYC Review',         icon: 'scan-face',        badge: null, description: "Review submitted ID documents and approve or reject a member's identity verification." },
   { path: '/payment-onboarding', label: 'Payment Onboarding', icon: 'landmark', badge: null, description: "Set up and verify a SACCO's M-Pesa/payment credentials before it can take live payments." },
   { path: '/approvals',    label: 'Maker-Checker & Grants', icon: 'shield-check', badge: null, description: 'Sensitive platform-wide actions waiting on a second approval before they take effect.' },
+  { path: '/countries', label: 'Countries', icon: 'landmark', badge: null, description: 'Countries the platform runs in: currency, phone numbers, time zone and providers.' },
   { path: '/rules', label: 'Rule book', icon: 'shield-check', badge: null, description: 'Country rules every SACCO follows: notice periods, complaint deadlines and loan limits. Sensitive changes need a second person.' },
   { path: '/features', label: 'Feature switches', icon: 'clipboard-list', badge: null, description: 'Manage platform availability and pilot organisations.' },
   { path: '/sectors',      label: 'Sector Gating',      icon: 'clipboard-list',   badge: null, description: "Decide which SACCO belongs to which industry (agriculture, transport, etc.) and which features that unlocks for it." },

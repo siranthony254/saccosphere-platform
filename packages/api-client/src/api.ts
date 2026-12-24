@@ -410,6 +410,8 @@ export const APPROVAL_ACTION_TYPE_LABELS: Record<string, string> = {
   LOAN_BANK_PAYOUT: 'Loan paid by bank transfer',
   COUNTRY_RULE_CHANGE: 'Country rule change',
   SACCO_RULE_CHANGE: 'SACCO rule change',
+  COUNTRY_SETTINGS_CHANGE: 'Country settings or status change',
+  SACCO_COUNTRY_CHANGE: 'Move a SACCO to another country',
 }
 
 // Matches approvals.serializers.ApprovalRequestSerializer exactly -
