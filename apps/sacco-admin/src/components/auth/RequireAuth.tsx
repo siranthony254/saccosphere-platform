@@ -57,13 +57,16 @@ function AdminContext({ children }: { children: ReactNode }) {
       {options.map(row => <button key={row.id} className="block rounded bg-mint-700 px-4 py-2 text-white"
         onClick={() => row.id === selected ? void check.refetch() : choose(row.id)}>{row.name}</button>)}
       {(check.error || list.error) && <p role="alert">{(check.error ?? list.error)?.message}</p>}
-      {list.isError && <button onClick={() => void list.refetch()}>Retry</button>}
-      <button onClick={async () => {
-        await api.auth.logout(sessionStorage.getItem('sacco-admin-refresh-token')).catch(() => undefined)
-        sessionStorage.removeItem('sacco-admin-refresh-token')
-        cache.clear()
-        clearAuth()
-      }}>Sign out</button>
+      <div className="flex gap-3">
+        {list.isError && <button className="rounded bg-mint-700 px-4 py-2 text-white"
+          onClick={() => void list.refetch()}>Retry</button>}
+        <button className="rounded border border-surface-4 px-4 py-2" onClick={async () => {
+          await api.auth.logout(sessionStorage.getItem('sacco-admin-refresh-token')).catch(() => undefined)
+          sessionStorage.removeItem('sacco-admin-refresh-token')
+          cache.clear()
+          clearAuth()
+        }}>Sign out</button>
+      </div>
     </main>
   )
 }

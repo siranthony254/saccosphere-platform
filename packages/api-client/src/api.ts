@@ -2770,13 +2770,27 @@ export const api = {
 
   saccoAdmin: {
     adminSaccos: async () => {
-      const result = await apiCall<{ saccos: Array<{ id: string; name: string; is_admin: boolean; roles?: string[] }> }>(
-        'GET', '/accounts/me/saccos/', undefined, {
-          params: { admin: 'true' },
-          responseSchema: z.object({ saccos: z.array(z.object({
-            id: z.string().uuid(), name: z.string().min(1), is_admin: z.boolean(), roles: z.array(z.string()).optional(),
-          })) }),
-        })
+      let result: { saccos: Array<{ id: string; name: string; is_admin: boolean; roles?: string[] }> }
+      try {
+        result = await apiCall<typeof result>(
+          'GET', '/accounts/me/saccos/', undefined, {
+            params: { admin: 'true' },
+            responseSchema: z.object({ saccos: z.array(z.object({
+              id: z.string().uuid(), name: z.string().min(1), is_admin: z.boolean(), roles: z.array(z.string()).optional(),
+            })) }),
+          })
+      } catch (listError) {
+        // Older servers have no SACCO list: fall back to the SACCO the
+        // server already links to this admin, so an admin of one SACCO
+        // never has to choose.
+        const response = await api.auth.getCapabilities().catch(() => undefined)
+        const active = response?.active_sacco
+        if (active && !response.requires_active_sacco &&
+            Array.isArray(response.admin_permissions) && response.admin_permissions.length) {
+          return [{ id: uuid(active.id), name: active.name, is_admin: true }]
+        }
+        throw listError
+      }
       return result.saccos.filter(row => row.is_admin)
     },
     verifyContext: async (candidate?: string) => {
