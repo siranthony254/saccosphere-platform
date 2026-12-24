@@ -19,6 +19,7 @@ import { Dividends } from './pages/Dividends/Dividends'
 import { Billing } from './pages/Billing/Billing'
 import { Reports } from './pages/Reports/Reports'
 import { Settings } from './pages/Settings/Settings'
+import { RuleBook } from './pages/Settings/RuleBook'
 import { MemberRequests } from './pages/Support/MemberRequests'
 import { ContactSaccoSphere } from './pages/Support/ContactSaccoSphere'
 import { KycReview } from './pages/Kyc/KycReview'
@@ -102,6 +103,7 @@ export const router = createBrowserRouter([
       { path: 'reports/sasra', element: <SASRAReturns /> },
       { path: 'analytics/liquidity-npl', element: <LiquidityNPLDashboard /> },
       { path: 'settings', element: <Settings /> },
+      { path: 'settings/rules', element: <RuleBook /> },
       { path: 'member-requests', element: <MemberRequests /> },
       { path: 'contact-saccosphere', element: <ContactSaccoSphere /> },
       { path: 'kyc', element: <KycReview /> },

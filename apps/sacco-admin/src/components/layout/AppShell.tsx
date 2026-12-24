@@ -1,4 +1,5 @@
 import { ScopeBar } from '../ScopeBar'
+import { AdminNotices } from '../AdminNotices'
 import { useLocation } from 'react-router-dom'
 import { canOpen, pageEnabled } from '../../hooks/access'
 import { defaultTerms } from '@saccosphere/schemas'
@@ -50,6 +51,7 @@ export function AppShell() {
   const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | null; description: string }[] = [
     ...(access?.admin_permissions?.includes('BRANCH_VIEW') ? [{ path: '/branches', label: 'Branches', icon: 'users' as IconName, badge: null, description: 'Branches' }] : []),
     ...(access?.admin_permissions?.includes('AI_SETTINGS_VIEW') ? [{ path: '/ai-settings', label: 'AI usage and limits', icon: 'users' as IconName, badge: null, description: 'AI usage and limits' }] : []),
+    ...(access?.admin_permissions?.includes('RULEBOOK_VIEW') ? [{ path: '/settings/rules', label: 'Rule book', icon: 'shield-check' as IconName, badge: null, description: 'The rules your SACCO follows: notice periods, complaint deadlines and loan limits. You can make legal rules stricter, never looser.' }] : []),
     ...(access?.admin_permissions?.includes('AGENT_VIEW') ? [{ path: '/agents', label: 'Agents', icon: 'users' as IconName, badge: null, description: 'Agents' }] : []),
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard', badge: null, description: "A snapshot of your SACCO right now — members, savings, loans and what needs your attention today." },
     { path: '/approvals', label: 'Maker-Checker', icon: 'user-check', badge: null, description: 'Sensitive actions that need a second admin to approve before they take effect, so no single person can move money alone.' },
@@ -195,6 +197,7 @@ export function AppShell() {
           </p>
         )}
         <main className="min-h-0 flex-1 overflow-y-auto">
+          <AdminNotices />
           <ScopeBar />
           {checkingAccess ? <p className="p-5">Checking access…</p> :
             accessError ? <p role="alert" className="p-5">Unable to verify access. Refresh to try again.</p> :

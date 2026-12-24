@@ -56,7 +56,7 @@ function B2CStatusBadge({ conversationId, fallback }: { conversationId: string; 
   return (
     <div className="flex flex-col">
       <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold w-fit ${colorClass}`}>
-        {status === 'completed' || status === 'success' ? 'DISBURSED' : status === 'failed' ? 'FAILED' : status.toUpperCase()}
+        {status === 'completed' || status === 'success' ? 'DISBURSED' : status === 'failed' ? 'FAILED' : status === 'bank_pending' ? 'BANK PAYMENT AWAITING APPROVAL' : status.toUpperCase()}
       </span>
       <span className="text-[9px] text-ink-faint font-mono mt-0.5">{conversationId}</span>
     </div>

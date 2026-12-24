@@ -1129,14 +1129,44 @@ test('F09 comparison uses Nairobi month, brief handles unavailable and historica
   assert.ok((await client.leadership.compare('2027-01'))[0].flagged)
 })
 
-test('F10 read-only queue rejects duplicate, already settled or summarised bank records',async()=>{
-  const loan={loan_id:id,member_name:'Test member',loan_type_name:'School',amount:'4500.00',status:'APPROVED',disbursement_date:null,term_months:3}
-  handle=({url,method})=>{assert.equal(url,'/lending/payouts/');assert.equal(method,'get');return [200,[loan]]}
-  assert.equal((await client.bankQueue())[0].amount,'4500.00')
-  for(const data of [[loan,loan],[{...loan,disbursement_date:'2027-01-01'}],{count:1}]){
+test('F10 queue matches the backend payout rows and rejects duplicates or old shapes',async()=>{
+  const row={loan:{id,amount:'4500.00',term_months:3,status:'APPROVED',disbursement_status:'PENDING'},
+    member:{id,member_number:'M-1',name:'Test member'},product:{id,name:'School'},branch_id:null,bank_payout:null}
+  handle=({url,method})=>{assert.equal(url,'/lending/payouts/');assert.equal(method,'get');return [200,{results:[row],next:null}]}
+  assert.equal((await client.bankQueue())[0].loan.amount,'4500.00')
+  const old={loan_id:id,member_name:'Test member',loan_type_name:'School',amount:'4500.00',status:'APPROVED',disbursement_date:null,term_months:3}
+  for(const data of [[row,row],[old],{count:1}]){
     handle=()=>[200,data]
     await assert.rejects(client.bankQueue())
   }
+})
+
+test('F10 bank payout posts the reference and date to the loan and keeps a second-person answer',async()=>{
+  handle=({url,method,headers})=>{
+    assert.equal(url,'/lending/payouts/'+id+'/bank/');assert.equal(method,'post')
+    assert.ok(headers['Idempotency-Key'])
+    return [202,{approval_request_id:id,error_code:'APPROVAL_REQUIRED',payout_id:id}]
+  }
+  assert.equal((await client.recordBankPayout(id,{bank_reference:'FT123',paid_on:'2027-01-02'})).error_code,'APPROVAL_REQUIRED')
+  await assert.rejects(client.recordBankPayout(id,{bank_reference:' ',paid_on:'2027-01-02'}))
+  await assert.rejects(client.recordBankPayout(id,{bank_reference:'FT1',paid_on:'02/01/2027'}))
+})
+
+test('F15 rule book sends clean changes and refuses a missing reason or a non-number',async()=>{
+  const change={id,rule_code:'COMPLAINT_SLA_DAYS',label:'Complaint deadline',scope:'SACCO',sacco_id:id,sacco_name:'Pilot',
+    action:'SET',old_value:'30',new_value:'14',effective_from:'2027-01-02',reason:'Faster',status:'APPLIED',failure_reason:null,
+    requested_by:'Admin',approval_request_id:null,created_at:'2027-01-01T08:00:00Z',applied_at:'2027-01-01T08:00:00Z'}
+  handle=({url,method,data})=>{
+    assert.equal(url,'/rulebook/rules/COMPLAINT_SLA_DAYS/change/');assert.equal(method,'post')
+    assert.deepEqual(JSON.parse(data),{action:'SET',value:'14',effective_from:'2027-01-02',reason:'Faster'})
+    return [200,change]
+  }
+  assert.equal((await client.rulebook.change('COMPLAINT_SLA_DAYS',{action:'SET',value:'14',effective_from:'2027-01-02',reason:'Faster'})).status,'APPLIED')
+  await assert.rejects(client.rulebook.change('COMPLAINT_SLA_DAYS',{action:'SET',value:'14',reason:' '}))
+  await assert.rejects(client.rulebook.change('COMPLAINT_SLA_DAYS',{action:'SET',value:'two weeks',reason:'x'}))
+  await assert.rejects(client.rulebook.country.change('../x',{action:'SET',value:'1',reason:'x'}))
+  handle=({data})=>{assert.deepEqual(JSON.parse(data),{action:'USE_COUNTRY_VALUE',reason:'Back'});return [200,{...change,action:'USE_COUNTRY_VALUE',new_value:null}]}
+  await client.rulebook.change('COMPLAINT_SLA_DAYS',{action:'USE_COUNTRY_VALUE',value:'99',reason:'Back'})
 })
 
 test('F14 lender terms and unavailable savings do not disable lending',async()=>{
@@ -1243,13 +1273,13 @@ test('F04 scoped assignments reject removed branches, missing grants and implici
   assert.ok(canAssignScope({...scope,can_view_all:true},true,'SACCO',[]))
 })
 
-test('reserved permissions do not enable unpublished API routes',()=>{
+test('published API routes still need their own permission',()=>{
   const {canOpen}=require('../../apps/sacco-admin/src/hooks/access.ts')
-  assert.equal(canOpen('/agents',['AGENT_VIEW']),false)
-  assert.equal(canOpen('/ai-settings',['AI_SETTINGS_VIEW']),false)
-  assert.equal(canOpen('/branches',['BRANCH_VIEW']),false)
-  const {availableApis}=require('@saccosphere/schemas')
-  for(const group of ['branches','roleTemplates','featureSwitches']) assert.equal(availableApis[group],false,group)
+  assert.equal(canOpen('/agents',['AGENT_VIEW']),true)
+  assert.equal(canOpen('/agents',['BRANCH_VIEW']),false)
+  assert.equal(canOpen('/ai-settings',[]),false)
+  assert.equal(canOpen('/settings/rules',['RULEBOOK_VIEW']),true)
+  assert.equal(canOpen('/settings/rules',['SACCO_SETTINGS_VIEW']),false)
 })
 
 test('F03 joining sends only the selected branch UUID and omits unsure choices',async t=>{

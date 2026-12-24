@@ -1,5 +1,6 @@
 import { availableApis } from '@saccosphere/schemas'
 import { FeatureSwitches } from './pages/Saccos/FeatureSwitches'
+import { CountryRules } from './pages/Rules/CountryRules'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppShell } from './components/layout/AppShell'
 import { RequireAuth } from './components/auth/RequireAuth'
@@ -55,6 +56,8 @@ export const router = createBrowserRouter([
       { path: 'disbursement-disputes', element: <DisbursementDisputes /> },
       { path: 'payment-onboarding', element: <PaymentOnboarding /> },
       { path: 'approvals', element: <ApprovalsList /> },
+      { path: 'rules', element: availableApis.rulebook ? <CountryRules /> : <Navigate to="/overview" replace /> },
+      { path: 'settings/rules', element: <Navigate to="/rules" replace /> },
       { path: 'features', element: availableApis.featureSwitches ? <FeatureSwitches /> : <Navigate to="/overview" replace /> },
       { path: 'sectors', element: <SectorManagement /> },
       { path: 'migration-toolkit', element: <MigrationToolkit /> },

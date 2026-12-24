@@ -45,13 +45,15 @@ export const publicBranch = branchRef.omit({code:true}).extend({county:z.string(
 // A catalogue entry can precede the corresponding API. Enable a group only
 // once its routes have been verified in the backend release.
 export const availableApis = {
-  // GitHub batch 4 (8f25861d). Enable after F01, F02 and F03 respectively.
-  featureSwitches: false,
-  roleTemplates: false,
-  branches: false,
-  branchTransfers: false,
-  snapshots: false,
-  aiSettings: false,
-  agents: false,
-  bankQueue: false,
+  // Turned on together with backend branch feat/platform-build-plan (F-00 to F-15).
+  // Merge and deploy the backend first; these screens call routes it adds.
+  featureSwitches: true,
+  roleTemplates: true,
+  branches: true,
+  branchTransfers: true,
+  snapshots: true,
+  aiSettings: true,
+  agents: true,
+  bankQueue: true,
+  rulebook: true,
 } as const

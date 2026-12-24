@@ -370,6 +370,17 @@ const normalizeStkPushResponse = (payload: any): STKPushResponse => ({
   message: String(payload.message ?? 'Check your phone to enter your M-Pesa PIN.'),
 })
 
+// Plain-language text for services.engines.loan_limits reason codes.
+export const LOAN_LIMIT_REASON_TEXT: Record<string, string> = {
+  NOT_A_MEMBER: 'You need an approved membership first.',
+  MEMBERSHIP_TOO_NEW: 'Your membership is too new for a loan yet.',
+  NO_SAVINGS: 'You need savings before you can borrow.',
+  NO_VERIFIED_INCOME: 'We need proof of income (a payslip or verified income) before we can offer a loan.',
+  INCOME_HISTORY_TOO_SHORT: 'Your income history is too short. Add more months of income records.',
+  INCOME_TOO_IRREGULAR: 'Your income changes too much month to month for a loan right now.',
+  NO_INCOME_HEADROOM: 'Your current repayments already use the share of income you can borrow against.',
+}
+
 // Mirrors approvals.models.ActionType (backend) - kept here, not fetched,
 // since the choices are static and there is no endpoint that lists them.
 export const APPROVAL_ACTION_TYPE_LABELS: Record<string, string> = {
@@ -393,6 +404,12 @@ export const APPROVAL_ACTION_TYPE_LABELS: Record<string, string> = {
   DECEASED_CLAIM_SETTLEMENT: 'Deceased member claim settlement',
   SACCO_ONBOARDING_COMMIT: 'SACCO onboarding commit',
   SACCO_ONBOARDING_ROLLBACK: 'SACCO onboarding rollback',
+  BRANCH_TRANSFER: 'Member branch transfer',
+  AGENT_AUTONOMY_RAISE: 'Agent autonomy increase',
+  AGENT_MESSAGE_KIND_APPROVE: 'Agent message type approval',
+  LOAN_BANK_PAYOUT: 'Loan paid by bank transfer',
+  COUNTRY_RULE_CHANGE: 'Country rule change',
+  SACCO_RULE_CHANGE: 'SACCO rule change',
 }
 
 // Matches approvals.serializers.ApprovalRequestSerializer exactly -
@@ -2173,6 +2190,7 @@ export const api = {
       const response = await apiCall<any>('GET', '/services/loans/eligibility/', undefined, {
         params: { sacco_id: saccoId },
       })
+      const code = response.reason ? String(response.reason) : null
       return {
         eligible: Boolean(response.eligible ?? false),
         max_amount: Number(response.max_amount ?? 0),
@@ -2180,7 +2198,12 @@ export const api = {
         existing_balance: Number(response.existing_balance ?? 0),
         months_active: Number(response.months_active ?? 0),
         guarantors_required: Number(response.guarantors_required ?? 0),
-        reason: response.reason ?? null,
+        reason_code: code,
+        reason: code ? (LOAN_LIMIT_REASON_TEXT[code] ?? code) : null,
+        // F-14: SAVINGS for SACCOs, INCOME for lenders that take no deposits.
+        basis: (response.basis ?? 'SAVINGS') as 'SAVINGS' | 'INCOME',
+        affordable_instalment: response.affordable_instalment != null ? Number(response.affordable_instalment) : null,
+        income_source: response.income_source ?? null,
       }
     },
 

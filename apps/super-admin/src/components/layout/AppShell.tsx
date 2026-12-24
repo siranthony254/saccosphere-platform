@@ -1,5 +1,6 @@
 import { availableApis } from '@saccosphere/schemas'
 import { useMemo } from 'react'
+import { AdminNotices } from '../AdminNotices'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { Icon, type IconName, AdminBackground, InfoTip } from '@saccosphere/ui'
 import { useAuthStore } from '../../store/useAuthStore'
@@ -20,6 +21,7 @@ const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | 
   { path: '/kyc',          label: 'KYC Review',         icon: 'scan-face',        badge: null, description: "Review submitted ID documents and approve or reject a member's identity verification." },
   { path: '/payment-onboarding', label: 'Payment Onboarding', icon: 'landmark', badge: null, description: "Set up and verify a SACCO's M-Pesa/payment credentials before it can take live payments." },
   { path: '/approvals',    label: 'Maker-Checker & Grants', icon: 'shield-check', badge: null, description: 'Sensitive platform-wide actions waiting on a second approval before they take effect.' },
+  { path: '/rules', label: 'Rule book', icon: 'shield-check', badge: null, description: 'Country rules every SACCO follows: notice periods, complaint deadlines and loan limits. Sensitive changes need a second person.' },
   { path: '/features', label: 'Feature switches', icon: 'clipboard-list', badge: null, description: 'Manage platform availability and pilot organisations.' },
   { path: '/sectors',      label: 'Sector Gating',      icon: 'clipboard-list',   badge: null, description: "Decide which SACCO belongs to which industry (agriculture, transport, etc.) and which features that unlocks for it." },
   { path: '/migration-toolkit', label: 'Migration Toolkit', icon: 'upload',       badge: null, description: "Bring a brand-new pilot SACCO's historical members, balances and loans onto the platform in bulk." },
@@ -41,7 +43,7 @@ export function AppShell() {
   const waitingTickets = useSaccoTickets('OPEN').data?.length ?? 0
   const navItems = useMemo(() => {
     const counts: Record<string, number> = { '/demo-requests': newDemoRequests, '/member-requests': waitingRequests, '/sacco-support': waitingTickets }
-    return NAV_ITEMS.filter(item => item.path !== '/features' || availableApis.featureSwitches).map(item => {
+    return NAV_ITEMS.filter(item => (item.path !== '/features' || availableApis.featureSwitches) && (item.path !== '/rules' || availableApis.rulebook)).map(item => {
       const count = counts[item.path] ?? 0
       return count > 0 ? { ...item, badge: count > 99 ? '99+' : String(count) } : item
     })
@@ -118,7 +120,7 @@ export function AppShell() {
 
       {/* Main */}
       <AdminBackground>
-        <main className="min-h-0 flex-1 overflow-y-auto"><Outlet /></main>
+        <main className="min-h-0 flex-1 overflow-y-auto"><AdminNotices /><Outlet /></main>
       </AdminBackground>
     </div>
   )

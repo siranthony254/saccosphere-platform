@@ -159,15 +159,82 @@ export const leadership={
   history:(from:string,to:string)=>rows('/agents/briefs/',brief,{from,to}),
 }
 
-// F10 is read-only until the bank settlement and authorisation payloads are published.
-// Reuse the existing approved-loan fields. Never promote a summary to an actionable payout.
+// F10: approved loans waiting to be paid. A bank payout is recorded with the
+// bank reference and date; above the SACCO's limit it waits for a second person.
+const payoutRow=z.object({
+  loan:z.object({id:uid,amount:kes,term_months:z.number().int().positive(),status:z.string(),disbursement_status:z.string().nullable()}),
+  member:z.object({id:uid,member_number:z.string().nullable(),name:z.string()}),
+  product:named.nullable(),
+  branch_id:uid.nullable(),
+  bank_payout:z.object({id:uid,bank_reference:z.string(),paid_on:z.string(),approval_request_id:uid.nullable()}).nullable(),
+})
+export type PayoutRow=z.infer<typeof payoutRow>
 export async function bankQueue() {
-  const records=await rows('/lending/payouts/',z.object({
-    loan_id:uid,member_name:z.string().min(1),loan_type_name:z.string().min(1),
-    amount:kes,status:z.literal('APPROVED'),disbursement_date:z.null(),term_months:z.number().int().positive()
-  }))
-  if(new Set(records.map(r=>r.loan_id)).size!==records.length) throw new Error('Duplicate payout records.')
+  const records=await rows('/lending/payouts/',payoutRow)
+  if(new Set(records.map(r=>r.loan.id)).size!==records.length) throw new Error('Duplicate payout records.')
   return records
+}
+export async function recordBankPayout(loanId:string,body:{bank_reference:string;paid_on:string;proof?:File|null}) {
+  const form=new FormData()
+  form.append('bank_reference',required(body.bank_reference))
+  form.append('paid_on',z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(body.paid_on))
+  if(body.proof) form.append('proof',body.proof)
+  return apiCall<Record<string,unknown>&{approval_request_id?:string;error_code?:string}>(
+    'POST','/lending/payouts/'+id(loanId)+'/bank/',form,{idempotent:true})
+}
+
+const percent=z.string().regex(/^\d{1,3}\.\d{2}$/)
+const comparisonLimits=z.object({arrears_30_pct_limit:percent,npl_pct_limit:percent})
+export const comparisonFlags={
+  get:async()=>comparisonLimits.parse(await apiCall('GET','/dashboard/branch-comparison/limits/')),
+  set:async(body:Partial<z.infer<typeof comparisonLimits>>)=>
+    comparisonLimits.parse(await apiCall('PATCH','/dashboard/branch-comparison/limits/',comparisonLimits.partial().parse(body))),
+}
+
+// F-15 rule book. Values are text so decimals never lose precision.
+const ruleCode=(code:string)=>encodeURIComponent(z.string().regex(/^[A-Z0-9_]+$/).parse(code))
+const ruleRow=z.object({
+  code:z.string(),label:z.string(),explanation:z.string(),group:z.string(),group_label:z.string(),unit:z.string(),
+  whole_number:z.boolean(),min_value:z.string().nullable(),max_value:z.string().nullable(),
+  sensitive:z.boolean(),needs_second_person:z.boolean(),legal:z.boolean(),subject_to_legal_confirmation:z.boolean(),
+  warning:z.object({level:z.string(),text:z.string()}).nullable(),source:z.string(),
+  sacco_direction:z.enum(['LOWER_ONLY','HIGHER_ONLY','ANY']).nullable(),members_told:z.boolean(),applies_to:z.array(z.string()),
+  default_value:z.string().nullable(),country_value:z.string().nullable(),can_edit:z.boolean(),
+  sacco_value:z.string().nullable().optional(),effective_value:z.string().nullable().optional(),
+  value_source:z.string().optional(),sacco_value_ignored:z.boolean().optional(),
+  saccos_with_own_value:z.number().int().optional(),
+  upcoming:z.object({value:z.string().nullable(),effective_from:z.string()}).nullable(),
+  pending_change:z.object({id:uid,action:z.string(),new_value:z.string().nullable(),effective_from:z.string(),approval_request_id:uid.nullable()}).nullable(),
+})
+export type RuleRow=z.infer<typeof ruleRow>
+const ruleBook=z.object({as_of:z.string(),groups:z.array(z.object({group:z.string(),label:z.string(),rules:z.array(ruleRow)}))})
+const ruleChange=z.object({
+  id:uid,rule_code:z.string(),label:z.string(),scope:z.enum(['COUNTRY','SACCO']),sacco_id:uid.nullable(),sacco_name:z.string().nullable(),
+  action:z.enum(['SET','USE_COUNTRY_VALUE']),old_value:z.string().nullable(),new_value:z.string().nullable(),effective_from:z.string(),
+  reason:z.string(),status:z.string(),failure_reason:z.string().nullable(),requested_by:z.string().nullable(),
+  approval_request_id:uid.nullable(),created_at:z.string(),applied_at:z.string().nullable(),
+})
+export type RuleChange=z.infer<typeof ruleChange>
+export type RuleChangeInput={action:'SET'|'USE_COUNTRY_VALUE';value?:string;effective_from?:string;reason:string}
+const changeBody=(body:RuleChangeInput)=>({
+  action:body.action,
+  value:body.action==='SET'?z.string().trim().regex(/^\d+(\.\d+)?$/,'Enter a number.').parse(body.value):undefined,
+  effective_from:body.effective_from||undefined,
+  reason:z.string().trim().min(1,'Give a reason.').max(1000).parse(body.reason),
+})
+const changeResult=ruleChange.extend({error_code:z.string().optional()})
+export const rulebook={
+  rules:async()=>ruleBook.parse(await apiCall('GET','/rulebook/rules/')),
+  change:async(code:string,body:RuleChangeInput)=>changeResult.parse(await apiCall('POST','/rulebook/rules/'+ruleCode(code)+'/change/',changeBody(body),{idempotent:true})),
+  history:()=>rows('/rulebook/changes/',ruleChange),
+  country:{
+    rules:async()=>ruleBook.parse(await apiCall('GET','/rulebook/country/rules/')),
+    change:async(code:string,body:RuleChangeInput)=>changeResult.parse(await apiCall('POST','/rulebook/country/rules/'+ruleCode(code)+'/change/',changeBody(body),{idempotent:true})),
+    saccos:async(code:string)=>z.object({code:z.string(),country_value:z.string().nullable(),saccos:z.array(z.object({
+      sacco_id:uid,sacco_name:z.string(),value:z.string().nullable(),effective_from:z.string(),ignored:z.boolean(),
+    }))}).parse(await apiCall('GET','/rulebook/country/rules/'+ruleCode(code)+'/saccos/')),
+    history:(params:{sacco?:string;scope?:'COUNTRY'|'SACCO'}={})=>rows('/rulebook/country/changes/',ruleChange,params),
+  },
 }
 
 const featureCode = (code:string)=>encodeURIComponent(required(code))
@@ -189,4 +256,19 @@ export const switchboard = {
   },
   setting:async({id:key,code,...body}:{id:string;code:string;enabled:boolean;reason:string})=>
     localSetting.parse(await apiCall('PUT','/accounts/features/saccos/'+id(key)+'/'+featureCode(code)+'/',body)),
+}
+
+// In-app notices for admins (rule changes and other updates from the other portal).
+const notice=z.object({
+  id:uid,title:z.string(),message:z.string(),category:z.string(),is_read:z.boolean(),
+  action_url:z.string().nullable(),created_at:z.string(),
+})
+export type AdminNotice=z.infer<typeof notice>
+export const adminNotices={
+  unread:async()=>{
+    const data=await apiCall<unknown>('GET','/notifications/',undefined,{params:{is_read:'false'}})
+    return Array.isArray(data)?z.array(notice).parse(data):z.object({results:z.array(notice)}).parse(data).results
+  },
+  read:(key:string)=>apiCall<void>('POST','/notifications/'+id(key)+'/read/'),
+  readAll:()=>apiCall<void>('POST','/notifications/read-all/'),
 }
