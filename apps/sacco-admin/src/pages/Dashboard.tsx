@@ -22,8 +22,7 @@ function MetricCard({ label, value, delta, deltaColor = 'text-mint-600' }: { lab
 export function Dashboard() {
   const terms=useTerms()
   const savings=useFeature('SAVINGS').enabled
-  const { data: access } = useCapabilities()
-  const permissions = access?.admin_permissions
+  const { adminPermissions: permissions } = useCapabilities()
   const card = (code:string) => canSeeCard(permissions, code)
   const { data, isLoading, error } = useSaccoAdminDashboard()
   const { data: disbursements, isError: payoutError } = useDisbursementsDashboard()

@@ -25,7 +25,7 @@ export function AppShell() {
   const { data: applications } = useApplications({ status: 'PENDING' })
   const { data: loans } = useAdminLoans()
   const { data: kycQueue } = useKycQueue()
-  const { isModuleEnabled, data: access, isLoading: checkingAccess, isError: accessError } = useCapabilities()
+  const { isModuleEnabled, adminPermissions, data: access, isLoading: checkingAccess, isError: accessError } = useCapabilities()
   const terms = access?.terms ?? defaultTerms
   const { pathname } = useLocation()
 
@@ -46,7 +46,7 @@ export function AppShell() {
   const pendingKycCount = kycQueue?.length ?? 0
 
 
-  const allowed = (path: string) => canOpen(path, access?.admin_permissions)
+  const allowed = (path: string) => canOpen(path, adminPermissions)
   const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | null; description: string }[] = [
     ...(access?.admin_permissions?.includes('BRANCH_VIEW') ? [{ path: '/branches', label: 'Branches', icon: 'users' as IconName, badge: null, description: 'Branches' }] : []),
     ...(access?.admin_permissions?.includes('AI_SETTINGS_VIEW') ? [{ path: '/ai-settings', label: 'AI usage and limits', icon: 'users' as IconName, badge: null, description: 'AI usage and limits' }] : []),

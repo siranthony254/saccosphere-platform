@@ -1,3 +1,4 @@
+import { availableApis } from '@saccosphere/schemas'
 import { canAssignScope } from '../../hooks/access'
 import { assignScope, type ScopeKind } from '@saccosphere/api-client'
 import { useCapabilities } from '../../hooks/useCapabilities'
@@ -60,7 +61,7 @@ export function Roles() {
 
 function CustomRolesTab() {
   const [template, setTemplate] = useState('')
-  const templates = useQuery({queryKey:['role-templates'],queryFn:api.adminRoles.templates,retry:false})
+  const templates = useQuery({queryKey:['role-templates'],queryFn:api.adminRoles.templates,enabled:availableApis.roleTemplates,retry:false})
   const queryClient = useQueryClient()
   const [editingRoleId, setEditingRoleId] = useState<string | null>(null)
   const [name, setName] = useState('')
@@ -132,7 +133,7 @@ function CustomRolesTab() {
         <div className="font-bold text-base text-ink">{editingRoleId ? 'Edit Role' : 'New Role'}</div>
         <div>
           <label className="text-ink-muted mb-1 block">Role Name</label>
-          {!editingRoleId && !!templates.data?.length && <select aria-label="Starter role" className="border rounded p-2 mb-2" value={template} onChange={e=>{
+          {availableApis.roleTemplates && !editingRoleId && !!templates.data?.length && <select aria-label="Starter role" className="border rounded p-2 mb-2" value={template} onChange={e=>{
             const chosen = templates.data.find(t=>t.code===e.target.value)
             setTemplate(e.target.value)
             setName(chosen?.name ?? '')

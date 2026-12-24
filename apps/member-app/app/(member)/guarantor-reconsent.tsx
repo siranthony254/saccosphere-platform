@@ -12,10 +12,7 @@ import { useTheme } from '../../theme/ThemeProvider'
 // needs your fresh OTP-verified consent before it actually applies, same
 // as the original guarantee request.
 //
-// Reached by a deep link carrying the restructure and your own guarantor
-// row id: creating this request sends no SMS/push/in-app notice at all
-// today, and there's no inbox listing for it — same reasoning
-// guarantor-request.tsx documents for the external-guarantor flow.
+// The inbox links here with the restructure and guarantor IDs.
 export default function GuarantorReconsentScreen() {
   const { colors: c } = useTheme()
   const insets = useSafeAreaInsets()

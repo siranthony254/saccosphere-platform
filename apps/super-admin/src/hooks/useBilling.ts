@@ -68,8 +68,9 @@ export function useAddManualCharge() {
   const qc = useQueryClient()
   return useMutation({
     mutationKey: ['manual-charge'],
-    mutationFn: ({ saccoId, ...data }: { saccoId: string; description: string; amount: string }) =>
-      api.superAdmin.addManualCharge(saccoId, data),
+    retry: false,
+    mutationFn: ({ saccoId, key, ...data }: { saccoId: string; key: string; description: string; amount: string }) =>
+      api.superAdmin.addManualCharge(saccoId, data, key),
     // Also after a failure: a lost response may still have created the invoice.
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['invoices'] })

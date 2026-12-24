@@ -1,3 +1,4 @@
+import { availableApis } from '@saccosphere/schemas'
 import { branches } from '@saccosphere/api-client'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -22,10 +23,10 @@ export default function ApplyReviewScreen() {
   const { mutateAsync: submitApplication } = useSubmitMembershipApplication()
   const [branchId, setBranchId] = useState('')
   const branchQuery = useQuery({
-    queryKey:['public-branches',saccoSlug], queryFn:()=>branches.publicList(saccoSlug!), enabled:!!saccoSlug, retry:false,
+    queryKey:['public-branches',saccoSlug], queryFn:()=>branches.publicList(saccoSlug!), enabled:availableApis.branches && !!saccoSlug, retry:false,
   })
   const county = String(formData.county ?? (userProfile as {county?:string})?.county ?? '').trim().toLowerCase()
-  const choices = [...(branchQuery.data ?? [])].sort((a,b)=>
+  const choices = [...(availableApis.branches ? branchQuery.data ?? [] : [])].sort((a,b)=>
     Number(b.county.toLowerCase()===county)-Number(a.county.toLowerCase()===county) || a.name.localeCompare(b.name))
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -50,13 +51,13 @@ export default function ApplyReviewScreen() {
     `${userProfile?.first_name ?? ''} ${userProfile?.last_name ?? ''}`.trim() || 'Applicant'
   const employment = `${formData.employer ?? 'Employer'} · ${formData.employmentType ?? 'Employment'}`
   const contributionString = `KES ${monthlyContribution.toLocaleString()}`
-  const registrationFee = config?.membership.registration_fee_kes ?? 1000
-  const shareCapital = config?.membership.min_share_capital_kes ?? 5000
-  const minContribution = config?.membership.min_monthly_contribution_kes ?? 1000
+  const registrationFee = config?.membership.registration_fee_kes
+  const shareCapital = config?.membership.min_share_capital_kes
+  const minContribution = config?.membership.min_monthly_contribution_kes
   const canSubmit = Boolean(
     saccoSlug &&
     (userProfile?.first_name || userProfile?.last_name) &&
-    monthlyContribution >= minContribution
+    !!config && monthlyContribution >= (minContribution ?? 0)
   )
 
   const goToDocuments = () => router.replace(`/(member)/discover/${slug}/apply/documents`)
@@ -122,8 +123,8 @@ export default function ApplyReviewScreen() {
             { label: 'Applicant', value: applicantName },
             { label: 'Employment', value: employment },
             { label: 'Monthly contribution', value: contributionString },
-            { label: 'Registration fee', value: `KES ${registrationFee.toLocaleString()} · Due after approval` },
-            { label: 'Share capital to pay', value: `KES ${shareCapital.toLocaleString()}` },
+            { label: 'Registration fee', value: registrationFee == null ? 'Confirm with SACCO' : `KES ${registrationFee.toLocaleString()} · Due after approval` },
+            { label: 'Minimum share capital', value: shareCapital == null ? 'Confirm with SACCO' : `KES ${shareCapital.toLocaleString()}` },
           ].map((row) => (
             <View
               key={row.label}

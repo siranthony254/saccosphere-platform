@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'rea
 import { useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Dimensions } from 'react-native'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { Icon } from '../../../components/ui/Icon'
 import { useTheme } from '../../../theme/ThemeProvider'
@@ -17,10 +17,6 @@ const MEETING_TYPE_LABELS: Record<string, string> = {
   ADM: 'Annual Delegates Meeting',
 }
 
-// Reached by a shared link (SMS/WhatsApp/poster QR) carrying the meeting's
-// id and a few display-only details, the same deep-link pattern as
-// guarantor-request.tsx — the backend has no member-readable meeting list,
-// only this self-service check-in action by id.
 export default function MeetingCheckIn() {
   const insets = useSafeAreaInsets()
   const { colors: c } = useTheme()
@@ -33,17 +29,20 @@ export default function MeetingCheckIn() {
   const [checkedIn, setCheckedIn] = useState(false)
   const [errorText, setErrorText] = useState<string | null>(null)
 
+  const cache = useQueryClient()
   const checkIn = useMutation({
     mutationFn: () => api.governance.checkIn(meetingId || ''),
     onSuccess: () => {
       setErrorText(null)
       setCheckedIn(true)
+      cache.invalidateQueries({queryKey:['my-meetings']})
     },
     onError: (error: Error) => {
       // "already checked in" isn't really a failure from the member's
       // point of view — treat it the same as a fresh success.
       if (/already checked in/i.test(error.message)) {
         setCheckedIn(true)
+      cache.invalidateQueries({queryKey:['my-meetings']})
         return
       }
       setErrorText(error.message)

@@ -1,3 +1,4 @@
+import { availableApis } from '@saccosphere/schemas'
 import { useMemo } from 'react'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { Icon, type IconName, AdminBackground, InfoTip } from '@saccosphere/ui'
@@ -40,7 +41,7 @@ export function AppShell() {
   const waitingTickets = useSaccoTickets('OPEN').data?.length ?? 0
   const navItems = useMemo(() => {
     const counts: Record<string, number> = { '/demo-requests': newDemoRequests, '/member-requests': waitingRequests, '/sacco-support': waitingTickets }
-    return NAV_ITEMS.map(item => {
+    return NAV_ITEMS.filter(item => item.path !== '/features' || availableApis.featureSwitches).map(item => {
       const count = counts[item.path] ?? 0
       return count > 0 ? { ...item, badge: count > 99 ? '99+' : String(count) } : item
     })

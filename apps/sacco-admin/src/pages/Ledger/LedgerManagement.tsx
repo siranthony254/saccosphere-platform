@@ -1,3 +1,4 @@
+import { ManualJournals } from './ManualJournals'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api, nairobiDaysAgo, nairobiToday } from '@saccosphere/api-client'
@@ -8,18 +9,6 @@ import {
   useGLTrialBalance,
   useGLReconciliation,
 } from '../../hooks/useLedger'
-
-const CATEGORY_LABELS: Record<string, string> = {
-  SAVING_DEPOSIT: 'Saving Deposit',
-  SAVING_WITHDRAWAL: 'Saving Withdrawal',
-  LOAN_DISBURSEMENT: 'Loan Disbursement',
-  LOAN_REPAYMENT: 'Loan Repayment',
-  FEE: 'Fee Charge',
-  PENALTY: 'Penalty Charge',
-  DIVIDEND: 'Dividend Declaration',
-  DIVIDEND_PAYOUT: 'Dividend Payout',
-  ADJUSTMENT: 'Manual Adjustment',
-}
 
 export function LedgerManagement() {
   const { data: sacco } = useSacco()
@@ -44,33 +33,6 @@ export function LedgerManagement() {
         : null,
     enabled: Boolean(selectedGlAccount?.id),
   })
-
-  // Adjustment form state
-  const [adjCategory, setAdjCategory] = useState('ADJUSTMENT')
-  const [adjType, setAdjType] = useState<'DEBIT' | 'CREDIT'>('CREDIT')
-  const [adjAmount, setAdjAmount] = useState('')
-  const [adjReference, setAdjReference] = useState('')
-  const [adjDescription, setAdjDescription] = useState('')
-  const [adjStatus, setAdjStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
-
-  const handlePostAdjustment = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!adjAmount || !adjReference || !adjDescription) {
-      setAdjStatus({ type: 'error', message: 'Please fill in all required fields.' })
-      return
-    }
-
-    const amount = Number(adjAmount)
-    if (!Number.isFinite(amount) || amount <= 0) {
-      setAdjStatus({ type: 'error', message: 'Amount must be a positive number.' })
-      return
-    }
-
-    setAdjStatus({
-      type: 'error',
-      message: 'Manual journal posting is not available because the backend does not provide a SACCO-scoped posting endpoint.',
-    })
-  }
 
   const formatCurrency = (val: number | undefined) => formatKES(val, '—')
 
@@ -331,120 +293,7 @@ export function LedgerManagement() {
         </div>
       )}
 
-      {/* TAB 4: MANUAL JOURNAL ADJUSTMENT */}
-      {activeTab === 'adjustment' && (
-        <div className="bg-white border border-[#e5ede9] rounded-[10px] p-5 max-w-2xl space-y-4 shadow-sm">
-          <div>
-            <div className="font-semibold text-base text-ink">Manual Journal Entry</div>
-            <div className="text-xs text-ink-muted">
-              Manual journal posting is unavailable until the backend exposes a SACCO-scoped posting endpoint.
-            </div>
-          </div>
-
-          {adjStatus && (
-            <div
-              className={`p-3 rounded-lg text-xs font-semibold ${
-                adjStatus.type === 'success' ? 'bg-mint-50 text-mint-700 border border-mint-200' : 'bg-red-50 text-red-700 border border-red-200'
-              }`}
-            >
-              {adjStatus.message}
-            </div>
-          )}
-
-          <form onSubmit={handlePostAdjustment} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs text-ink-muted mb-1 block">Entry Category</label>
-                <select
-                  value={adjCategory}
-                  onChange={(e) => setAdjCategory(e.target.value)}
-                  className="w-full py-2 px-3 border border-ink-faint rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-500"
-                >
-                  {Object.entries(CATEGORY_LABELS).map(([k, label]) => (
-                    <option key={k} value={k}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs text-ink-muted mb-1 block">Entry Type</label>
-                <div className="flex gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setAdjType('CREDIT')}
-                    className={`flex-1 py-1.5 rounded-lg text-xs font-bold border ${
-                      adjType === 'CREDIT'
-                        ? 'bg-mint-500 text-white border-mint-500'
-                        : 'bg-white text-ink-muted border-ink-faint'
-                    }`}
-                  >
-                    CREDIT (Inflow)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAdjType('DEBIT')}
-                    className={`flex-1 py-1.5 rounded-lg text-xs font-bold border ${
-                      adjType === 'DEBIT'
-                        ? 'bg-amber-600 text-white border-amber-600'
-                        : 'bg-white text-ink-muted border-ink-faint'
-                    }`}
-                  >
-                    DEBIT (Outflow)
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs text-ink-muted mb-1 block">Amount (KES)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  placeholder="e.g. 5000.00"
-                  value={adjAmount}
-                  onChange={(e) => setAdjAmount(e.target.value)}
-                  className="w-full py-2 px-3 border border-ink-faint rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-500"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="text-xs text-ink-muted mb-1 block">Reference Code</label>
-                <input
-                  type="text"
-                  placeholder="e.g. ADJ-2026-0817"
-                  value={adjReference}
-                  onChange={(e) => setAdjReference(e.target.value)}
-                  className="w-full py-2 px-3 border border-ink-faint rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-500"
-                  required
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="text-xs text-ink-muted mb-1 block">Description & Audit Reason</label>
-              <textarea
-                rows={3}
-                placeholder="Reason for manual journal adjustment..."
-                value={adjDescription}
-                onChange={(e) => setAdjDescription(e.target.value)}
-                className="w-full py-2 px-3 border border-ink-faint rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-500"
-                required
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-2.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm cursor-pointer transition-colors"
-            >
-              Post Journal Entry to Ledger
-            </button>
-          </form>
-        </div>
-      )}
+      {activeTab === 'adjustment' && <ManualJournals />}
 
       {/* GL ACCOUNT STATEMENT DRILL-DOWN MODAL */}
       {selectedGlAccount && (

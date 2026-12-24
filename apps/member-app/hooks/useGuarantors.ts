@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 
-// Every pledge the member has made, across every SACCO, plus their own
-// guarantee capacity. Doubles as "pending requests needing my action"
-// (filter status === 'PENDING') and a full "my guarantees" statement.
+export function usePendingConsents() {
+  return useQuery({queryKey:['pending-consents'],queryFn:api.loans.getPendingConsents})
+}
+
 export function useGuarantorStatement() {
   return useQuery({
     queryKey: ['guarantor-statement'],
@@ -37,6 +38,7 @@ export function useRespondToGuarantorRequest() {
     }) => api.loans.respondToGuarantorRequest(loanId, guarantorId, action, { notes, otp_code: otpCode }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['guarantor-statement'] })
+      queryClient.invalidateQueries({ queryKey: ['pending-consents'] })
     },
   })
 }
@@ -68,7 +70,9 @@ export function useRequestReconsentOtp() {
 }
 
 export function useRespondToReconsent() {
+  const cache = useQueryClient()
   return useMutation({
+    onSuccess: () => cache.invalidateQueries({queryKey:['pending-consents']}),
     mutationFn: ({ restructureId, guarantorId, action, otpCode }: { restructureId: string; guarantorId: string; action: 'approve' | 'decline'; otpCode?: string }) =>
       api.loans.respondToGuarantorReconsent(restructureId, guarantorId, action, otpCode),
   })

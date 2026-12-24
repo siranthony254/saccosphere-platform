@@ -42,7 +42,7 @@ test('F02 dashboard works without aggregate access and hides restricted figures'
   let permissions=['LOAN_APPROVAL_QUEUE_VIEW']
   const stub=()=>({})
   const {Dashboard}=screen('pages/Dashboard',{
-    '../hooks/useCapabilities':{useFeature:()=>({enabled:true}),useTerms:()=>({members:'members'}),useCapabilities:()=>({data:{admin_permissions:permissions}})},
+    '../hooks/useCapabilities':{useFeature:()=>({enabled:true}),useTerms:()=>({members:'members'}),useCapabilities:()=>({adminPermissions:permissions,data:{admin_permissions:permissions}})},
     '../components/Leadership':{Leadership:()=>null},
     '../hooks/access':{canOpen:()=>true,canSeeCard:(p,k)=>p.includes('DASHBOARD_'+k+'_VIEW')},
     '../hooks/useSaccoAdminDashboard':{useSaccoAdminDashboard:()=>({data:{total_members:42,total_savings_kes:8888}}),useDisbursementsDashboard:stub,useContributionsDashboard:stub},

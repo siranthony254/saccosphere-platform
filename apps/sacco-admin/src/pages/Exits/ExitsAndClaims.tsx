@@ -1,3 +1,7 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { api, type ApiError } from '@saccosphere/api-client'
+import { StepUpModal } from '../../components/auth/StepUpModal'
+import { usePermission } from '../../hooks/useCapabilities'
 import { useState } from 'react'
 import { formatKES } from '@saccosphere/config'
 import { formatBusinessDate } from '@saccosphere/api-client'
@@ -26,15 +30,36 @@ const DOCUMENT_TYPES = [
 function RefundsTab() {
   const [statusFilter, setStatusFilter] = useState('')
   const { data: refunds = [], isLoading, isError } = useRefundQueue(statusFilter || undefined)
+  const cache = useQueryClient()
+  const canResubmit = usePermission('MEMBER_EXIT_REFUND_RESUBMIT')
+  const canPay = usePermission('MEMBER_EXIT_REFUND_BANK_PAYOUT_RECORD')
+  const [verify, setVerify] = useState<string | null>(null)
+  const resubmit = useMutation({
+    retry: false,
+    mutationFn: ({id, code}: {id:string; code?:string}) => api.saccoAdmin.resubmitRefund(id, code),
+    onError: (err, {id}) => setVerify((err as unknown as ApiError).status === 428 ? id : null),
+    onSuccess: () => setVerify(null),
+    onSettled: () => cache.invalidateQueries({queryKey:['refund-queue']}),
+  })
   const markPaid = useMarkRefundBankPayout()
   const [payoutId, setPayoutId] = useState<string | null>(null)
   const canRecord = (row: typeof refunds[number]) =>
-    row.payout_method === 'BANK' && (row.status === 'APPROVED' || row.status === 'LIQUIDITY_HOLD')
+    canPay && row.payout_method === 'BANK' && (row.status === 'APPROVED' || row.status === 'LIQUIDITY_HOLD')
   const payoutModal = refunds.find(row => row.id === payoutId)
   const [bankReference, setBankReference] = useState('')
 
   return (
     <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-3 shadow-sm">
+      {verify && <StepUpModal isOpen title="Verify refund resubmission"
+        description="Enter your verification code to request approval again."
+        error={resubmit.variables?.code ? resubmit.error?.message : undefined}
+        onClose={() => setVerify(null)}
+        onSubmitCode={code => {
+          if (!resubmit.isPending && canResubmit && !isError && refunds.some(r => r.id === verify && r.needs_resubmission))
+            resubmit.mutate({id:verify,code})
+        }} />}
+      {resubmit.isError && !verify && <p role="alert">{resubmit.error.message || 'Check the updated refund queue before retrying.'}</p>}
+      {resubmit.isSuccess && <p role="status">Refund submitted for approval.</p>}
       <div className="text-[11px] text-ink-faint bg-surface-2 p-2.5 rounded-lg">
         This queue includes exit refunds and nominee payouts. It does not show the recipient.
         Confirm the refund ID and recipient against the approved payout record before marking a transfer paid.
@@ -78,10 +103,17 @@ function RefundsTab() {
                   <td className="py-2.5 px-3 text-xs text-ink-muted">{r.payout_method}</td>
                   <td className="py-2.5 px-3 text-xs">
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface-2 text-ink-soft">{r.status}</span>
+                    {r.approval_status && <div>Approval · {r.approval_status}</div>}
                   </td>
                   <td className="py-2.5 px-3 text-xs text-ink-muted">{formatBusinessDate(r.due_date)}</td>
                   <td className="py-2.5 px-3 text-xs text-ink-muted font-mono">{r.payout_reference || '—'}</td>
                   <td className="py-2.5 px-3 text-right">
+                    {canResubmit && r.needs_resubmission && r.status === 'PENDING_APPROVAL' &&
+                      <button className="text-xs font-semibold" disabled={isError || resubmit.isPending || !!verify}
+                        onClick={() => {
+                          if (window.confirm('Request approval again for refund ' + r.id + ' of ' + formatCurrency(r.amount) + '?'))
+                            resubmit.mutate({id:r.id})
+                        }}>Resubmit for approval</button>}
                     {canRecord(r) ? (
                       <button
                         onClick={() => { markPaid.reset(); setBankReference(''); setPayoutId(r.id) }}

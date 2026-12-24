@@ -31,7 +31,7 @@ export default function ApplySuccessScreen() {
 
   const saccoName = sacco?.name ?? slug?.toUpperCase() ?? 'SACCO'
   const appRef = `${saccoName}-APP-${String(Date.now()).slice(-5)}`
-  const registrationFee = config?.membership.registration_fee_kes ?? 1000
+  const registrationFee = config?.membership.registration_fee_kes
 
   return (
     <DeepSpaceBackground>
@@ -65,7 +65,7 @@ export default function ApplySuccessScreen() {
             { label: 'SACCO', value: saccoName },
             { label: 'Status', value: 'Under review' },
             { label: 'Expected decision', value: '5–7 business days' },
-            { label: 'Registration fee', value: `KES ${registrationFee.toLocaleString()} · Due after approval` },
+            { label: 'Registration fee', value: registrationFee == null ? 'Confirm with SACCO' : `KES ${registrationFee.toLocaleString()} · Due after approval` },
           ].map((row) => (
             <View
               key={row.label}

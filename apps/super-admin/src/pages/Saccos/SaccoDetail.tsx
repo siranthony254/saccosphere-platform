@@ -1,3 +1,4 @@
+import { availableApis } from '@saccosphere/schemas'
 import { TenantFeatures } from './FeatureSwitches'
 import { branches } from '@saccosphere/api-client'
 import { useQuery } from '@tanstack/react-query'
@@ -13,17 +14,17 @@ export function SaccoDetail() {
   const { id } = useParams<{ id: string }>()
   const { data: sacco, isLoading } = useSaccoDetail(id!)
 
-  const branchList = useQuery({queryKey:['super-branches',id],queryFn:()=>branches.list(id),enabled:!!id,retry:false})
+  const branchList = useQuery({queryKey:['super-branches',id],queryFn:()=>branches.list(id),enabled:availableApis.branches && !!id,retry:false})
   if (isLoading) return <div className="p-6 text-ink-muted">Loading SACCO details...</div>
   if (!sacco) return <div className="p-6">SACCO not found.</div>
 
   return (
     <div className="p-5">
-      {branchList.data && branchList.data.length > 1 && <Card title={branchList.data.length+' branches'} className="mb-4">
+      {availableApis.branches && branchList.data && branchList.data.length > 1 && <Card title={branchList.data.length+' branches'} className="mb-4">
         {branchList.data.map(b=><p key={b.id}>{b.name} · {b.member_count} members</p>)}
       </Card>}
-      {sacco.organisation_type && <TenantFeatures key={sacco.id} id={sacco.id}/>}
-      {sacco.organisation_type && <OrganisationChange key={sacco.id} id={sacco.id} current={sacco.organisation_type} />}
+      {availableApis.featureSwitches && sacco.organisation_type && <TenantFeatures key={sacco.id} id={sacco.id}/>}
+      {availableApis.featureSwitches && sacco.organisation_type && <OrganisationChange key={sacco.id} id={sacco.id} current={sacco.organisation_type} />}
       <PageHeader
         title={sacco.name}
         subtitle={`${sacco.sasra_reg_no || 'No SASRA reg'} · ${sacco.sector || 'SACCO'} · Active since ${sacco.joined_platform_at ? new Date(sacco.joined_platform_at).getFullYear() : 'N/A'}`}

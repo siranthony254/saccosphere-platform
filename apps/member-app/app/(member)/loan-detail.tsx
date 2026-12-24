@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@saccosphere/api-client'
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -41,6 +43,10 @@ export default function LoanDetailScreen() {
   const next = schedule.data?.next
   const total = schedule.data?.total ?? loan?.total_repayable
   const { data: appraisal } = useAppraisalSummary(loan?.id ?? null)
+  const guarantees = useQuery({
+    queryKey:['loan-guarantors',loan?.id], queryFn:()=>api.loans.guarantorCover(loan!.id),
+    enabled:!!loan?.id,
+  })
   const { data: offer } = useLoanOffer(loan?.id ?? null)
 
   return (
@@ -66,6 +72,13 @@ export default function LoanDetailScreen() {
               </View>
               <Badge label={loan.status.replace(/_/g, ' ')} variant={STATUS_VARIANT[loan.status] ?? 'neutral'} />
             </View>
+            {guarantees.isError && <Text style={{color:c.textMuted}}>Guarantee details unavailable</Text>}
+            {guarantees.data && <View style={{gap:6,paddingVertical:10}}>
+              <Row label="Approved guarantees" value={String(guarantees.data.cover.guarantors_approved)+' approved · '+guarantees.data.cover.guarantors_required+' required'}/>
+              <Row label="Amount guaranteed" value={money(guarantees.data.cover.amount_guaranteed)}/>
+              {guarantees.data.guarantors.map(g=><Row key={g.id} label={g.guarantor_name} value={money(g.guarantee_amount)+' · '+g.status}/>)}
+              <Text style={{color:c.textMuted}}>{guarantees.data.cover.is_complete ? 'Guarantee requirements met' : guarantees.data.cover.reason || 'Further guarantees required'}</Text>
+            </View>}
             {loan.status === 'guarantors_pending' && (
               <TouchableOpacity onPress={() => router.push({ pathname: '/sacco/[slug]/loans/apply/external-guarantors', params: { slug: loan.sacco_slug, loanId: loan.id } })}>
                 <Text style={{ color: c.accent, paddingVertical: 12 }}>Manage external guarantors</Text>

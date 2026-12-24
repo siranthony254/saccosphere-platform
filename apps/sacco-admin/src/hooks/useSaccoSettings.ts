@@ -21,6 +21,9 @@ type SettingsUiModel = {
     guarantor_type_allowed?: string
     registration_fee?: number
     monthly_contribution_amount?: number
+    minimum_age?: number | null
+    minimum_share_capital?: string | null
+    contribution_day?: number | null
     sms_daily_limit?: number
     holiday_mode_enabled?: boolean
     updated_at?: string
@@ -55,8 +58,8 @@ export function useSaccoSettings() {
 
   const m = useMutation({
     mutationFn: async (settings: any) => {
-      await api.saccoAdmin.updateSettings(settings)
-      return true
+      const response = await api.saccoAdmin.updateSettings(settings)
+      return Boolean(response?.approval_request_id)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sacco-admin-settings'] })
@@ -92,7 +95,7 @@ export function useSaccoSettings() {
     save: (
       settings: any,
       options?: {
-        onSuccess?: () => void
+        onSuccess?: (pendingApproval:boolean) => void
         onError?: (error: unknown) => void
       },
     ) => m.mutate(settings, options),

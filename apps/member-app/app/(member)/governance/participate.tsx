@@ -18,6 +18,11 @@ export default function Participate() {
   const { colors: c } = useTheme()
   const insets = useSafeAreaInsets()
   const [action, choose] = useState(actions[0])
+  const [when, setWhen] = useState<'upcoming'|'past'>('upcoming')
+  const meetings = useQuery({
+    queryKey:['my-meetings',when], queryFn:()=>api.governance.myMeetings(when),
+    enabled:action==='Meeting check-in',
+  })
   const [value, setValue] = useState('')
   const id = value.trim().toLowerCase()
   const valid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)
@@ -68,6 +73,23 @@ export default function Participate() {
           <Text style={{ color: item === action ? c.onAccent : c.text }}>{item}</Text>
         </TouchableOpacity>
       ))}
+      {label==='Meeting' && <>
+        <TouchableOpacity onPress={()=>setWhen(when==='upcoming'?'past':'upcoming')}>
+          <Text style={{color:c.accent}}>Showing {when} meetings · Show {when==='upcoming'?'past':'upcoming'}</Text>
+        </TouchableOpacity>
+        {meetings.isLoading && <Text style={{color:c.text}}>Loading meetings…</Text>}
+        {meetings.isError && <Text style={{color:c.text}}>Meetings unavailable. You can still use the ID on your notice.</Text>}
+        {meetings.data?.length===0 && <Text style={{color:c.textMuted}}>No {when} meetings.</Text>}
+        {meetings.data?.map(m=><TouchableOpacity key={m.id} disabled={!m.can_check_in || m.checked_in}
+          style={{padding:14,backgroundColor:c.surface,borderRadius:12,gap:6}}
+          onPress={()=>router.push({pathname:'/(member)/governance/meeting-checkin',
+            params:{meetingId:m.id,title:m.title,meetingType:m.meeting_type,venue:m.venue_or_mode}} as Href)}>
+          <Text style={{color:c.text,fontWeight:'700'}}>{m.title} · {m.sacco_name}</Text>
+          <Text style={{color:c.text}}>{new Date(m.scheduled_at).toLocaleString('en-KE')} · {m.venue_or_mode}</Text>
+          {m.agenda.map(a=><Text key={a.order} style={{color:c.textMuted}}>{a.order}. {a.title} {a.description}</Text>)}
+          <Text style={{color:c.accent}}>{m.checked_in ? 'Checked in' : m.can_check_in ? 'Open check-in' : m.status}</Text>
+        </TouchableOpacity>)}
+      </>}
       <Text style={{ color: c.text }}>{label} ID</Text>
       <TextInput
         accessibilityLabel={label + ' ID'}

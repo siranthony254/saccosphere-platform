@@ -88,7 +88,7 @@ export default function ApplyDocumentsScreen() {
   const docsToUpload = requiredDocs.filter(
     (doc) => !doc.already_verified_from_kyc && !(isKycDocumentKey(doc.key) && hasIdentityOnFile)
   )
-  const registrationFee = config?.membership.registration_fee_kes ?? 1000
+  const registrationFee = config?.membership.registration_fee_kes
 
   // Mark KYC-covered documents as satisfied in the application store so the
   // "Continue" gate below sees them as done, without re-uploading identical
@@ -328,11 +328,11 @@ export default function ApplyDocumentsScreen() {
         {/* Registration fee notice */}
         <View className="mx-4 mb-4 mt-2">
           <Text className="text-xs font-medium mb-1" style={{ color: c.textMuted }}>
-            Registration fee (KES {registrationFee.toLocaleString()})
+            Registration fee · {registrationFee == null ? 'Confirm with SACCO' : 'KES ' + registrationFee.toLocaleString()}
           </Text>
           <View className="rounded-xl p-3 border" style={{ borderColor: c.border, backgroundColor: c.surface }}>
             <Text className="text-xs leading-[19px]" style={{ color: c.textMuted }}>
-              No payment is needed to submit. {saccoName} will send M-Pesa payment instructions
+              No payment is needed to submit. {saccoName} can confirm payment instructions
               once your application is approved.
             </Text>
           </View>

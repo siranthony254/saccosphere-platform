@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Dimensions } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { Icon } from '../../components/ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
@@ -13,23 +13,25 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window')
 const PADDING_H = Math.max(16, Math.min(24, SCREEN_WIDTH * 0.05))
 
 export default function GuarantorRequest() {
+  const { token } = useLocalSearchParams<{token?:string}>()
+  return <RequestDetails key={token} token={token}/>
+}
+
+function RequestDetails({token}:{token?:string}) {
   const insets = useSafeAreaInsets()
   const { colors: c } = useTheme()
-  // The backend has no token -> details lookup for an external guarantor. The
-  // borrower name, guarantee amount and SACCO come to this person in the SMS,
-  // and can be passed through on an in-app deep link as params.
-  const { token, borrowerName, amount, saccoName, loanProduct } = useLocalSearchParams<{
-    token?: string
-    borrowerName?: string
-    amount?: string
-    saccoName?: string
-    loanProduct?: string
-  }>()
   const [notes, setNotes] = useState('')
   const [agreedToLien, setAgreedToLien] = useState(false)
   const [hasResponded, setHasResponded] = useState(false)
 
-  const guaranteeAmount = amount != null && amount !== '' && !Number.isNaN(Number(amount)) ? Number(amount) : null
+  const details = useQuery({
+    queryKey:['external-request',token],queryFn:()=>api.loans.externalRequest(token!),
+    enabled:!!token && !hasResponded, gcTime:0, retry:false,
+  })
+  const request = details.data?.can_respond ? details.data : null
+  const borrowerName = request?.borrower_name
+  const saccoName = request?.sacco_name
+  const guaranteeAmount = request?.guarantee_amount
   const amountLabel = guaranteeAmount != null ? `KES ${guaranteeAmount.toLocaleString()}` : 'the agreed guarantee amount'
 
   const respond = useMutation({
@@ -58,6 +60,13 @@ export default function GuarantorRequest() {
     )
   }
 
+  if (!hasResponded && (!request || details.isError || details.isFetching || !(Date.parse(request.expires_at) > Date.now()))) {
+    return <View style={{padding:24,paddingTop:insets.top+32}}>
+      <Text style={{color:c.text}}>{details.isFetching ? 'Checking request…' : details.isError ? 'Unable to verify this link.' :
+        'This request cannot be answered · ' + (request ? 'EXPIRED' : details.data?.status ?? 'Unavailable')}</Text>
+      {details.isError && <TouchableOpacity onPress={()=>details.refetch()}><Text style={{color:c.accent}}>Retry</Text></TouchableOpacity>}
+    </View>
+  }
   if (hasResponded) {
     return (
       <ScrollView
@@ -104,8 +113,8 @@ export default function GuarantorRequest() {
             </View>
           )}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: c.border }}>
-            <Text style={{ color: c.textMuted, fontSize: 13 }}>Loan Product</Text>
-            <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{loanProduct || 'Loan'}</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>Loan terms</Text>
+            <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>KES {request?.loan_amount.toLocaleString()} · {request?.term_months} months</Text>
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
             <Text style={{ color: c.textMuted, fontSize: 13 }}>Requested Guarantee Amount</Text>

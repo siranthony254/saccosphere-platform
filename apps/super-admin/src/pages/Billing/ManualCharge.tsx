@@ -1,11 +1,12 @@
-import { useState, type FormEvent } from 'react'
-import { MAX_MANUAL_CHARGE, type ApiError } from '@saccosphere/api-client'
+import { useRef, useState, type FormEvent } from 'react'
+import { generateIdempotencyKey, MAX_MANUAL_CHARGE, type ApiError } from '@saccosphere/api-client'
 import { useAddManualCharge } from '../../hooks/useBilling'
 
 export function ManualCharge({ saccoId, saccoName }: { saccoId: string; saccoName: string }) {
   const [description, setDescription] = useState('')
   const [amount, setAmount] = useState('')
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
+  const pendingKeys = useRef(new Map<string,string>())
   const charge = useAddManualCharge()
 
   const value = amount.trim()
@@ -22,15 +23,19 @@ export function ManualCharge({ saccoId, saccoName }: { saccoId: string; saccoNam
     )
       return
     setNotice(null)
+    const fingerprint = JSON.stringify([saccoId, description.trim(), Number(value).toFixed(2)])
+    const key = pendingKeys.current.get(fingerprint) ?? generateIdempotencyKey()
+    pendingKeys.current.set(fingerprint, key)
     try {
-      const res = await charge.mutateAsync({ saccoId, description, amount: value })
+      const res = await charge.mutateAsync({ saccoId, description, amount: value, key })
+      pendingKeys.current.delete(fingerprint)
       setNotice({ ok: true, text: `Invoice ${res.invoice_number} created. Its PDF and email are being prepared.` })
       setDescription('')
       setAmount('')
     } catch (error) {
       const { status, message } = error as Partial<ApiError>
-      // Each request creates a new invoice, so only a clear rejection is safe to resubmit.
-      const rejected = status != null && status >= 400 && status < 500
+      const rejected = status != null && status >= 400 && status < 500 && ![408,409,429].includes(status)
+      if (rejected) pendingKeys.current.delete(fingerprint)
       setNotice({
         ok: false,
         text: rejected

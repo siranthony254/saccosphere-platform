@@ -1,7 +1,7 @@
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
-import { useGuarantorStatement } from '../../hooks/useGuarantors'
+import { useGuarantorStatement, usePendingConsents } from '../../hooks/useGuarantors'
 import { Icon } from '../../components/ui/Icon'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { useTheme } from '../../theme/ThemeProvider'
@@ -31,13 +31,15 @@ const STATUS_STYLE: Record<string, { bg: string; label: string }> = {
 export default function GuarantorInbox() {
   const { colors: c } = useTheme()
   const insets = useSafeAreaInsets()
-  const { data, isLoading, refetch, isRefetching } = useGuarantorStatement()
+  const requests = usePendingConsents()
+  const { data, isLoading, isError, refetch, isRefetching } = useGuarantorStatement()
 
   const pledges: Pledge[] = data?.pledges ?? []
-  const pending = pledges.filter((p) => p.status === 'PENDING')
+  const pending = requests.data?.guarantee_requests ?? []
+  const changes = requests.data?.reconsent_requests ?? []
   const resolved = pledges.filter((p) => p.status !== 'PENDING')
 
-  const openRequest = (p: Pledge) => {
+  const openRequest = (p: typeof pending[number]) => {
     router.push({
       pathname: '/(member)/guarantor-respond',
       params: {
@@ -54,7 +56,7 @@ export default function GuarantorInbox() {
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={c.success} />}
+        refreshControl={<RefreshControl refreshing={isRefetching || requests.isRefetching} onRefresh={() => {refetch(); requests.refetch()}} tintColor={c.success} />}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
           <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back"><Icon name="arrow-right" size={24} color={c.text} rotate={180} /></TouchableOpacity>
@@ -62,7 +64,7 @@ export default function GuarantorInbox() {
         </View>
 
         <View style={{ padding: 16 }}>
-          {isLoading ? (
+          {isLoading || requests.isLoading ? (
             <ActivityIndicator color={c.accent} style={{ marginTop: 40 }} />
           ) : (
             <>
@@ -84,6 +86,20 @@ export default function GuarantorInbox() {
                 </View>
               ) : null}
 
+              {isError && <Text style={{color:c.text}}>Could not load guarantee history.</Text>}
+              {requests.isError && <Text style={{color:c.text}}>Could not refresh pending requests. Pull down to retry.</Text>}
+              {changes.map(row => (
+                <View key={row.id} style={{padding:16,borderRadius:16,marginBottom:12,backgroundColor:c.surface,gap:8}}>
+                  <Text style={{color:c.text,fontWeight:'700'}}>Changed loan · {row.borrower_name}</Text>
+                  <Text style={{color:c.text}}>{row.sacco_name} · Guarantee KES {row.guarantee_amount.toLocaleString()}</Text>
+                  <Text style={{color:c.textMuted}}>Before · KES {row.before.amount.toLocaleString()} · {row.before.interest_rate}% · {row.before.term_months} months</Text>
+                  <Text style={{color:c.text}}>Proposed · KES {row.after.amount.toLocaleString()} · {row.after.interest_rate}% · {row.after.term_months} months</Text>
+                  <TouchableOpacity accessibilityRole="button" onPress={() => router.push({
+                    pathname:'/(member)/guarantor-reconsent',
+                    params:{restructureId:row.restructure_id,guarantorId:row.guarantor_id,borrowerName:row.borrower_name,saccoName:row.sacco_name},
+                  })}><Text style={{color:c.accent,fontWeight:'700',paddingVertical:10}}>Review and respond</Text></TouchableOpacity>
+                </View>
+              ))}
               {pending.length > 0 ? (
                 <>
                   <Text style={{ color: c.text, fontSize: 14, fontWeight: '700', marginBottom: 10 }}>Needs your response</Text>
@@ -95,7 +111,8 @@ export default function GuarantorInbox() {
                         </View>
                         <View style={{ flex: 1 }}>
                           <Text style={{ color: c.text, fontSize: 15, fontWeight: '700', marginBottom: 2 }}>{p.borrower_name}</Text>
-                          <Text style={{ color: c.textMuted, fontSize: 13 }}>{p.sacco_name} · KES {p.guarantee_amount.toLocaleString()}</Text>
+                          <Text style={{ color: c.textMuted, fontSize: 13 }}>{p.sacco_name} · Guarantee KES {p.guarantee_amount.toLocaleString()}</Text>
+                          <Text style={{color:c.textMuted}}>Loan KES {p.loan_amount.toLocaleString()} · {p.interest_rate}% · {p.term_months} months</Text>
                         </View>
                       </View>
                       <TouchableOpacity
@@ -132,7 +149,7 @@ export default function GuarantorInbox() {
                 </>
               ) : null}
 
-              {pledges.length === 0 ? (
+              {!isError && !requests.isError && !pending.length && !resolved.length && !changes.length ? (
                 <EmptyState
                   icon="guarantor"
                   title="No guarantees yet"

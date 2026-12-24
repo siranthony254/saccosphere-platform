@@ -89,8 +89,11 @@ export function LoansList() {
 
   const handleRunCRB = (loan: any) => {
     if (!canCheck) return
+    const refresh = Boolean(loan.crb_checked_at)
+    const reason = refresh ? window.prompt('A fresh CRB check may incur a charge. Enter the reason for a new check.')?.trim() : undefined
+    if (refresh && !reason) return
     runCRB(
-      { loanId: loan.loan_id },
+      { loanId: loan.loan_id, force_refresh: refresh, reason },
       {
         onSuccess: (res) => {
           const band = res.band || '—'

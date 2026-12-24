@@ -29,8 +29,8 @@ export function useReviewLoan() {
 export function useRunCRBCheck() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ loanId, force_refresh }: { loanId: string; force_refresh?: boolean }) =>
-      api.saccoAdmin.runCRBCheck(loanId, { force_refresh }),
+    mutationFn: ({ loanId, force_refresh, reason }: { loanId: string; force_refresh?: boolean; reason?: string }) =>
+      api.saccoAdmin.runCRBCheck(loanId, { force_refresh, reason }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-loans'] }),
   })
 }

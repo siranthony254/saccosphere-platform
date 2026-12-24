@@ -1,5 +1,6 @@
+import { usePermission } from '../../hooks/useCapabilities'
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { toast } from 'react-hot-toast'
 import { api, nairobiToday } from '@saccosphere/api-client'
 import { formatKES } from '@saccosphere/config'
@@ -431,6 +432,11 @@ function RemittancesTab({ employers }: { employers: any[] }) {
   const [importError, setImportError] = useState<string | null>(null)
   const [lastJobId, setLastJobId] = useState<string | null>(null)
 
+  const canRead = usePermission('CHECKOFF_REMITTANCE_VIEW')
+  const history = useQuery({
+    queryKey:['remittance-history',employerId], queryFn:()=>api.saccoAdmin.listRemittances(employerId!),
+    enabled:!!employerId && canRead,
+  })
   const { data: job } = useRemittanceImport(lastJobId)
   const { data: lines = [] } = useRemittanceImportLines(job?.status === 'COMPLETED' ? lastJobId : null)
 
@@ -441,7 +447,7 @@ function RemittancesTab({ employers }: { employers: any[] }) {
     importRemittance.mutate(
       { file, period: period || undefined, bankReference: bankReference || undefined },
       {
-        onSuccess: (res) => setLastJobId(res.job_id),
+        onSuccess: (res) => { setLastJobId(res.job_id); if (canRead) history.refetch() },
         onError: (err: any) => setImportError(err?.message || 'Failed to import this remittance file.'),
       }
     )
@@ -456,8 +462,12 @@ function RemittancesTab({ employers }: { employers: any[] }) {
       ) : (
         <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-3 shadow-sm">
           <div className="text-[11px] text-ink-faint bg-surface-2 p-2.5 rounded-lg">
-            There's no endpoint to browse past remittance imports for an employer — only the one you just
-            uploaded shows below. Keep the job ID if you need to find it again later.
+            {canRead && <label>Remittance history
+              <select value={lastJobId ?? ''} className="block p-2 border bg-white w-full" onChange={e=>setLastJobId(e.target.value || null)}>
+                <option value="">Choose a previous import</option>
+                {history.data?.map(r=><option key={r.id} value={r.id}>{r.period} · {r.file_name} · {r.status} · {r.total_rows} rows · {r.error_count} errors</option>)}
+              </select></label>}
+            {history.isError && <p role="alert">Remittance history unavailable.</p>}
           </div>
           {importError && <div className="p-2 bg-red-50 text-red-700 text-xs rounded font-semibold">{importError}</div>}
           <div className="flex gap-2">

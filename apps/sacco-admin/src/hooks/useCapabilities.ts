@@ -1,6 +1,7 @@
 import { defaultTerms, featureState } from '@saccosphere/schemas'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '@saccosphere/api-client'
+import { screenAccess } from './access'
+import { api, getSaccoId } from '@saccosphere/api-client'
 import { saveRefreshToken } from './useAuth'
 
 export function useCapabilities() {
@@ -34,7 +35,8 @@ export function useCapabilities() {
 
   const effectiveSector = query.data?.sector?.effective_code ?? 'OTHER'
 
-  const adminPermissions = query.data?.admin_permissions
+  const adminPermissions = screenAccess(query.data, getSaccoId(),
+    queryClient.getQueryData<Awaited<ReturnType<typeof api.saccoAdmin.adminSaccos>>>(['admin-saccos']))
   const hasAdminPermission = (code: string): boolean =>
     !!adminPermissions?.includes(code)
 

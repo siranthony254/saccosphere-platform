@@ -48,22 +48,23 @@ export type LoanProduct = z.infer<typeof LoanProductSchema>
 
 export const SaccoConfigSchema = z.object({
   membership: z.object({
-    min_age: z.number(),
-    min_monthly_contribution_kes: z.number(),
-    registration_fee_kes: z.number(),
-    min_share_capital_kes: z.number(),
+    is_open: z.boolean(),
+    min_age: z.number().nullable(),
+    min_monthly_contribution_kes: z.number().nullable(),
+    registration_fee_kes: z.number().nullable(),
+    min_share_capital_kes: z.number().nullable(),
     required_documents: z.array(RequiredDocumentSchema),
     additional_fields: z.array(AdditionalFieldSchema),
   }),
   loan_products: z.array(LoanProductSchema),
   payments: z.object({
-    mpesa_paybill: z.string(),
+    mpesa_paybill: z.string().nullable(),
     mpesa_shortcode: z.string().optional(),
     airtel_till: z.string().optional(),
     accepted_methods: z.array(z.enum(['mpesa', 'airtel', 'bank_transfer'])),
   }),
   contributions: z.object({
-    deduction_day: z.number(), // day of month
+    deduction_day: z.number().nullable(), // day of month
     grace_period_days: z.number(),
     allow_top_up: z.boolean(),
   }),

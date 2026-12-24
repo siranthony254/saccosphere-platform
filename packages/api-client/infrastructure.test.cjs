@@ -800,7 +800,7 @@ test('missing group headcounts use every financial page and allow unassigned num
  assert.equal((await api.superAdmin.missingMemberCounts()).length,2)
 })
 
-const billingInvoice = {id,invoice_number:'SS-2026-12-001',invoice_type:'RECURRING',billing_month:'2026-12-01',
+const billingInvoice = {id,sacco_id:id,sacco_name:'Alpha',invoice_number:'SS-2026-12-001',invoice_type:'RECURRING',billing_month:'2026-12-01',
   total_amount:'0.30',line_items_count:2,status:'draft',sent_at:null,paid_at:null,due_date:'2027-01-08',days_overdue:0,pdf_url:''}
 const feeRow = (transaction_type,fee)=>({transaction_type,gross_amount:fee,net_amount:fee,platform_fee:fee,fee_model:'usage',rate_applied:'2 SMS @ KES 0.10',created_at:'2026-12-01T00:00:00Z',transaction_ref:null})
 const feeSummary=fee=>({count:1,total_fee:fee,total_gross_amount:fee})
@@ -849,7 +849,7 @@ test('Connect activation and one-off invoices load and hold only their own line 
 })
 test('one-off charges are validated first and posted exactly once',async()=>{
  let calls=0
- handle=c=>{calls++;assert.equal(c.method,'post');assert.equal(c.url,'/billing/saccos/'+id+'/manual-charge/')
+ handle=c=>{calls++;assert.equal(c.method,'post');assert.equal(c.url,'/billing/saccos/'+id+'/manual-charge/');assert.ok(c.headers['Idempotency-Key'])
   assert.deepEqual(JSON.parse(c.data),{description:'Training',amount:'1500.50'})
   return [201,{invoice_id:id,invoice_number:'SS-MCH-2026-12-001',line_item_id:id,amount:'1500.50',description:'Training',status:'draft'}]}
  assert.equal((await api.superAdmin.addManualCharge(id,{description:' Training ',amount:'1500.50'})).invoice_number,'SS-MCH-2026-12-001')
@@ -879,9 +879,9 @@ test('a PDF that has not been rendered yet gives a clear message',async()=>{
 })
 test('payment confirmation checks the invoice and PDF downloads use the binary route',async()=>{
  const payment={amount:0.3,payment_ref:'bank-1',payment_method:'bank'}
- handle=c=>{assert.equal(c.url,'/billing/invoices/'+id+'/mark-paid/');assert.deepEqual(JSON.parse(c.data),payment);return [200,{detail:'Paid',invoice_id:id,payment_id:id,status:'paid'}]}
- await api.superAdmin.markInvoicePaid(id,payment)
- handle=()=>[200,{detail:'Paid',invoice_id:id.slice(0,-1)+'2',payment_id:id,status:'paid'}]
+ handle=c=>{assert.equal(c.url,'/billing/invoices/'+id+'/mark-paid/');assert.deepEqual(JSON.parse(c.data),payment);return [200,{detail:'Paid',invoice_id:id,payment_id:id,status:'paid',sacco_is_billing_suspended:true}]}
+ assert.equal((await api.superAdmin.markInvoicePaid(id,payment)).sacco_is_billing_suspended,true)
+ handle=()=>[200,{detail:'Paid',invoice_id:id.slice(0,-1)+'2',payment_id:id,status:'paid',sacco_is_billing_suspended:true}]
  await assert.rejects(api.superAdmin.markInvoicePaid(id,payment))
  handle=c=>{assert.equal(c.params,undefined);return [200,new Blob(['%PDF-1.4'])]}
  assert.equal((await api.saccoAdmin.downloadInvoice(id)).filename,'invoice_'+id+'.pdf')
@@ -1247,7 +1247,9 @@ test('reserved permissions do not enable unpublished API routes',()=>{
   const {canOpen}=require('../../apps/sacco-admin/src/hooks/access.ts')
   assert.equal(canOpen('/agents',['AGENT_VIEW']),false)
   assert.equal(canOpen('/ai-settings',['AI_SETTINGS_VIEW']),false)
-  assert.ok(canOpen('/branches',['BRANCH_VIEW']))
+  assert.equal(canOpen('/branches',['BRANCH_VIEW']),false)
+  const {availableApis}=require('@saccosphere/schemas')
+  for(const group of ['branches','roleTemplates','featureSwitches']) assert.equal(availableApis[group],false,group)
 })
 
 test('F03 joining sends only the selected branch UUID and omits unsure choices',async t=>{
@@ -1267,4 +1269,218 @@ test('F03 joining sends only the selected branch UUID and omits unsure choices',
   assert.equal(sent[0].branch_id,id)
   assert.equal(sent[0].sacco,id)
   assert.ok(!('branch_id' in sent[1]))
+})
+
+test('Batch 4 screens require the selected legacy role and preserve delegated grants',async()=>{
+  const {screenAccess,canOpen,canSeeCard}=require('../../apps/sacco-admin/src/hooks/access.ts')
+  handle=()=>[200,{saccos:[{id,name:'A',is_admin:true,roles:['SACCO_ADMIN']}]}]
+  const admins=await api.saccoAdmin.adminSaccos()
+  const caps={active_sacco:{id},requires_active_sacco:false,admin_permissions:['LOAN_APPROVAL_QUEUE_VIEW']}
+  const screens=screenAccess(caps,id,admins)
+  for(const path of ['/members','/members/1','/member-requests','/contact-saccosphere','/billing','/settings','/reports']) assert.ok(canOpen(path,screens),path)
+  assert.ok(canSeeCard(screens,'MEMBERS'))
+  assert.equal(canOpen('/roles',screens),false)
+  assert.equal(screens.includes('LOAN_APPROVE'),false)
+  assert.deepEqual(screenAccess(caps,'other',admins),[])
+  assert.deepEqual(screenAccess({...caps,admin_permissions:[]},id,admins),[])
+  assert.deepEqual(screenAccess({...caps,requires_active_sacco:true},id,admins),[])
+  assert.deepEqual(screenAccess({...caps,features:{}},id,admins),caps.admin_permissions)
+  assert.deepEqual(screenAccess(caps,id,[{id,is_admin:true,roles:['MEMBER']}]),['LOAN_APPROVAL_QUEUE_VIEW'])
+})
+
+test('one-off charges preserve the same key on an explicit retry without leaking it into the invoice',async()=>{
+  const key=client.generateIdempotencyKey()
+  const data={description:'Setup',amount:'200'}
+  let calls=0
+  handle=c=>{
+    assert.equal(c.headers['Idempotency-Key'],key)
+    assert.deepEqual(JSON.parse(c.data),data)
+    return ++calls===1 ? [409,{code:'IDEMPOTENCY_KEY_IN_PROGRESS'}] : [201,{invoice_id:id,invoice_number:'INV1'}]
+  }
+  await assert.rejects(api.superAdmin.addManualCharge(id,data,key))
+  assert.equal(calls,1)
+  await api.superAdmin.addManualCharge(id,data,key)
+})
+
+test('CRB refresh requires an explicit reason and ordinary checks can reuse cached results',async()=>{
+  let calls=0
+  handle=c=>{
+    assert.equal(c.url,'/services/loans/'+id+'/crb-check/')
+    if(calls++===0) assert.equal(c.params?.force_refresh,undefined)
+    else {
+      assert.equal(c.params.force_refresh,'true')
+      assert.deepEqual(JSON.parse(c.data),{reason:'Updated record'})
+    }
+    return [200,{cached:calls===1}]
+  }
+  assert.throws(()=>api.saccoAdmin.runCRBCheck(id,{force_refresh:true,reason:' '}))
+  await api.saccoAdmin.runCRBCheck(id)
+  await api.saccoAdmin.runCRBCheck(id,{force_refresh:true,reason:' Updated record '})
+  assert.equal(calls,2)
+})
+
+test('refund resubmission is scoped, supports step-up and checks the new approval',async()=>{
+  const row={id,amount:'25.00',payout_method:'BANK',status:'PENDING_APPROVAL',approval_status:'EXPIRED',needs_resubmission:true}
+  client.setSaccoId(id)
+  handle=()=>[200,[row]]
+  assert.equal((await api.saccoAdmin.getRefundQueue())[0].needs_resubmission,true)
+  handle=c=>{
+    assert.equal(c.headers.get('X-Sacco-ID'),id)
+    assert.equal(c.url,'/services/refunds/'+id+'/resubmit/')
+    if(!JSON.parse(c.data).verification_code) return [428,{detail:'Code required'}]
+    assert.deepEqual(JSON.parse(c.data),{verification_code:'123456'})
+    return [200,{...row,approval_status:'PENDING',needs_resubmission:false}]
+  }
+  await assert.rejects(api.saccoAdmin.resubmitRefund(id),{status:428})
+  await api.saccoAdmin.resubmitRefund(id,' 123456 ')
+  handle=()=>[409,{detail:'Already waiting'}]
+  await assert.rejects(api.saccoAdmin.resubmitRefund(id),{status:409})
+  handle=()=>[200,row]
+  await assert.rejects(api.saccoAdmin.resubmitRefund(id))
+  client.setSaccoId(null)
+  assert.throws(()=>api.saccoAdmin.resubmitRefund(id))
+})
+
+test('transaction filters use Nairobi dates, SACCO slug and backend payment types on every page',async()=>{
+  let calls=0
+  handle=c=>{
+    assert.equal(c.url,'/payments/transactions/')
+    assert.deepEqual(c.params,{page_size:c.params.page_size,page:++calls,sacco:'alpha',type:'deposit,c2b_deposit,repayment',from:'2026-12-01',to:'2026-12-24'})
+    return [200,{count:2,current_page:calls,total_pages:2,next:calls===1?'?page=2':null,results:[{id:id.slice(0,-1)+calls,sacco:id,sacco_name:'A',sacco_slug:'alpha',transaction_type:'deposit',status:'COMPLETED',amount:'20.00',created_at:'2026-12-24T20:40:00Z'}]}]
+  }
+  const res=await api.member.getTransactions({sacco:'alpha',type:'contribution,loan_repayment',from:'2026-12-01',to:'2026-12-24'})
+  assert.equal(res.count,2)
+  assert.equal(res.results[1].sacco_slug,'alpha')
+})
+
+test('member dividends preserve pending values, financial year and payout destination',async()=>{
+ const row={id,sacco_id:id,sacco_name:'A',financial_year:'2025/26',period_end:'2026-06-30',savings_type:'Core',gross_amount:'10.00',withholding_tax_amount:null,arrears_offset_amount:null,net_amount:null,status:'PENDING',destination_label:null}
+ handle=c=>{
+   assert.equal(c.url,'/services/dividends/me/')
+   assert.equal(c.params.sacco,id)
+   return [200,[row,{...row,id:id.slice(0,-1)+'2',status:'PAID',net_amount:'9.00',destination_label:'Savings'}]]
+ }
+ const result=await api.member.getDividendPayouts([id])
+ assert.equal(result[0].net_amount,null)
+ assert.equal(result[0].financial_year,'2025/26')
+ assert.equal(result[1].net_amount,9)
+ handle=()=>[200,[{...row,sacco_id:id.slice(0,-1)+'2'}]]
+ await assert.rejects(api.member.getDividendPayouts([id]))
+})
+
+test('joining reads exact slug and nullable public configuration without guessing amounts',async()=>{
+ const slug='alpha'
+ const config={sacco_id:id,slug,joining:{is_open:true,minimum_age:null,registration_fee:'0.00',minimum_monthly_contribution:null,minimum_share_capital:'450.00',required_documents:[]},payments:{paybill:null,accepted_methods:[],contribution_day:null},loans:{disbursement_methods:[]}}
+ handle=c=>{
+   if(c.url==='/accounts/saccos/by-slug/alpha/') return [200,{id,slug,name:'Alpha',sector:'Finance',county:'Nairobi',sasra_reg_no:'1'}]
+   if(c.url==='/accounts/saccos/'+id+'/public-config/') return [200,config]
+   if(c.url==='/services/loan-types/') assert.equal(c.params.sacco,id)
+   return [200,[]]
+ }
+ const data=await api.saccos.getConfig(slug)
+ assert.equal(data.membership.registration_fee_kes,0)
+ assert.equal(data.membership.min_share_capital_kes,450)
+ assert.equal(data.membership.min_monthly_contribution_kes,null)
+ assert.equal(data.payments.mpesa_paybill,null)
+ config.slug='other'
+ await assert.rejects(api.saccos.getConfig(slug))
+})
+
+test('member requests distinguish guarantee IDs from restructure and guarantor IDs',async()=>{
+ const terms={amount:'3300.00',interest_rate:'12.00',term_months:12}
+ const row={id,loan_id:id,sacco_id:id,borrower_name:'A',sacco_name:'S',guarantee_amount:'100.00'}
+ const pending={total:2,guarantee_requests:[{...row,...terms,loan_amount:terms.amount,is_substitution:false,expires_at:null}],
+   reconsent_requests:[{...row,restructure_id:id,guarantor_id:id.slice(0,-1)+'2',restructure_type:'TERM',before:terms,after:{...terms,term_months:18}}]}
+ handle=c=>{assert.equal(c.url,'/services/guarantors/me/pending/');return [200,pending]}
+ const result=await api.loans.getPendingConsents()
+ assert.equal(result.reconsent_requests[0].after.term_months,18)
+ assert.notEqual(result.reconsent_requests[0].guarantor_id,id)
+ assert.equal(result.guarantee_requests[0].loan_amount,3300)
+ pending.total=3
+ await assert.rejects(api.loans.getPendingConsents())
+})
+
+test('manual journals require balanced lines, tenant scope, step-up and pending approval',async()=>{
+ client.setSaccoId(id)
+ const other=id.slice(0,-1)+'2',key=client.generateIdempotencyKey()
+ const body={business_date:'2026-12-01',description:'Correction',reference:'A',lines:[{gl_account:id,debit:'3.50'},{gl_account:other,credit:'3.50'}]}
+ assert.throws(()=>api.saccoAdmin.submitJournal({...body,lines:[body.lines[0],{gl_account:other,credit:'3.49'}]},key))
+ assert.throws(()=>api.saccoAdmin.submitJournal({...body,lines:[body.lines[0],{gl_account:id,credit:'3.50'}]},key))
+ handle=c=>{
+   assert.equal(c.headers.get('X-Sacco-ID'),id)
+   if(c.url.endsWith('/accounts/')) return [200,[{id,name:'Cash',code:'01',accepts_manual_journal:false,manual_journal_blocked_reason:'Control'}]]
+   assert.equal(c.url,'/ledger/gl/manual-journals/')
+   const journal={...body,id,lines:body.lines.map(l=>({debit:'0',credit:'0',...l,gl_account_name:'Cash',gl_account_code:'01'})),status:'PENDING_APPROVAL',total_amount:'3.50'}
+   if(c.method==='get')return [200,[journal]]
+   assert.equal(c.headers.get('Idempotency-Key'),key)
+   if(!JSON.parse(c.data).verification_code)return [428,{}]
+   return [202,journal]
+ }
+ assert.equal((await api.saccoAdmin.glAccounts())[0].accepts_manual_journal,false)
+ await assert.rejects(api.saccoAdmin.submitJournal(body,key),{status:428})
+ await api.saccoAdmin.submitJournal({...body,verification_code:'123456'},key)
+ assert.equal((await api.saccoAdmin.journals())[0].status,'PENDING_APPROVAL')
+})
+
+test('admin history scopes employer imports and open score requests',async()=>{
+ client.setSaccoId(id)
+ handle=c=>{
+  assert.equal(c.headers.get('X-Sacco-ID'),id)
+  if(c.url==='/checkoff/remittances/'){
+   assert.equal(c.params.employer,id)
+   return [200,[{id,employer:id,period:'2026-01',file_name:'pay.csv',total_rows:5,error_count:1,status:'COMPLETED'}]]
+  }
+  assert.equal(c.url,'/creditbureau/explanation-requests/')
+  assert.equal(c.params.status,'SUBMITTED,UNDER_REVIEW')
+  return [200,[{id,status:'UNDER_REVIEW',band:'B',member_name:'A',member_number:'003'}]]
+ }
+ assert.equal((await api.saccoAdmin.listRemittances(id))[0].error_count,1)
+ assert.equal((await api.creditbureau.openExplanations())[0].member_number,'003')
+})
+
+test('guarantor coverage uses the combined server total and closed links expose only status',async()=>{
+ handle=c=>{
+  if(c.url==='/services/loans/'+id+'/guarantors/')return [200,{loan_id:id,guarantors:[],cover:{is_complete:true,reason:null,guarantors_required:1,guarantors_approved:1,amount_guaranteed:'50.00',loan_amount:'50.00'}}]
+  assert.equal(c.url,'/guarantors/external/respond/token/')
+  return [200,{can_respond:false,status:'EXPIRED',borrower_name:'Hidden'}]
+ }
+ assert.equal((await api.loans.guarantorCover(id)).cover.amount_guaranteed,50)
+ assert.deepEqual(await api.loans.externalRequest('token'),{can_respond:false,status:'EXPIRED'})
+ handle=()=>[200,{can_respond:true,status:'SMS_SENT'}]
+ await assert.rejects(api.loans.externalRequest('token'))
+})
+
+test('member meeting list preserves the server check-in decision and agenda',async()=>{
+ handle=c=>{
+  assert.equal(c.url,'/governance/my-meetings/')
+  assert.equal(c.params.when,'past')
+  assert.equal(c.params.sacco,'alpha')
+  return [200,[{id,sacco:id,sacco_name:'Alpha',title:'Meeting',meeting_type:'AGM',scheduled_at:'2026-12-01T09:00:00Z',venue_or_mode:'Hall',checked_in:true,can_check_in:false,status:'CLOSED',agenda:[{order:1,title:'Audit',description:''}]}]]
+ }
+ const [row]=await api.governance.myMeetings('past','alpha')
+ assert.equal(row.can_check_in,false)
+ assert.equal(row.agenda[0].title,'Audit')
+})
+
+test('invoice attribution rejects records belonging to another SACCO',async()=>{
+ handle=()=>[200,[billingInvoice]]
+ assert.equal((await api.saccoAdmin.getInvoices({sacco_id:id})).results[0].sacco_name,'Alpha')
+ await assert.rejects(api.saccoAdmin.getInvoices({sacco_id:id.slice(0,-1)+'2'}),/mismatch/)
+})
+
+test('SACCO settings preserve the guarantor choice, optional joining terms and approval response',async()=>{
+ const {settingsForm}=require('../../apps/sacco-admin/src/hooks/settingsForm.ts')
+ const form={minimum_age:'',minimum_share_capital:'123.50',contribution_day:'31',guarantor_type_allowed:'BOTH',sms_daily_limit:'30',min_loan_amount:'5',max_loan_amount:'100',loan_multiplier:'3',registration_fee:'0',monthly_contribution_amount:'0'}
+ const data=settingsForm.parse(form)
+ assert.equal(data.minimum_age,null)
+ assert.equal(data.minimum_share_capital,'123.50')
+ assert.equal(data.contribution_day,31)
+ for(const bad of [{loan_multiplier:'2.5'},{minimum_age:'101'},{contribution_day:'32'},{minimum_share_capital:'-1'},{max_loan_amount:'1'},{guarantor_type_allowed:'INVALID'}]) assert.equal(settingsForm.safeParse({...form,...bad}).success,false)
+ handle=c=>{
+   assert.equal(c.url,'/management/settings/')
+   assert.equal(c.method,'patch')
+   assert.deepEqual(JSON.parse(c.data),data)
+   return [202,{success:true,data:{approval_request_id:id}}]
+ }
+ assert.equal((await api.saccoAdmin.updateSettings(data)).approval_request_id,id)
 })

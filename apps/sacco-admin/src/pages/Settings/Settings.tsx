@@ -1,3 +1,5 @@
+import { usePermission } from '../../hooks/useCapabilities'
+import { settingsForm } from '../../hooks/settingsForm'
 import { useState, useEffect } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -56,6 +58,10 @@ const SETTINGS_FIELDS = {
   loan_multiplier: 'Loan multiplier',
   registration_fee: 'Registration fee',
   monthly_contribution_amount: 'Monthly contribution',
+  minimum_age: 'Minimum age',
+  minimum_share_capital: 'Minimum share capital',
+  contribution_day: 'Contribution day',
+  guarantor_type_allowed: 'Guarantor types',
   sms_daily_limit: 'SMS daily limit',
 } as const
 
@@ -1069,6 +1075,7 @@ function StaffMfaSetupCard() {
 // big settings form above (its own save, so flipping it never requires
 // touching every numeric field at once).
 function HolidayModeCard() {
+  const canSave = usePermission('SACCO_SETTINGS_MANAGE')
   const { data, isPending, save } = useSaccoSettings()
   const isActive = Boolean(data?.settings?.holiday_mode_enabled)
 
@@ -1102,7 +1109,7 @@ function HolidayModeCard() {
         </div>
         <button
           onClick={handleToggle}
-          disabled={isPending}
+          disabled={isPending || !canSave}
           className={`px-4 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer text-white disabled:opacity-50 ${
             isActive ? 'bg-amber-600 hover:bg-amber-700' : 'bg-violet-600 hover:bg-violet-700'
           }`}
@@ -1263,6 +1270,7 @@ function ReminderPolicyCard() {
 }
 
 export function Settings() {
+  const canSave = usePermission('SACCO_SETTINGS_MANAGE')
   const { data, isLoading, error, isPending, save } = useSaccoSettings()
   const [showStepUp, setShowStepUp] = useState(false)
   const [stepUpError, setStepUpError] = useState<string | null>(null)
@@ -1275,6 +1283,7 @@ export function Settings() {
     guarantor_type_allowed: 'BOTH',
     registration_fee: '',
     monthly_contribution_amount: '',
+    minimum_age: '', minimum_share_capital: '', contribution_day: '',
     sms_daily_limit: '',
   })
 
@@ -1287,32 +1296,23 @@ export function Settings() {
       loan_multiplier: String(settings.loan_multiplier ?? 3),
       guarantor_type_allowed: settings.guarantor_type_allowed ?? 'BOTH',
       registration_fee: String(settings.registration_fee ?? 0),
+      minimum_age: String(settings.minimum_age ?? ''),
+      minimum_share_capital: String(settings.minimum_share_capital ?? ''),
+      contribution_day: String(settings.contribution_day ?? ''),
       monthly_contribution_amount: String(settings.monthly_contribution_amount ?? 0),
       sms_daily_limit: String(settings.sms_daily_limit ?? 1000),
     })
   }, [settings])
 
   const handleSave = (verificationCode?: string) => {
-    const values: Record<string, number | string> = {
-      guarantor_type_allowed: formData.guarantor_type_allowed,
-      min_loan_amount: Number(formData.min_loan_amount),
-      max_loan_amount: Number(formData.max_loan_amount),
-      loan_multiplier: Number(formData.loan_multiplier),
-      registration_fee: Number(formData.registration_fee),
-      monthly_contribution_amount: Number(formData.monthly_contribution_amount),
-      sms_daily_limit: Number(formData.sms_daily_limit),
-    }
-
-    const invalid = Object.entries(values).find(([, value]) => typeof value !== 'number' || !Number.isFinite(value) || value < 0)
-    if (invalid) {
-      toast.error(`${SETTINGS_FIELDS[invalid[0] as keyof typeof SETTINGS_FIELDS]} must be a valid non-negative number.`)
+    if (!canSave || !settings) return
+    const parsed = settingsForm.safeParse(formData)
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0]
+      toast.error(SETTINGS_FIELDS[issue.path[0] as keyof typeof SETTINGS_FIELDS] + ' · ' + issue.message)
       return
     }
-
-    if (values.max_loan_amount < values.min_loan_amount) {
-      toast.error('Maximum loan amount must be greater than or equal to the minimum loan amount.')
-      return
-    }
+    const values = parsed.data
 
     // Some of these fields (registration_fee, loan_multiplier,
     // min/max_loan_amount) are PRODUCT_RATE_CHANGE-gated on the backend and
@@ -1320,10 +1320,10 @@ export function Settings() {
     save(
       { ...values, ...(verificationCode ? { verification_code: verificationCode } : {}) },
       {
-        onSuccess: () => {
+        onSuccess: (pendingApproval) => {
           setShowStepUp(false)
           setStepUpError(null)
-          toast.success('SACCO settings saved.')
+          toast.success(pendingApproval ? 'Rate or fee changes are awaiting approval.' : 'SACCO settings saved.')
         },
         onError: (error: any) => {
           if (error?.status === 428) {
@@ -1404,6 +1404,9 @@ export function Settings() {
           <div className="space-y-4">
             {field('Registration fee (KES)', 'registration_fee')}
             {field('Default monthly contribution (KES)', 'monthly_contribution_amount')}
+            {field('Minimum joining age', 'minimum_age','number','1–100 years, or leave blank')}
+            {field('Minimum share capital (KES)', 'minimum_share_capital','number','Leave blank if unset')}
+            {field('Monthly contribution day', 'contribution_day','number','1–31, or leave blank')}
           </div>
         </div>
       </div>
@@ -1474,7 +1477,7 @@ export function Settings() {
         <p className="text-xs text-ink-faint">Last updated: {data?.settings?.updated_at ? new Date(data.settings.updated_at as any).toLocaleString() : 'Never'}</p>
         <button
           onClick={() => handleSave()}
-          disabled={isPending}
+          disabled={isPending || !canSave}
           className="px-8 py-2.5 rounded-lg border-none bg-mint-600 text-white text-sm font-bold cursor-pointer hover:bg-mint-700 transition-all shadow-md active:scale-95 disabled:opacity-60"
         >
           {isPending ? 'Updating settings...' : 'Save Configuration'}

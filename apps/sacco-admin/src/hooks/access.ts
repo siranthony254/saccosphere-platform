@@ -21,7 +21,7 @@ const pages: Record<string, string[]> = {
   '/members':['MEMBER_LIST_VIEW'], '/members/add':['MEMBER_IMPORT_CREATE'],
   '/applications':['MEMBERSHIP_APPLICATION_REVIEW'], '/loans':['LOAN_APPROVAL_QUEUE_VIEW'],
   '/collections':['COLLECTIONS_QUEUE_VIEW'], '/exits':['MEMBER_EXIT_REFUND_QUEUE_VIEW','DECEASED_CLAIM_VIEW'],
-  '/checkoff':['CHECKOFF_DASHBOARD_VIEW'], '/sms':['BULK_SMS_CAMPAIGN_LIST_VIEW'],
+  '/checkoff':['CHECKOFF_DASHBOARD_VIEW','CHECKOFF_REMITTANCE_VIEW','CHECKOFF_REMITTANCE_IMPORT'], '/sms':['BULK_SMS_CAMPAIGN_LIST_VIEW'],
   '/bill-manager':['BILL_MANAGER_INVOICE_LIST_VIEW'], '/insider-lending':['INSIDER_LOAN_REPORT_VIEW'],
   '/aml':['AML_ALERT_LIST_VIEW','AML_CASE_LIST_VIEW','AML_METRICS_VIEW'],
   '/analytics/liquidity-npl':['NPL_DASHBOARD_VIEW','DASHBOARD_LIQUIDITY_VIEW'],
@@ -36,7 +36,7 @@ const pages: Record<string, string[]> = {
   '/dormancy':['SAVINGS_DORMANCY_VIEW'], '/suspense':['SUSPENSE_VIEW'],
   '/returns':['REGULATORY_RETURN_TEMPLATE_LIST_VIEW','REGULATORY_RETURN_INSTANCE_LIST_VIEW','AGENCY_AGENT_LIST','COMPLAINT_LIST_VIEW'],
   '/governance':['MEETING_VIEW','MEETING_MANAGE','ELECTION_MANAGE','ELECTION_RESULTS_VIEW'],
-  '/credit-bureau':['CRB_SUBMISSION_BATCH_LIST','CRB_LISTING_DISPUTE_LIST','REPAYMENT_PASSPORT_VERIFY'],
+  '/credit-bureau':['CREDIT_SCORE_EXPLANATION_RESOLVE','CRB_SUBMISSION_BATCH_LIST','CRB_LISTING_DISPUTE_LIST','REPAYMENT_PASSPORT_VERIFY'],
   '/lending':['LENDING_ASSET_VIEW','INCOME_VERIFICATION_VIEW','LOAN_TRANCHE_VIEW','LENDING_DATA_TAPE_EXPORT'],
   '/branches':['BRANCH_VIEW'], '/agents':['AGENT_VIEW'], '/ai-settings':['AI_SETTINGS_VIEW'],
 }
@@ -44,6 +44,7 @@ const sectors = ['agriculture','transport','education','healthcare','government'
 
 export function canOpen(path:string, permissions?:string[]) {
   const key = path.toLowerCase().replace(/\/+$/, '')
+  if (key === '/branches' && !availableApis.branches) return false
   if (key === '/agents' && !availableApis.agents) return false
   if (key === '/ai-settings' && !availableApis.aiSettings) return false
   if (!permissions?.length) return false
@@ -72,4 +73,28 @@ export function canAssignScope(
   if (kind === 'SACCO') return scope.can_view_all
   const choices = kind === 'REGIONS' ? scope.regions : scope.branches
   return selected.length > 0 && selected.every(id => choices.some(choice => choice.id === id))
+}
+
+// Batch 4 used the SACCO_ADMIN role for these screens. Keep the UI
+// compatibility list separate from the server's actual delegated grants.
+const batch4Screens = [
+  'MEMBER_LIST_VIEW', 'MEMBER_DETAIL_VIEW', 'SACCO_REPORTS_VIEW', 'MEMBER_EXIT_REFUND_RESUBMIT',
+  'SACCO_SETTINGS_VIEW', 'SACCO_SETTINGS_MANAGE', 'PLATFORM_INVOICE_VIEW', 'SUPPORT_REQUEST_VIEW',
+  'SUPPORT_TICKET_VIEW', 'LENDING_ASSET_VIEW', 'INCOME_VERIFICATION_VIEW',
+  'LOAN_TRANCHE_VIEW', 'REPAYMENT_PASSPORT_VERIFY',
+  ...['MEMBERS','SAVINGS','LOANS','ARREARS','APPROVALS','FINANCIALS','LIQUIDITY']
+    .map(card => 'DASHBOARD_' + card + '_VIEW'),
+]
+
+export function screenAccess(
+  data: (CapabilityExtras & {active_sacco: {id:string} | null; requires_active_sacco:boolean; admin_permissions:string[]}) | undefined,
+  selected: string | null,
+  admins: {id:string; is_admin:boolean; roles?:string[]}[] = [],
+) {
+  if (!selected || data?.active_sacco?.id !== selected || data.requires_active_sacco ||
+      !Array.isArray(data.admin_permissions) || !data.admin_permissions.length) return []
+  const grants = data.admin_permissions
+  if (data.features !== undefined || data.organisation !== undefined || data.branch_scope !== undefined ||
+      !admins.some(row => row.id === selected && row.is_admin && row.roles?.includes('SACCO_ADMIN'))) return grants
+  return [...new Set([...grants, ...batch4Screens])]
 }

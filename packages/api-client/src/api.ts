@@ -326,12 +326,12 @@ const missingGroup = z.object({
   status:z.string().min(1),application_date:z.string().datetime({offset:true}),
 })
 
-// Shared invoice shape for both consoles. No invoice endpoint returns a SACCO
-// name, so callers can only attribute rows by filtering on ?sacco_id=.
+// Shared invoice shape for both consoles.
 const invoiceTotals = z.record(z.object({
   count:z.number().int().nonnegative(), total_fee:billingAmount, total_gross_amount:billingAmount,
 }))
 const invoiceSchema = z.object({
+  sacco_id:z.string().uuid(), sacco_name:z.string().trim().min(1),
   id:z.string().uuid(), invoice_number:z.string().min(1),
   invoice_type:z.enum(['RECURRING','ONBOARDING','CONNECT_ACTIVATION','MANUAL_CHARGE']),
   billing_month:z.string().date(), total_amount:billingAmount,
@@ -388,6 +388,7 @@ export const APPROVAL_ACTION_TYPE_LABELS: Record<string, string> = {
   LOAN_INSIDER_APPROVAL: 'Insider loan approval',
   CHECKOFF_VARIANCE_RESOLUTION: 'Check-off variance resolution',
   GUARANTOR_RECOVERY: 'Guarantor pledge recovery',
+  MANUAL_JOURNAL: 'Manual journal entry',
   MEMBER_EXIT_REFUND: 'Member exit refund payout',
   DECEASED_CLAIM_SETTLEMENT: 'Deceased member claim settlement',
   SACCO_ONBOARDING_COMMIT: 'SACCO onboarding commit',
@@ -877,11 +878,6 @@ const normalizeTransaction = (input: unknown): Transaction => {
     payment_ref: item.payment_ref ?? item.external_reference ?? null,
     platform_fee: moneyValue(item.platform_fee ?? item.fee_amount),
     balance_after: moneyValue(item.balance_after),
-    // TransactionSerializer's `sacco` field is a bare FK (no source=/nested
-    // serializer), so it's always just the SACCO's UUID - never an object
-    // with a .name, and there's no sacco_name key anywhere in the real
-    // response. sacco_name/sacco_slug below are therefore blank for most
-    // transactions; sacco_id is the one field actually safe to filter on.
     sacco_id: item.sacco_id ?? (typeof item.sacco === 'string' ? item.sacco : item.sacco?.id) ?? undefined,
     sacco_name: item.sacco_name ?? item.sacco?.name ?? '',
     sacco_slug:
@@ -962,6 +958,25 @@ function updateBillingExemption(saccoId: string, data: { exempt: boolean; reason
     responseSchema: z.object({ sacco_id: z.literal(saccoId), billing_exempt: z.literal(exempt), billing_exempt_reason: z.string() }),
   })
 }
+
+const journal = z.object({
+  id:z.string().uuid(), business_date:z.string().date(), description:z.string(), reference:z.string(),
+  status:z.enum(['PENDING_APPROVAL','POSTED','REJECTED','EXPIRED','FAILED']),
+  total_amount:decimal, failure_reason:z.string().nullish(),
+  lines:z.array(z.object({gl_account:z.string().uuid(), gl_account_code:z.string(), gl_account_name:z.string(), debit:decimal, credit:decimal})),
+})
+const journalAmount = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/).refine(v => Number(v)>0)
+const journalInput = z.object({
+  business_date:z.string().date(), description:z.string().trim().min(1).max(255), reference:z.string().trim().max(100),
+  verification_code:z.string().trim().min(1).optional(),
+  lines:z.array(z.object({gl_account:z.string().uuid(),debit:journalAmount.optional(),credit:journalAmount.optional()})).min(2).max(100),
+}).refine(({lines}) => {
+  const debits = new Set(lines.filter(l => l.debit).map(l => l.gl_account))
+  if (lines.some(l => !!l.debit === !!l.credit || (l.credit && debits.has(l.gl_account)))) return false
+  const sum = (side:'debit'|'credit') => lines.reduce((n,line) => n + Math.round(Number(line[side] ?? 0)*100),0)
+  const total = sum('debit')
+  return total === sum('credit') && total <= 99999999999999
+}, 'Balance debits and credits on different accounts.')
 
 export const api = {
   pricing: {
@@ -1636,41 +1651,15 @@ export const api = {
       from?: string
       to?: string
     }) => {
-      // TransactionListView ignores every query param and returns all of the
-      // user's transactions, so filter the normalised results client-side to
-      // honour the requested view.
-      const response = await listRows('/payments/transactions/')
-      let results = unwrapResults(response).map(normalizeTransaction)
-
-      if (params?.sacco) {
-        const key = params.sacco.toLowerCase()
-        // Transactions almost never carry a real sacco_name/sacco_slug (see
-        // normalizeTransaction) - resolve the caller's slug to a real SACCO
-        // id via the membership list first, and match on that instead.
-        // Keeps the old name/slug match as a fallback in case a future
-        // backend change ever does populate those fields directly.
-        const memberships = await api.member.getMemberships().catch(() => [])
-        const resolvedId = memberships.find((m) => m.sacco_slug === key)?.sacco_id
-        results = results.filter(
-          (t) =>
-            (resolvedId && t.sacco_id === resolvedId) ||
-            t.sacco_slug === key ||
-            t.sacco_name.toLowerCase() === key
-        )
+      // Let Django apply inclusive Nairobi calendar dates before pagination.
+      const aliases: Record<string, string> = {
+        contribution: 'deposit,c2b_deposit', loan_repayment: 'repayment', loan_disbursement: 'disbursement',
       }
-      if (params?.type) {
-        const wanted = params.type.toLowerCase()
-        results = results.filter((t) => t.txn_type.toLowerCase() === wanted)
-      }
-      if (params?.from) {
-        const fromMs = new Date(params.from).getTime()
-        if (!Number.isNaN(fromMs)) results = results.filter((t) => new Date(t.date).getTime() >= fromMs)
-      }
-      if (params?.to) {
-        const toMs = new Date(params.to).getTime()
-        if (!Number.isNaN(toMs)) results = results.filter((t) => new Date(t.date).getTime() <= toMs)
-      }
-
+      const type = params?.type?.split(',').map(value => {
+        const key = value.trim().toLowerCase()
+        return aliases[key] ?? key
+      }).join(',')
+      const results = (await listRows('/payments/transactions/', { ...params, type })).map(normalizeTransaction)
       return { count: results.length, next: null, previous: null, results }
     },
 
@@ -1699,46 +1688,21 @@ export const api = {
       }
     },
 
-    // The backend has no member-scoped dividend endpoint (the payouts view is
-    // SACCO-admin only). A member's actual received dividends land as CREDIT
-    // ledger entries with category DIVIDEND_PAYOUT (see DividendDisburseView),
-    // which /ledger/entries/ exposes per approved membership. Aggregate those
-    // across the member's SACCOs. Only the net amount that was credited is
-    // available here — gross / withholding-tax / rate / share-capital breakdown
-    // lives on the admin-only payout records.
     getDividendPayouts: async (eligibleIds?: string[]) => {
-      const memberships = await api.member.getMemberships()
-      const active = memberships.filter((m) => m.status === 'active' && !!m.sacco_id && (!eligibleIds || eligibleIds.includes(m.sacco_id)))
-
-      const byMembership = await Promise.all(
-        active.map((m) =>
-          api.member
-            .getEntries({ sacco_id: m.sacco_id, category: 'DIVIDEND_PAYOUT' })
-            .then((entries) =>
-              (entries as any[]).map((entry) => {
-                const disbursed_at: string | null = entry.created_at ?? null
-                const yearMatch = String(entry.description ?? '').match(/(\d{4})(?!.*\d{4})/)
-                return {
-                  id: String(entry.id),
-                  sacco_name: m.sacco_name,
-                  financial_year: yearMatch
-                    ? Number(yearMatch[1])
-                    : disbursed_at
-                      ? new Date(disbursed_at).getFullYear()
-                      : new Date().getFullYear(),
-                  net_dividend: validated(decimal, entry.amount),
-                  reference: String(entry.reference ?? ''),
-                  disbursed_at,
-                  status: 'DISBURSED' as const,
-                }
-              })
-            )
-        )
-      )
-
-      return byMembership
-        .flat()
-        .sort((a, b) => String(b.disbursed_at ?? '').localeCompare(String(a.disbursed_at ?? '')))
+      const payout = z.object({
+        id: z.string().uuid(), sacco_id: z.string().uuid(), sacco_name: z.string(),
+        financial_year: z.string(), period_end: z.string().date(), savings_type: z.string(),
+        gross_amount: decimal, withholding_tax_amount: decimal.nullable(),
+        arrears_offset_amount: decimal.nullable(), net_amount: decimal.nullable(),
+        status: z.enum(['PAID', 'PENDING']), destination_label: z.string().nullable(),
+      }).refine(row => (row.status === 'PAID') === (row.net_amount !== null))
+      const load = async (sacco?: string) => {
+        const rows = payout.array().parse(await listRows('/services/dividends/me/', {sacco}))
+        if (sacco && rows.some(row => row.sacco_id !== sacco)) throw new Error('Dividend SACCO mismatch.')
+        return rows
+      }
+      const rows = eligibleIds ? (await Promise.all([...new Set(eligibleIds)].map(id => load(uuid(id))))).flat() : await load()
+      return rows.sort((a,b) => b.period_end.localeCompare(a.period_end))
     },
 
     getNotifications: async (): Promise<AppNotification[]> => {
@@ -1852,60 +1816,44 @@ export const api = {
         return normalizeSacco(await apiCall<any>('GET', `/accounts/saccos/${key}/`))
       }
 
-      // The backend has no slug field or slug lookup; slugs are derived from
-      // the name in normalizeSacco. Resolve by EXACT slug only — the old
-      // `?? saccos[0]` fallback could open a different SACCO whose name
-      // merely matched the search. Search first (cheap); if punctuation in
-      // the real name defeats the icontains search, scan the full list.
-      const searched = await api.saccos.list({ search: key.replace(/-/g, ' ') })
-      let matches = searched.filter((item) => item.slug === key)
-      if (matches.length === 0) matches = (await api.saccos.list()).filter((item) => item.slug === key)
-      if (matches.length === 0) {
-        const error: ApiError = { code: 'NOT_FOUND', status: 404, message: 'SACCO not found.' }
-        throw error
-      }
-      if (matches.length > 1) {
-        const error: ApiError = {
-          code: 'AMBIGUOUS_SACCO',
-          message: 'More than one SACCO matches this link. Open it from the SACCO list instead.',
-        }
-        throw error
-      }
-      // List rows come from SaccoListSerializer, which lacks description,
-      // interest rate, loan multiplier and contact fields — load the detail.
-      return normalizeSacco(await apiCall<any>('GET', `/accounts/saccos/${uuid(matches[0].id)}/`))
+      const row = await apiCall<any>('GET', `/accounts/saccos/by-slug/${encodeURIComponent(key)}/`)
+      if (row?.slug !== key) throw new Error('SACCO link mismatch.')
+      return normalizeSacco(row)
     },
 
     getConfig: async (slug: string) => {
       const sacco = await api.saccos.get(slug)
-      const [fields, loanTypes] = await Promise.all([
+      const [fields, loanTypes, config] = await Promise.all([
         // Public (AllowAny) endpoint. Do NOT swallow errors: an empty list
         // looks like "this SACCO has no required custom fields", so the
         // member submits an application the backend then rejects.
         listRows(`/members/saccos/${sacco.id}/fields/`),
         // Loan products are not needed for a membership application, so a
         // failure here degrades to "no products" instead of blocking it.
-        listRows('/services/loan-types/', { sacco_id: sacco.id }).catch(() => []),
+        listRows('/services/loan-types/', { sacco: sacco.id }).catch(() => []),
+        apiCall('GET', `/accounts/saccos/${uuid(sacco.id)}/public-config/`).then(value => z.object({
+          sacco_id:z.literal(sacco.id), slug:z.literal(sacco.slug),
+          joining:z.object({
+            is_open:z.boolean(), minimum_age:z.number().int().nullable(),
+            registration_fee:decimal.nullable(), minimum_monthly_contribution:decimal.nullable(),
+            minimum_share_capital:decimal.nullable(), required_documents:z.array(z.unknown()),
+          }),
+          payments:z.object({paybill:z.string().nullable(), accepted_methods:z.array(z.string()), contribution_day:z.number().int().nullable()}),
+          loans:z.object({disbursement_methods:z.array(z.string())}),
+        }).parse(value)),
       ])
       const fieldItems = unwrapResults(fields)
-      // Non-admin callers get LoanTypePublicSerializer, which has NO `id`
-      // (nor min_guarantors/requires_guarantors), yet loan apply/what-if need
-      // the id. Mapping id-less rows produced key: undefined and made
-      // SaccoConfigSchema.parse throw, breaking membership AND loan
-      // application screens. Keep only applicable products until the backend
-      // exposes ids to members (see backend gap list).
+      // Only approved members get actionable product IDs.
       const loanTypeItems = unwrapResults(loanTypes).filter((loanType) => typeof loanType?.id === 'string')
 
       return SaccoConfigSchema.parse({
         membership: {
-          min_age: 18,
-          min_monthly_contribution_kes: 0,
-          registration_fee_kes: Number((sacco as any).registration_fee ?? 0),
-          min_share_capital_kes: 0,
-          required_documents: [
-            { key: 'id_front', label: 'National ID front', required: true },
-            { key: 'id_back', label: 'National ID back', required: true },
-          ],
+          is_open: config.joining.is_open,
+          min_age: config.joining.minimum_age,
+          min_monthly_contribution_kes: config.joining.minimum_monthly_contribution,
+          registration_fee_kes: config.joining.registration_fee,
+          min_share_capital_kes: config.joining.minimum_share_capital,
+          required_documents: config.joining.required_documents,
           additional_fields: fieldItems.map((field) => {
             // Backend SaccoFieldDefinition.FieldType is uppercase (TEXT, NUMBER,
             // DATE, SELECT, BOOLEAN, FILE) — normalize case and fall back to
@@ -1934,14 +1882,14 @@ export const api = {
           min_guarantors: Number(loanType.min_guarantors ?? 0),
           requires_guarantors: Boolean(loanType.requires_guarantors ?? false),
           processing_fee_pct: Number(loanType.processing_fee_pct ?? 0),
-          disbursement_options: ['mpesa', 'fosa', 'bank'],
+          disbursement_options: config.loans.disbursement_methods,
         })),
         payments: {
-          mpesa_paybill: '',
-          accepted_methods: ['mpesa'],
+          mpesa_paybill: config.payments.paybill,
+          accepted_methods: config.payments.accepted_methods,
         },
         contributions: {
-          deduction_day: 1,
+          deduction_day: config.payments.contribution_day,
           grace_period_days: 0,
           allow_top_up: true,
         },
@@ -2345,13 +2293,22 @@ export const api = {
     getExternalGuarantors: (loanId: string) =>
       collectPages<any>(page => apiCall('GET', `/services/loans/${uuid(loanId)}/external-guarantors/`, undefined, { params: { page } })),
 
-    // The external guarantor is unauthenticated and only holds a response
-    // token. The backend exposes exactly one token-scoped endpoint — this POST.
-    // There is no GET to look up borrower / amount details by token; those come
-    // to the guarantor in the SMS body (and, for an in-app open, via route
-    // params on the deep link).
+    // Borrower-only list with combined member and external coverage.
+    guarantorCover: async (loanId:string) => z.object({
+      loan_id:z.literal(uuid(loanId)),
+      guarantors:z.array(z.object({id:z.string().uuid(),guarantor_name:z.string(),status:z.string(),guarantee_amount:decimal})),
+      cover:z.object({is_complete:z.boolean(),reason:z.string().nullish(),guarantors_required:z.number().int(),
+        guarantors_approved:z.number().int(),amount_guaranteed:decimal,loan_amount:decimal}),
+    }).parse(await apiCall('GET', `/services/loans/${uuid(loanId)}/guarantors/`)),
+
+    externalRequest: async (token:string) => z.discriminatedUnion('can_respond',[
+      z.object({can_respond:z.literal(false), status:z.string()}),
+      z.object({can_respond:z.literal(true), status:z.literal('SMS_SENT'),borrower_name:z.string(),
+        sacco_name:z.string(),guarantee_amount:decimal,loan_amount:decimal,term_months:z.number().int(),expires_at:z.string()}),
+    ]).parse(await apiCall('GET', `/guarantors/external/respond/${encodeURIComponent(requiredString(token))}/`)),
+
     respondToExternalGuarantorRequest: (responseToken: string, action: 'accept' | 'decline', notes?: string) =>
-      apiCall<{ message: string }>('POST', `/guarantors/external/respond/${responseToken}/`, {
+      apiCall<{ message: string }>('POST', `/guarantors/external/respond/${encodeURIComponent(requiredString(responseToken))}/`, {
         action: action === 'accept' ? 'ACCEPT' : 'DECLINE',
         notes: notes,
       }),
@@ -2383,12 +2340,7 @@ export const api = {
     // APPROVE flow (they'll see it in their own guarantor statement) before
     // the old one is released.
     //
-    // NOTE: there is no endpoint anywhere that lists a loan's current
-    // guarantors back to the borrower (LoanDetailSerializer has no
-    // guarantors field, and GuarantorRequestView is POST-only) — the
-    // caller must already know the old guarantor's own row id
-    // (`guarantorId` below, not their user id), which today only a
-    // backend addition (or a support channel) can supply.
+    // Use the pledge ID from guarantorCover.
     requestGuarantorSubstitution: (loanId: string, guarantorId: string, data: { new_guarantor_user_id: string; guarantee_amount: number }) =>
       apiCall<any>('POST', `/services/loans/${uuid(loanId)}/guarantors/${uuid(guarantorId)}/substitute/`, data),
 
@@ -2397,12 +2349,7 @@ export const api = {
     // respondToGuarantorRequest exactly, but scoped to a restructure+
     // guarantor pair instead of the original request.
     //
-    // NOTE: creating a GuarantorReconsentRequest sends no notification at
-    // all (no SMS, no push, no in-app row) and there is no list endpoint
-    // for "my pending re-consents" — same shape of gap as the
-    // governance screens earlier this session. Reachable only by a link
-    // carrying restructureId/guarantorId from elsewhere (support, or a
-    // future backend notification).
+    // Both IDs are returned by getPendingConsents.
     requestGuarantorReconsentOtp: (restructureId: string, guarantorId: string) =>
       apiCall<{ detail: string }>('POST', `/services/restructures/${uuid(restructureId)}/guarantor-reconsent/${uuid(guarantorId)}/request-otp/`),
 
@@ -2414,8 +2361,26 @@ export const api = {
 
     // Self-scoped: every pledge the caller has ever made, across every
     // SACCO they've guaranteed in, plus their own guarantee capacity.
-    // Doubles as both "pending requests needing my action" (filter
-    // status === 'PENDING') and a full "my guarantees" statement.
+    getPendingConsents: async () => {
+      const request = z.object({
+        id:z.string().uuid(), loan_id:z.string().uuid(), sacco_id:z.string().uuid(),
+        borrower_name:z.string(), sacco_name:z.string(), guarantee_amount:decimal,
+      })
+      const terms = z.object({amount:decimal, interest_rate:decimal, term_months:z.number().int()})
+      return z.object({
+        total:z.number().int(),
+        guarantee_requests:request.extend({
+          loan_amount:decimal, interest_rate:decimal, term_months:z.number().int(),
+          is_substitution:z.boolean(), expires_at:z.string().nullable(),
+        }).array(),
+        reconsent_requests:request.extend({
+          restructure_id:z.string().uuid(), guarantor_id:z.string().uuid(), restructure_type:z.string(),
+          before:terms, after:terms,
+        }).array(),
+      }).refine(r => r.total === r.guarantee_requests.length + r.reconsent_requests.length)
+        .parse(await apiCall('GET','/services/guarantors/me/pending/'))
+    },
+
     getGuarantorStatement: async () => {
       const r = await apiCall<any>('GET', '/services/guarantors/me/statement/')
       return {
@@ -2805,11 +2770,11 @@ export const api = {
 
   saccoAdmin: {
     adminSaccos: async () => {
-      const result = await apiCall<{ saccos: Array<{ id: string; name: string; is_admin: boolean }> }>(
+      const result = await apiCall<{ saccos: Array<{ id: string; name: string; is_admin: boolean; roles?: string[] }> }>(
         'GET', '/accounts/me/saccos/', undefined, {
           params: { admin: 'true' },
           responseSchema: z.object({ saccos: z.array(z.object({
-            id: z.string().uuid(), name: z.string().min(1), is_admin: z.boolean(),
+            id: z.string().uuid(), name: z.string().min(1), is_admin: z.boolean(), roles: z.array(z.string()).optional(),
           })) }),
         })
       return result.saccos.filter(row => row.is_admin)
@@ -3252,7 +3217,7 @@ export const api = {
     // CRBCheckView (IsSaccoAdmin). Runs a Metropol credit check and stores the
     // result; a cached result within 30 days is returned unless force_refresh.
     // A CRB check record MUST exist before a loan can be moved to APPROVED.
-    runCRBCheck: (loanId: string, opts?: { force_refresh?: boolean }) =>
+    runCRBCheck: (loanId: string, opts?: { force_refresh?: boolean; reason?: string }) =>
       apiCall<{
         id: string
         score: number | null
@@ -3262,7 +3227,7 @@ export const api = {
         reference: string | null
         checked_at: string
         cached: boolean
-      }>('POST', `/services/loans/${uuid(loanId)}/crb-check/`, undefined, {
+      }>('POST', `/services/loans/${uuid(loanId)}/crb-check/`, opts?.force_refresh ? { reason: z.string().trim().min(1).parse(opts.reason) } : undefined, {
         params: opts?.force_refresh ? { force_refresh: 'true' } : undefined,
       }),
 
@@ -3338,9 +3303,22 @@ export const api = {
       return validated(z.array(z.object({
         id: z.string().uuid(), amount: decimal, payout_method: z.enum(['BANK', 'B2C']),
         status: z.enum(['PENDING_APPROVAL', 'APPROVED', 'LIQUIDITY_HOLD', 'PAYOUT_INITIATED', 'PAID', 'FAILED']),
+        approval_status: z.string().nullish(), needs_resubmission: z.boolean().optional(),
         due_date: z.string().nullish(), sla_breached_at: z.string().nullish(),
         payout_reference: z.string().nullish(), paid_at: z.string().nullish(), created_at: z.string().optional(),
       })), rows)
+    },
+
+    resubmitRefund: (id: string, code?: string) => {
+      const saccoId = uuid(getSaccoId() ?? '')
+      return apiCall('POST', `/services/refunds/${uuid(id)}/resubmit/`,
+        code === undefined ? {} : {verification_code: z.string().trim().min(1).parse(code)}, {
+          saccoId,
+          responseSchema: z.object({
+            id: z.literal(id), status: z.literal('PENDING_APPROVAL'),
+            approval_status: z.literal('PENDING'), needs_resubmission: z.literal(false),
+          }),
+        })
     },
 
     markRefundBankPayout: async (id: string, bankReference: string) => {
@@ -3487,6 +3465,11 @@ export const api = {
         form,
       )
     },
+
+    listRemittances: async (employer:string) => z.array(z.object({
+      id:z.string().uuid(), employer:z.literal(uuid(employer)), period:z.string(), file_name:z.string(),
+      status:z.string(), total_rows:z.number().int(), error_count:z.number().int(),
+    })).parse(await listRows('/checkoff/remittances/',{employer},uuid(getSaccoId() ?? ''))),
 
     getRemittanceImport: async (id: string) => {
       const r = await apiCall<any>('GET', `/checkoff/remittances/${uuid(id)}/`)
@@ -3846,12 +3829,14 @@ export const api = {
     // on any invoice endpoint). InvoiceListView accepts ?status=, ?billing_month=
     // and — for a super admin — ?sacco_id=.
     getInvoices: async (params?: { status?: string; billing_month?: string; sacco_id?: string }) => {
-      const items = await listRows('/billing/invoices/', params)
+      const items = (await listRows('/billing/invoices/', params)).map(normalizeInvoice)
+      const scope = params?.sacco_id || getSaccoId()
+      if (scope && items.some(item => item.sacco_id !== scope)) throw new Error('Invoice SACCO mismatch.')
       return {
         count: items.length,
         next: null,
         previous: null,
-        results: items.map(normalizeInvoice),
+        results: items,
       }
     },
 
@@ -3859,6 +3844,7 @@ export const api = {
       const data = validated(invoiceSchema.extend({
         id:z.literal(uuid(id)),line_items:z.array(invoiceLine),by_type:invoiceTotals,
       }), await apiCall('GET', `/billing/invoices/${id}/`))
+      if (getSaccoId() && data.sacco_id !== getSaccoId()) throw new Error('Invoice SACCO mismatch.')
       const {line_items,by_type}=data
       checkFeeTotals(by_type,data.line_items_count,data.total_amount)
       const remaining=new Map(Object.entries(by_type).map(([type,row])=>[type,{
@@ -4335,6 +4321,17 @@ export const api = {
     // context comes from the caller's own single SACCO_ADMIN role (no
     // X-Sacco-ID header — see the interceptor's note on why that header is
     // never sent), which SaccoScopedMixin accepts for a single-SACCO admin.
+    glAccounts: async () => z.array(z.object({
+      id:z.string().uuid(),code:z.string(),name:z.string(),accepts_manual_journal:z.boolean(),manual_journal_blocked_reason:z.string().nullish(),
+    })).parse(await listRows('/ledger/gl/accounts/', undefined, uuid(getSaccoId() ?? ''))),
+    journals: async (filters?:{status?:string;from?:string;to?:string}) =>
+      journal.array().parse(await listRows('/ledger/gl/manual-journals/', filters, uuid(getSaccoId() ?? ''))),
+    submitJournal: (body:z.input<typeof journalInput>, key:string) =>
+      apiCall<z.output<typeof journal>>('POST','/ledger/gl/manual-journals/',journalInput.parse(body),{
+        saccoId:uuid(getSaccoId() ?? ''),idempotencyKey:z.string().min(1).parse(key),
+        responseSchema:journal.extend({status:z.literal('PENDING_APPROVAL')}),
+      }),
+
     getGLTrialBalance: async (asOf?: string) => {
       const r = await apiCall<any>('GET', '/ledger/gl/trial-balance/', undefined, {
         params: asOf ? { as_of: asOf } : undefined,
@@ -4392,12 +4389,11 @@ export const api = {
         'POST', `/billing/saccos/${uuid(saccoId)}/activate-core/`, startBillingInput.parse(data),
         {responseSchema:z.object({go_live_date:z.string().date(),already_activated:z.boolean()})},
       ),
-    // ManualChargeView: every call issues a new invoice and the endpoint has no
-    // idempotency key, so callers must never retry automatically.
-    addManualCharge: (saccoId: string, data: { description: string; amount: string }) =>
+    // The form reuses the key after an uncertain outcome.
+    addManualCharge: (saccoId: string, data: { description: string; amount: string }, idempotencyKey?: string) =>
       apiCall<{ invoice_id: string; invoice_number: string }>(
         'POST', `/billing/saccos/${uuid(saccoId)}/manual-charge/`, manualCharge.parse(data),
-        {responseSchema:z.object({invoice_id:z.string().uuid(),invoice_number:z.string().min(1)})},
+        {idempotent:true, idempotencyKey, responseSchema:z.object({invoice_id:z.string().uuid(),invoice_number:z.string().min(1)})},
       ),
     getDashboard: async () => {
       const overview = await apiCall<any>('GET', '/management/superadmin/overview/')
@@ -4570,11 +4566,11 @@ export const api = {
     // payment and immediately clears the SACCO's billing suspension.
     // payment_method ∈ mpesa | bank | internal; amount must be >= invoice total.
     markInvoicePaid: (id: string, data: { amount: number; payment_ref: string; payment_method: 'mpesa' | 'bank' | 'internal' }) =>
-      apiCall<{ detail: string; invoice_id: string; payment_id: string; status: string }>(
+      apiCall<{ detail: string; invoice_id: string; payment_id: string; status: string; sacco_is_billing_suspended: boolean }>(
         'POST',
         `/billing/invoices/${uuid(id)}/mark-paid/`,
         { amount: billingAmount.parse(data.amount), payment_ref: z.string().trim().min(1).max(100).parse(data.payment_ref), payment_method: data.payment_method },
-        {responseSchema:z.object({invoice_id:z.literal(id),payment_id:z.string().uuid(),status:z.literal('paid'),detail:z.string()})},
+        {responseSchema:z.object({invoice_id:z.literal(id),payment_id:z.string().uuid(),status:z.literal('paid'),detail:z.string(),sacco_is_billing_suspended:z.boolean()})},
       ),
 
     resendInvoice: (id: string) =>
@@ -4941,6 +4937,11 @@ export const api = {
   // ─── P22 GOVERNANCE, MEETINGS & ELECTIONS ──────────────────────────────────
 
   governance: {
+    myMeetings: async (when:'upcoming'|'past', sacco?:string) => z.array(z.object({
+      id:z.string().uuid(),sacco:z.string().uuid(),sacco_name:z.string(),meeting_type:z.string(),title:z.string(),
+      scheduled_at:z.string(),venue_or_mode:z.string(),checked_in:z.boolean(),can_check_in:z.boolean(),
+      status:z.string(),agenda:z.array(z.object({order:z.number(),title:z.string(),description:z.string()})),
+    })).parse(await listRows('/governance/my-meetings/',{when,sacco})),
     getMeetings: () =>
       listRows('/governance/meetings/'),
 
@@ -5812,6 +5813,11 @@ export const api = {
     // existing request at 200 rather than creating a duplicate.
     requestCreditScoreExplanation: (scoreId: string, memberStatement?: string) =>
       apiCall<any>('POST', `/creditbureau/credit-scores/${uuid(scoreId)}/explanation-requests/`, { member_statement: memberStatement }),
+    openExplanations: async () => z.array(z.object({
+      id:z.string().uuid(), member_number:z.string(), member_name:z.string(), member_statement:z.string().nullish(),
+      band:z.string(), status:z.enum(['SUBMITTED','UNDER_REVIEW']),
+    })).parse(await listRows('/creditbureau/explanation-requests/',{status:'SUBMITTED,UNDER_REVIEW'},uuid(getSaccoId() ?? ''))),
+
     resolveCreditScoreExplanation: (id: string, data: { status?: 'SUBMITTED' | 'UNDER_REVIEW' | 'RESOLVED'; resolution_notes?: string }) =>
       apiCall<any>('PATCH', `/creditbureau/explanation-requests/${uuid(id)}/`, data),
 

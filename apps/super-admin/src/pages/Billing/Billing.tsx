@@ -73,6 +73,10 @@ export function Billing() {
   }
 
   const handleMarkPaid = async () => {
+    if (selectedInvoice && saccoFilter && selectedInvoice.sacco_id !== saccoFilter) {
+      setNotice({ok:false,text:'Invoice does not belong to the selected SACCO. Refresh before continuing.'})
+      return
+    }
     if (!selectedInvoice || !paymentRef.trim()) {
       setNotice({ ok: false, text: 'A payment reference is required.' })
       return
@@ -82,7 +86,7 @@ export function Billing() {
         'Confirm receipt of KES ' +
           selectedInvoice.amount.toLocaleString('en-KE') +
           ' for ' +
-          selectedInvoice.invoice_number +
+          selectedInvoice.sacco_name + ' · ' + selectedInvoice.invoice_number +
           ' via ' +
           paymentMethod +
           ' (' +
@@ -98,7 +102,7 @@ export function Billing() {
         payment_ref: paymentRef.trim(),
         payment_method: paymentMethod,
       })
-      setNotice({ ok: true, text: res.detail || 'Invoice marked paid. SACCO access restored.' })
+      setNotice({ ok: true, text: res.detail || (res.sacco_is_billing_suspended ? 'Invoice marked paid. SACCO access remains suspended.' : 'Invoice marked paid.') })
       setPaymentRef('')
     } catch (err: any) {
       setNotice({ ok: false, text: err?.message || 'Failed to mark invoice paid.' })
@@ -181,9 +185,7 @@ export function Billing() {
       {!saccoFilter && (
         <p className="mb-2 text-sm">Select a SACCO to check a pricing quote or add a one-off charge.</p>
       )}
-      <p className="text-[11px] text-ink-faint mb-3">
-        Invoice records don't carry a SACCO name — filter by SACCO above to see a single SACCO's invoices.
-      </p>
+
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {/* Invoices list */}
@@ -238,6 +240,7 @@ export function Billing() {
                   >
                     <td className="py-2.5 px-3 font-medium text-xs">
                       <button className="underline">{invoice.invoice_number}</button>
+                      <div className="text-xs">{invoice.sacco_name}</div>
                       <div className="mt-1 text-ink-muted">
                         {invoiceTypeLabel(invoice.invoice_type)}
                       </div>
@@ -297,7 +300,7 @@ export function Billing() {
               <div>
                 <div className="text-xs text-ink-muted mb-1">Invoice Number</div>
                 <div className="text-sm font-medium">
-                  {selectedInvoice.invoice_number} ·{' '}
+                  {selectedInvoice.sacco_name} · {selectedInvoice.invoice_number} ·{' '}
                   {invoiceTypeLabel(selectedInvoice.invoice_type)}
                 </div>
               </div>

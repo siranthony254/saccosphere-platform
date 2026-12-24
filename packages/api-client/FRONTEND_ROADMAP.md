@@ -1,6 +1,30 @@
 # Frontend integration register
 
-The local branches form a stack. Start from the latest branch to see the combined changes. No release or backend linking is implied. The API tests use an in-memory Axios adapter with no live requests. The screen preview tests use server-rendered React. They do not cover sign-in, navigation in a browser, mobile devices, PostgreSQL or provider traffic.
+## Committed backend baseline
+
+The GitHub tip of **feat/batch-4-member-requests-and-history** at **8f25861d** includes the seven other supplied tips. It is 17 commits ahead of backend main at 222e9fd0. Confirm the deployed revision before release.
+
+| Included branch | Tip | Checks on staging |
+| --- | --- | --- |
+| fix/batch-1-security-and-access | 0bd336ca | Staff MFA enrollment and verification, member-only loan product IDs and guarantor requirements |
+| fix/batch-2-money-correctness | 22f37bf8 | Duplicate manual charge retries, invoice ownership and the suspension flag after payment |
+| fix/batch-3-refunds-and-penalties | 0c78063a | Expired refund approval, step-up and conflict on repeat submission. Verify penalty reversal in the backend ledger |
+| fix/batch-3-billing-proof | fcc8e514 | Signed billing activation, changed fee conflict and paid CRB refresh with reason |
+| feat/batch-4-app-endpoints | 53e14b63 | Admin SACCO selection, exact slugs, unset joining terms and inclusive Nairobi transaction dates |
+| fix/loan-application-error | 92f247ef | Verify that a notification failure after saving a loan still returns a successful application |
+| fix/sign-up-codes | 8d6ddb5a | Request two codes on the same channel within 30 seconds and confirm the first works. Verify delivery failures with a test provider |
+| feat/batch-4-member-requests-and-history | 8f25861d | Guarantor consents, expired links, dividend destinations, meeting check-in, remittance history, score requests, journals, support and pilot links |
+
+### Release checks
+
+- Use two SACCOs, one conventional administrator, a delegated role and a member. Verify that changing the active SACCO clears private data. Batch 4 uses the verified SACCO_ADMIN role for screens that gained explicit permissions in F02. Screen checks are separate from the permission list returned by Django.
+- Run a journal through submission, verification, approval by a second administrator and posting. Reconcile the posting against the ledger. Test rejection and an accounting period that closes while approval is pending.
+- Confirm one invoice after a lost response and a same-form retry. Reloading the page clears the retry key. Check invoice history before starting a new submission.
+- The F01–F03 references below describe local work beyond the supplied tips. Enable featureSwitches, roleTemplates and branches in packages/schemas/src/expansion.ts when the corresponding routes are deployed. Verify the permission catalogue has been synced.
+
+### Test coverage
+
+Git ancestry and simulated requests cannot verify a running deployment. The API tests use an in-memory Axios adapter with no live requests. The screen preview tests use server-rendered React. They do not cover sign-in, navigation in a browser, mobile devices, PostgreSQL or provider traffic.
 
 ## Contract confirmations before linking
 

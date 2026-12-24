@@ -92,7 +92,7 @@ export default function ApplyStep1Screen() {
   const saccoName = slug?.toUpperCase() ?? 'SACCO'
   const contributionNumber = Number(contribution.replace(/[^0-9]/g, ''))
   const incomeNumber = Number(monthlyIncome.replace(/[^0-9]/g, ''))
-  const minContribution = config?.membership.min_monthly_contribution_kes ?? 1000
+  const minContribution = config?.membership.min_monthly_contribution_kes
 
   const requiredCustomFieldsValid =
     config?.membership.additional_fields
@@ -112,7 +112,7 @@ export default function ApplyStep1Screen() {
 
   const canContinue =
     Boolean(employer && employmentType && incomeNumber >= 0) &&
-    contributionNumber >= minContribution &&
+    !!config && !!contribution.trim() && contributionNumber >= (minContribution ?? 0) &&
     requiredCustomFieldsValid
 
   const handleContinue = () => {
@@ -284,7 +284,7 @@ export default function ApplyStep1Screen() {
 
         <View className="mx-4 mb-4">
           <Text className="text-xs font-medium mb-1" style={{ color: c.textMuted }}>
-            Monthly contribution (min KES {minContribution.toLocaleString()})
+            Monthly contribution {minContribution == null ? '' : '(min KES ' + minContribution.toLocaleString() + ')'}
           </Text>
           <TextInput
             className="border rounded-xl p-2.5 text-xs"
@@ -296,8 +296,7 @@ export default function ApplyStep1Screen() {
             keyboardType="numeric"
           />
           <Text className="text-xs mt-1.5" style={{ color: c.accent }}>
-            This will be deducted via M-Pesa on the {config?.contributions.deduction_day ?? 25}th of
-            each month
+            {config?.contributions.deduction_day ? 'Monthly contribution day · ' + config.contributions.deduction_day : 'Confirm the payment schedule with your SACCO.'}
           </Text>
         </View>
 

@@ -1,3 +1,4 @@
+import { usePermission } from '../../hooks/useCapabilities'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
@@ -86,16 +87,17 @@ export function CreditBureau() {
     onError: (err: any) => notify(err?.message || 'Failed to record this review — if you\'re overriding the score, the reason needs to be at least 10 characters.'),
   })
 
-  // There is no list endpoint for explanation requests anywhere in this
-  // backend — a member's request only surfaces via whatever notification
-  // channel points an officer at it, so this resolves by ID (e.g. from a
-  // support ticket), not from a discoverable queue.
+  const canResolve = usePermission('CREDIT_SCORE_EXPLANATION_RESOLVE')
+  const requests = useQuery({
+    queryKey:['open-explanations'], queryFn:api.creditbureau.openExplanations,
+    enabled:canResolve && activeTab === 'scores',
+  })
   const [explanationRequestId, setExplanationRequestId] = useState('')
   const [explanationNotes, setExplanationNotes] = useState('')
   const resolveExplanationMutation = useMutation({
     mutationFn: (data: { status: 'UNDER_REVIEW' | 'RESOLVED' }) =>
       api.creditbureau.resolveCreditScoreExplanation(explanationRequestId, { status: data.status, resolution_notes: explanationNotes || undefined }),
-    onSuccess: () => { setExplanationRequestId(''); setExplanationNotes(''); notify('Explanation request updated.') },
+    onSuccess: () => { setExplanationRequestId(''); setExplanationNotes(''); requests.refetch(); notify('Explanation request updated.') },
     onError: (err: any) => notify(err?.message || 'Failed to update this request.'),
   })
 
@@ -182,13 +184,18 @@ export function CreditBureau() {
             <div className="border-t pt-3 space-y-2">
               <div className="font-bold text-ink flex items-center gap-1.5">
                 Answer a Member's Question About Their Score
-                <InfoTip text="There's no list of these to browse — a member's request only reaches you through whatever notification or support ticket told you about it. Paste in the ID from that message." label="Why there's no list here" />
               </div>
-              <input type="text" placeholder="Explanation request ID" value={explanationRequestId} onChange={(e) => setExplanationRequestId(e.target.value)} className="w-full p-2 border rounded bg-white font-mono" />
+              {requests.isError && <p role="alert">Unable to load explanation requests.</p>}
+              <select aria-label="Explanation request" className="w-full p-2 border rounded bg-white"
+                value={explanationRequestId} onChange={e=>{setExplanationRequestId(e.target.value); setExplanationNotes('')}}>
+                <option value="">{canResolve ? 'Choose an open request' : 'Your role cannot resolve requests'}</option>
+                {requests.data?.map(r=><option key={r.id} value={r.id}>{r.member_name} · {r.member_number} · {r.band} · {r.status}</option>)}
+              </select>
+              <p>{requests.data?.find(r=>r.id===explanationRequestId)?.member_statement}</p>
               <input type="text" placeholder="Resolution notes (optional)" value={explanationNotes} onChange={(e) => setExplanationNotes(e.target.value)} className="w-full p-2 border rounded bg-white" />
               <div className="flex gap-2">
-                <button onClick={() => explanationRequestId && resolveExplanationMutation.mutate({ status: 'UNDER_REVIEW' })} disabled={!explanationRequestId} className="flex-1 py-1.5 bg-amber-600 text-white font-bold rounded cursor-pointer">Mark Under Review</button>
-                <button onClick={() => explanationRequestId && resolveExplanationMutation.mutate({ status: 'RESOLVED' })} disabled={!explanationRequestId} className="flex-1 py-1.5 bg-mint-600 text-white font-bold rounded cursor-pointer">Resolve</button>
+                <button onClick={() => explanationRequestId && resolveExplanationMutation.mutate({ status: 'UNDER_REVIEW' })} disabled={!canResolve || requests.isError || resolveExplanationMutation.isPending || !requests.data?.some(r=>r.id===explanationRequestId)} className="flex-1 py-1.5 bg-amber-600 text-white font-bold rounded cursor-pointer">Mark Under Review</button>
+                <button onClick={() => explanationRequestId && resolveExplanationMutation.mutate({ status: 'RESOLVED' })} disabled={!canResolve || requests.isError || resolveExplanationMutation.isPending || !requests.data?.some(r=>r.id===explanationRequestId)} className="flex-1 py-1.5 bg-mint-600 text-white font-bold rounded cursor-pointer">Resolve</button>
               </div>
             </div>
           </div>
