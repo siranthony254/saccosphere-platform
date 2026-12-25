@@ -13,6 +13,8 @@ export const capabilityExtras = z.object({
     branches:z.array(z.object({id:z.string().uuid(),name:z.string(),code:z.string(),region_id:z.string().uuid().nullable()}))
   }).nullish(),
   features_version: z.number().int().nullish(),
+  // P24: sector modules (packs) and whether each is switched on.
+  modules: z.array(z.object({ code: z.string(), name: z.string(), enabled: z.boolean() }).passthrough()).optional(),
   // F-16: the active SACCO's country (null without one; absent on older servers).
   country: z.object({
     code: z.string(), name: z.string(), currency_code: z.string(), currency_minor_units: z.number().int(),
@@ -22,6 +24,11 @@ export const capabilityExtras = z.object({
 })
 export type CapabilityExtras = z.infer<typeof capabilityExtras>
 export const defaultTerms = { organisation: 'SACCO', organisations: 'SACCOs', member: 'member', members: 'members' }
+
+/** True when this SACCO has the sector module (e.g. 'agriculture.dairy') switched on. */
+export function moduleOn(payload: CapabilityExtras | undefined, code: string) {
+  return Boolean(payload?.modules?.some(m => m.code === code && m.enabled))
+}
 
 export function featureState(payload: CapabilityExtras | undefined, code: string) {
   if (!payload) return { enabled: false, reason: null }

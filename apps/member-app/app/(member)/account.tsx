@@ -1,5 +1,5 @@
-import { availableApis } from '@saccosphere/schemas'
-import { useMemberFeatures } from '../../hooks/useSaccoCapabilities'
+import { availableApis, moduleOn } from '@saccosphere/schemas'
+import { useMemberFeatures, useSaccoCapabilities } from '../../hooks/useSaccoCapabilities'
 import { MoveBranch } from '../../components/MoveBranch'
 /**
  * Account tab: who the member is, their SACCOs, security, privacy and support.
@@ -168,6 +168,7 @@ export default function AccountScreen() {
                   <SaccoAction label="Pay" onPress={() => router.push({ pathname: '/sacco/[slug]/pay', params: { slug } })} />
                   <SaccoAction label="Statement" onPress={() => router.push({ pathname: '/sacco/[slug]/statement', params: { slug } })} />
                   <SaccoAction label="Nominees" onPress={() => router.push({ pathname: '/sacco/[slug]/membership/nominees', params: { slug } })} />
+                  <ProduceActions sacco={membership.sacco_id} slug={slug} />
                   <SaccoAction label="Leave" onPress={() => router.push({ pathname: '/sacco/[slug]/membership/exit', params: { slug } })} />
                 </View>
               </View>
@@ -193,6 +194,19 @@ export default function AccountScreen() {
       </TouchableOpacity>
     </ScrollView>
     </SafeAreaView>
+  )
+}
+
+/** "My milk" / "My coffee", shown only when this SACCO has that pack switched on. */
+function ProduceActions({ sacco, slug }: { sacco: string; slug: string }) {
+  const { data } = useSaccoCapabilities(sacco)
+  return (
+    <>
+      {availableApis.dairy && moduleOn(data, 'agriculture.dairy') &&
+        <SaccoAction label="My milk" onPress={() => router.push({ pathname: '/sacco/[slug]/milk', params: { slug } })} />}
+      {availableApis.coffee && moduleOn(data, 'agriculture.coffee') &&
+        <SaccoAction label="My coffee" onPress={() => router.push({ pathname: '/sacco/[slug]/coffee', params: { slug } })} />}
+    </>
   )
 }
 

@@ -1669,3 +1669,20 @@ test('F21 coffee: weighings, round preview and a round sent for approval',async(
   }
   assert.equal((await client.coffee.askRound(id,{grade:'CHERRY',rate_per_kg:'40',is_final:true,reason:'Board'})).number,1)
 })
+
+test('F20/F21 member: my milk and my coffee are read for the chosen SACCO',async()=>{
+  const sacco='7db65bf3-b9e9-4920-a501-adb316af4dbb'
+  handle=c=>{
+    assert.equal(c.headers.get('X-Sacco-ID'),sacco)
+    assert.equal(c.url,'/dairy/mine/');assert.equal(c.params.month,'2026-11')
+    return [200,{month:'2026-11',records:[],totals:{accepted:'0',rejected:'0',value:'0',fees:'0'},price:null,supplies_owed:'0.00',credits:[]}]
+  }
+  assert.equal((await client.dairy.mine(sacco,'2026-11')).month,'2026-11')
+  await assert.rejects(client.dairy.mine(sacco,'11/2026'))
+  handle=c=>{
+    assert.equal(c.headers.get('X-Sacco-ID'),sacco);assert.equal(c.url,'/coffee/mine/')
+    return [200,{seasons:[{id,name:'2026/27',status:'OPEN',kg_by_grade:{CHERRY:'120.00'},
+      payments:[{grade:'CHERRY',round:1,is_final:false,rate_per_kg:'40.00',amount:'4800.00',paid_on:'2026-12-20'}],weighings:[]}]}]
+  }
+  assert.equal((await client.coffee.mine(sacco)).seasons[0].payments[0].amount,'4800.00')
+})

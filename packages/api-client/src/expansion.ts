@@ -604,11 +604,11 @@ export const dairy={
     credit_limit:z.string().nullable(),credit_room:z.string().nullable(),credits:z.array(supplyCredit),
   }).parse(await apiCall('GET',dairyBase+'farmers/'+id(membership)+'/')),
   summary:async(date?:string)=>dairySummary.parse(await apiCall('GET',dairyBase+'summary/',undefined,{params:date?{date}:{}})),
-  mine:async(month?:string)=>z.object({
+  mine:async(sacco:string,month?:string)=>z.object({
     month:z.string(),records:z.array(milkRecord),
     totals:z.object({accepted:z.string(),rejected:z.string(),value:z.string(),fees:z.string()}),
     price:dairyPrice.nullable(),supplies_owed:z.string(),credits:z.array(supplyCredit),
-  }).parse(await apiCall('GET',dairyBase+'mine/',undefined,{params:month?{month:period(month)}:{}})),
+  }).parse(await apiCall('GET',dairyBase+'mine/',undefined,{saccoId:id(sacco),params:month?{month:period(month)}:{}})),
 }
 
 // F-21: coffee (cherry weighed through a season, paid per kg in rounds).
@@ -674,9 +674,9 @@ export const coffee={
   correct:async(key:string,body:{kg?:string;grade?:string;note?:string;reason:string})=>weighing.parse(await apiCall('PATCH',coffeeBase+'weighings/'+id(key)+'/',{...body,reason:why(body.reason)})),
   removeWeighing:async(key:string,reason:string)=>{await apiCall('POST',coffeeBase+'weighings/'+id(key)+'/remove/',reasoned(reason))},
   summary:async(date?:string)=>coffeeSummary.parse(await apiCall('GET',coffeeBase+'summary/',undefined,{params:date?{date}:{}})),
-  mine:async()=>z.object({seasons:z.array(z.object({
+  mine:async(sacco:string)=>z.object({seasons:z.array(z.object({
     id:uid,name:z.string(),status:z.string(),kg_by_grade:z.record(z.string(),z.string()),
     payments:z.array(z.object({grade:z.string(),round:z.number(),is_final:z.boolean(),rate_per_kg:z.string(),amount:z.string(),paid_on:z.string().nullable()})),
     weighings:z.array(z.object({date:z.string(),factory:z.string(),grade:z.string(),kg:z.string()})),
-  }))}).parse(await apiCall('GET',coffeeBase+'mine/')),
+  }))}).parse(await apiCall('GET',coffeeBase+'mine/',undefined,{saccoId:id(sacco)})),
 }
