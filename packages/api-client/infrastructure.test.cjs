@@ -1555,6 +1555,28 @@ test('F17 commercial terms send the changes, a reason and the date',async()=>{
   assert.equal((await client.commercialTerms.public()).fields[0].effect,'live')
 })
 
+test('F18 officials accept an offer with a code and notice carries a reason',async()=>{
+  const offer={id,number:'SS-OFR-2027-0001',sacco_id:id,sacco_name:'Umoja',tier_code:'MICRO',member_count:10,monthly_fee:'25000.00',
+    onboarding_fee:'30000.00',billing_cycle:'ANNUAL',yearly_price:'250000.00',terms_version:1,terms:{},note:'',valid_until:'2027-02-01',
+    status:'SENT',status_label:'Waiting',closed_reason:'',has_board_resolution:false,acceptances:[],still_needed:['2 more officials must accept'],
+    accepted_at:null,created_at:'2027-01-01T00:00:00Z',offices:[{code:'CHAIR',label:'Chair'}]}
+  handle=({url,method,data})=>{
+    assert.equal(url,'/commercial/mine/accept/');assert.equal(method,'post')
+    assert.deepEqual(JSON.parse(data),{office:'CHAIR',full_name:'Jane Chair',code:'123456'})
+    return [200,offer]
+  }
+  assert.equal((await client.contracts.accept('CHAIR','Jane Chair','123456')).number,'SS-OFR-2027-0001')
+  await assert.rejects(client.contracts.accept('CHAIR',' J '))
+  await assert.rejects(client.contracts.giveNotice('EXIT',' '))
+  handle=({url,data})=>{
+    assert.equal(url,'/billing/invoices/'+id+'/mark-paid/')
+    assert.deepEqual(JSON.parse(data),{amount:950,payment_ref:'QX1',payment_method:'bank',withholding_amount:50,withholding_certificate:'KRA-1'})
+    return [200,{invoice_id:id,payment_id:id,status:'paid',detail:'ok',sacco_is_billing_suspended:false}]
+  }
+  assert.equal((await api.superAdmin.markInvoicePaid(id,{amount:950,payment_ref:'QX1',payment_method:'bank',withholding_amount:50,withholding_certificate:'KRA-1'})).status,'paid')
+  await assert.rejects(async()=>api.superAdmin.markInvoicePaid(id,{amount:950,payment_ref:'QX1',payment_method:'bank',withholding_amount:50}))
+})
+
 test('pilot screens read prospects and only record sending',async()=>{
   const row={id,name:'Umoja',licence_type:'DT',county:'Nairobi',sector:'',contact_email:'',stage:'NOT_SENT',sent_at:null,
     first_visited_at:null,last_visited_at:null,visit_count:0,demo_opened_at:null,replied_at:null,meeting_requested_at:null,

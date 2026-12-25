@@ -20,6 +20,8 @@ export function Billing() {
   const [statusFilter, setStatusFilter] = useState('')
   const [paymentRef, setPaymentRef] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<'mpesa' | 'bank' | 'internal'>('mpesa')
+  const [withheld, setWithheld] = useState('')
+  const [certificate, setCertificate] = useState('')
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
 
   const {
@@ -98,10 +100,13 @@ export function Billing() {
     try {
       const res = await markPaid.mutateAsync({
         id: selectedInvoice.id,
-        amount: selectedInvoice.amount,
+        amount: Math.round((selectedInvoice.amount - (Number(withheld) || 0)) * 100) / 100,
         payment_ref: paymentRef.trim(),
         payment_method: paymentMethod,
+        withholding_amount: Number(withheld) || undefined,
+        withholding_certificate: certificate.trim() || undefined,
       })
+      setWithheld(''); setCertificate('')
       setNotice({ ok: true, text: res.detail || (res.sacco_is_billing_suspended ? 'Invoice marked paid. SACCO access remains suspended.' : 'Invoice marked paid.') })
       setPaymentRef('')
     } catch (err: any) {
@@ -363,6 +368,16 @@ export function Billing() {
                       </option>
                     ))}
                   </select>
+                  <details className="text-[12px]">
+                    <summary className="cursor-pointer">The SACCO withheld tax (5% withholding certificate)</summary>
+                    <div className="mt-1 grid gap-1">
+                      <input className="w-full py-1.5 px-2 border border-mid rounded-lg text-[13px] outline-none" type="number" step="0.01" min="0"
+                        placeholder="Amount withheld (KES)" value={withheld} onChange={(e) => setWithheld(e.target.value)} />
+                      <input className="w-full py-1.5 px-2 border border-mid rounded-lg text-[13px] outline-none" maxLength={60}
+                        placeholder="KRA withholding certificate number" value={certificate} onChange={(e) => setCertificate(e.target.value)} />
+                      <p className="text-ink-muted">The cash received plus the amount withheld must cover the invoice total.</p>
+                    </div>
+                  </details>
                   <button
                     onClick={handleMarkPaid}
                     disabled={markPaid.isPending || checkingInvoice || listError || !paymentRef.trim()}

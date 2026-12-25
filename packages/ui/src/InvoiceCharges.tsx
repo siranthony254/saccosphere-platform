@@ -13,12 +13,14 @@ const labels: Record<string, string> = {
   connect_monthly_fee: 'Connect monthly service fees',
   connect_activation_fee: 'One-time Connect activation',
   manual_charge: 'One-off charge',
+  annual_subscription_fee: 'Yearly subscription',
 }
 const invoiceTypes: Record<string, string> = {
   RECURRING: 'Monthly',
   ONBOARDING: 'One-time onboarding',
   CONNECT_ACTIVATION: 'One-time Connect activation',
   MANUAL_CHARGE: 'One-off charge',
+  ANNUAL_SUBSCRIPTION: 'Yearly subscription',
 }
 export const invoiceTypeLabel = (type: string) => invoiceTypes[type] ?? type
 const money = (n: number) =>

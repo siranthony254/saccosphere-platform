@@ -82,12 +82,14 @@ export function useAddManualCharge() {
 export function useMarkInvoicePaid() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, amount, payment_ref, payment_method }: {
+    mutationFn: ({ id, amount, payment_ref, payment_method, withholding_amount, withholding_certificate }: {
       id: string
       amount: number
       payment_ref: string
       payment_method: 'mpesa' | 'bank' | 'internal'
-    }) => api.superAdmin.markInvoicePaid(id, { amount, payment_ref, payment_method }),
+      withholding_amount?: number
+      withholding_certificate?: string
+    }) => api.superAdmin.markInvoicePaid(id, { amount, payment_ref, payment_method, withholding_amount, withholding_certificate }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['invoices'] })
       qc.invalidateQueries({ queryKey: ['invoice'] })

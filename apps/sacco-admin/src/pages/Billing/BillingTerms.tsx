@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { commercialTerms } from '@saccosphere/api-client'
 import { RedWarning } from '@saccosphere/ui'
+import { OfferAndContract } from './OfferAndContract'
 
 const show = (value: unknown): string => {
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
@@ -25,6 +26,7 @@ export function BillingTerms() {
         {' '}Your signed contract takes priority where it says something different.
       </p>
     </div>
+    <OfferAndContract />
     {d.scheduled.length > 0 && <div className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">
       <p className="font-medium">Coming changes</p>
       {d.scheduled.map(s => <p key={s.number}>From {s.effective_from}: {s.changes.map(c => `${c.label}: ${show(c.old)} → ${show(c.new)}`).join('; ')}</p>)}

@@ -1,7 +1,7 @@
 import { branch, region, publicBranch } from '@saccosphere/schemas'
 import { z } from 'zod'
 import { organisationPreview, organisationType, queuedApproval, type OrganisationType } from '@saccosphere/schemas'
-import { apiCall } from './core'
+import { apiCall, axiosInstance } from './core'
 
 const id = (value: string) => z.string().uuid().parse(value)
 const required = (value: string) => z.string().trim().min(1).parse(value)
@@ -382,6 +382,54 @@ export const commercialTerms={
   history:()=>rows('/commercial/terms/history/',termsVersion),
   change:async(changes:Record<string,unknown>,reason:string,effectiveFrom?:string)=>termsVersion.extend({error_code:z.string().optional()}).parse(
     await apiCall('POST','/commercial/terms/',{changes,reason:why(reason),...(effectiveFrom?{effective_from:effectiveFrom}:{})})),
+}
+
+// F-18 offers and contracts. A SACCO's officials accept with a one-time code (428 until given).
+const money=z.string().nullable()
+const offer=z.object({
+  id:uid,number:z.string(),sacco_id:uid,sacco_name:z.string(),tier_code:z.string(),member_count:z.number().int(),
+  monthly_fee:money,onboarding_fee:money,billing_cycle:z.enum(['MONTHLY','ANNUAL']),yearly_price:money,
+  terms_version:z.number().int().nullable(),terms:z.record(z.string(),z.unknown()),note:z.string(),valid_until:z.string(),
+  status:z.enum(['SENT','ACCEPTED','EXPIRED','WITHDRAWN']),status_label:z.string(),closed_reason:z.string(),
+  has_board_resolution:z.boolean(),
+  acceptances:z.array(z.object({office:z.string(),office_label:z.string(),full_name:z.string(),code_confirmed:z.boolean(),accepted_at:z.string()})),
+  still_needed:z.array(z.string()),accepted_at:z.string().nullable(),created_at:z.string(),
+  offices:z.array(z.object({code:z.string(),label:z.string()})),
+})
+export type CommercialOffer=z.infer<typeof offer>
+const contract=z.object({
+  id:uid,sacco_id:uid,sacco_name:z.string(),status:z.enum(['ACTIVE','ENDING','ENDED']),status_label:z.string(),
+  starts_on:z.string(),term_start:z.string(),term_end:z.string(),renewals:z.number().int(),
+  billing_cycle:z.enum(['MONTHLY','ANNUAL']),next_billing_cycle:z.enum(['MONTHLY','ANNUAL']).nullable(),
+  terms_version:z.number().int().nullable(),auto_renew:z.boolean(),non_renewal_notice_days:z.number().int(),
+  exit_notice_days:z.number().int(),notice_kind:z.enum(['NON_RENEWAL','EXIT']).nullable(),notice_reason:z.string(),
+  notice_given_at:z.string().nullable(),ends_on:z.string().nullable(),refund_due:money,
+  refund_workings:z.record(z.string(),z.unknown()),refund_paid_reference:z.string(),
+  data_export_until:z.string().nullable(),data_deletion_due:z.string().nullable(),data_deleted_at:z.string().nullable(),
+})
+export type SaccoContract=z.infer<typeof contract>
+const reasoned=(reason:string)=>({reason:why(reason)})
+export const contracts={
+  offers:async(params:{sacco?:string;status?:string}={})=>z.array(offer).parse(await apiCall('GET','/commercial/offers/',undefined,{params})),
+  makeOffer:async(sacco:string,billingCycle:'MONTHLY'|'ANNUAL',note='')=>offer.parse(await apiCall('POST','/commercial/offers/',{sacco_id:id(sacco),billing_cycle:billingCycle,note})),
+  withdrawOffer:async(key:string,reason:string)=>offer.parse(await apiCall('POST','/commercial/offers/'+id(key)+'/withdraw/',reasoned(reason))),
+  downloadResolution:async(key:string)=>{
+    const response=await axiosInstance.get('/commercial/offers/'+id(key)+'/resolution/',{responseType:'blob'})
+    const name=String(response.headers?.['content-disposition']??'').match(/filename="?([^";]+)"?/i)?.[1]??'board-resolution'
+    return {blob:response.data as Blob,filename:name}
+  },
+  list:async(status?:string)=>z.array(contract).parse(await apiCall('GET','/commercial/contracts/',undefined,{params:status?{status}:{}})),
+  setCycle:async(sacco:string,cycle:'MONTHLY'|'ANNUAL')=>contract.parse(await apiCall('POST','/commercial/contracts/'+id(sacco)+'/cycle/',{billing_cycle:cycle})),
+  notice:async(sacco:string,kind:'NON_RENEWAL'|'EXIT',reason:string)=>contract.parse(await apiCall('POST','/commercial/contracts/'+id(sacco)+'/notice/',{kind,...reasoned(reason)})),
+  cancelNotice:async(sacco:string,reason:string)=>contract.parse(await apiCall('POST','/commercial/contracts/'+id(sacco)+'/cancel-notice/',reasoned(reason))),
+  refundPaid:async(sacco:string,reference:string)=>contract.parse(await apiCall('POST','/commercial/contracts/'+id(sacco)+'/refund-paid/',{reference:z.string().trim().min(3).parse(reference)})),
+  dataDeleted:async(sacco:string,reason:string)=>contract.parse(await apiCall('POST','/commercial/contracts/'+id(sacco)+'/data-deleted/',reasoned(reason))),
+  // The SACCO's own side (X-Sacco-ID is added by apiCall).
+  mine:async()=>z.object({offer:offer.nullable(),contract:contract.nullable()}).parse(await apiCall('GET','/commercial/mine/')),
+  accept:async(office:string,fullName:string,code?:string)=>offer.parse(await apiCall('POST','/commercial/mine/accept/',
+    {office,full_name:z.string().trim().min(3,'Enter your full name.').parse(fullName),...(code?{code}:{})})),
+  uploadResolution:async(file:File)=>{const form=new FormData();form.append('file',file);return offer.parse(await apiCall('POST','/commercial/mine/resolution/',form))},
+  giveNotice:async(kind:'NON_RENEWAL'|'EXIT',reason:string,code?:string)=>contract.parse(await apiCall('POST','/commercial/mine/notice/',{kind,...reasoned(reason),...(code?{code}:{})})),
 }
 
 // Members leaving: admins finalize each exit once its notice period is over.

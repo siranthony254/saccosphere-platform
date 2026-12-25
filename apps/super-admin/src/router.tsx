@@ -4,6 +4,7 @@ import { CountryRules } from './pages/Rules/CountryRules'
 import { PilotOutreach } from './pages/Leads/PilotOutreach'
 import { Countries } from './pages/Countries/Countries'
 import { CommercialTerms } from './pages/Commercial/CommercialTerms'
+import { Contracts } from './pages/Commercial/Contracts'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppShell } from './components/layout/AppShell'
 import { RequireAuth } from './components/auth/RequireAuth'
@@ -69,6 +70,7 @@ export const router = createBrowserRouter([
       { path: 'pilot', element: <PilotOutreach /> },
       { path: 'countries', element: <Countries /> },
       { path: 'commercial-terms', element: <CommercialTerms /> },
+      { path: 'contracts', element: <Contracts /> },
       { path: 'demo-requests', element: <DemoRequests /> },
       { path: 'member-requests', element: <MemberRequests /> },
       { path: 'sacco-support', element: <SaccoSupport /> },

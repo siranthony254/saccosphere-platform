@@ -333,7 +333,7 @@ const invoiceTotals = z.record(z.object({
 const invoiceSchema = z.object({
   sacco_id:z.string().uuid(), sacco_name:z.string().trim().min(1),
   id:z.string().uuid(), invoice_number:z.string().min(1),
-  invoice_type:z.enum(['RECURRING','ONBOARDING','CONNECT_ACTIVATION','MANUAL_CHARGE']),
+  invoice_type:z.enum(['RECURRING','ONBOARDING','CONNECT_ACTIVATION','MANUAL_CHARGE','ANNUAL_SUBSCRIPTION']),
   billing_month:z.string().date(), total_amount:billingAmount,
   status:z.enum(['draft','sent','paid','overdue','suspended']),
   due_date:z.string().date(), sent_at:z.string().nullable(), paid_at:z.string().nullable(),
@@ -346,6 +346,7 @@ const invoiceSchema = z.object({
 // Each one-time invoice type holds only its own kind of line; monthly invoices hold none of them.
 const oneTimeLine:Record<string,string> = {
   ONBOARDING:'onboarding_fee', CONNECT_ACTIVATION:'connect_activation_fee', MANUAL_CHARGE:'manual_charge',
+  ANNUAL_SUBSCRIPTION:'annual_subscription_fee',
 }
 const invoiceLine = z.object({
   transaction_type:z.string().min(1), gross_amount:billingAmount, net_amount:billingAmount,
@@ -4610,11 +4611,13 @@ export const api = {
     // MonthlySaccoInvoice) so the id from getInvoices is valid. Records the
     // payment and immediately clears the SACCO's billing suspension.
     // payment_method ∈ mpesa | bank | internal; amount must be >= invoice total.
-    markInvoicePaid: (id: string, data: { amount: number; payment_ref: string; payment_method: 'mpesa' | 'bank' | 'internal' }) =>
+    // F-18: withholding_amount (with its KRA certificate) counts towards the total.
+    markInvoicePaid: (id: string, data: { amount: number; payment_ref: string; payment_method: 'mpesa' | 'bank' | 'internal'; withholding_amount?: number; withholding_certificate?: string }) =>
       apiCall<{ detail: string; invoice_id: string; payment_id: string; status: string; sacco_is_billing_suspended: boolean }>(
         'POST',
         `/billing/invoices/${uuid(id)}/mark-paid/`,
-        { amount: billingAmount.parse(data.amount), payment_ref: z.string().trim().min(1).max(100).parse(data.payment_ref), payment_method: data.payment_method },
+        { amount: billingAmount.parse(data.amount), payment_ref: z.string().trim().min(1).max(100).parse(data.payment_ref), payment_method: data.payment_method,
+          ...(data.withholding_amount ? { withholding_amount: billingAmount.parse(data.withholding_amount), withholding_certificate: z.string().trim().min(1,'Enter the withholding certificate number.').max(60).parse(data.withholding_certificate ?? '') } : {}) },
         {responseSchema:z.object({invoice_id:z.literal(id),payment_id:z.string().uuid(),status:z.literal('paid'),detail:z.string(),sacco_is_billing_suspended:z.boolean()})},
       ),
 
