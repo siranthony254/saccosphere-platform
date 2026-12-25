@@ -5,6 +5,10 @@
 //
 // Kenya is UTC+3 all year with no daylight saving, so a fixed offset is exact
 // and avoids depending on Intl time-zone support (patchy on Hermes).
+//
+// F-23: the backend now uses each SACCO's country time zone. Only countries
+// on Nairobi's clock can open (readiness TIMEZONE_NOT_SUPPORTED), so this
+// offset is right for every open country. Change it when that block is lifted.
 const NAIROBI_OFFSET_MS = 3 * 60 * 60 * 1000
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})/
 

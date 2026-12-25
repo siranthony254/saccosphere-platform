@@ -169,7 +169,7 @@ export function RuleBookView({ title, intro, asOf, groups, mode, onSubmit, extra
     <header className="grid gap-2">
       <h1 className="text-xl font-bold">{title}</h1>
       <div className="text-sm text-gray-700">{intro}</div>
-      {asOf && <p className="text-xs text-gray-500">Values as at {asOf} (Nairobi date).</p>}
+      {asOf && <p className="text-xs text-gray-500">Values as at {asOf} (local business date).</p>}
       {legal && <RedWarning>
         Rules marked "Subject to legal confirmation" follow the law as currently published. They may change when new
         regulations or court decisions are published. Check with your lawyer before relying on them.
