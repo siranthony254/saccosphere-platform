@@ -6,6 +6,15 @@ import { InfoTip } from '@saccosphere/ui'
 import { useMembers } from '../../hooks/useMembers'
 import { ModuleGate } from '../../components/ui/ModuleGate'
 import { currencyCode } from '@saccosphere/config'
+import { useFeature } from '../../hooks/useCapabilities'
+
+type PayoutDest = 'FOSA' | 'BOSA' | 'MPESA' | 'DIRECT'
+const DEST_LABEL: Record<string, string> = {
+  BOSA: 'BOSA savings', FOSA: 'FOSA account', MPESA: 'M-Pesa through FOSA', DIRECT: 'Straight to M-Pesa',
+}
+const PAYOUT_LABEL: Record<string, string> = {
+  NOT_SENT: 'Not sent yet', SENT: 'Sent, waiting for M-Pesa', PAID: 'Paid', FAILED: 'Refused by M-Pesa',
+}
 
 type PickedMember = { id: string; memberNumber: string; label: string }
 
@@ -65,7 +74,11 @@ export function AgriculturePack() {
   const [selectedBuyer, setSelectedBuyer] = useState('')
   const [payoutStart, setPayoutStart] = useState('2026-10-01')
   const [payoutEnd, setPayoutEnd] = useState('2026-10-31')
-  const [payoutDest, setPayoutDest] = useState<'FOSA' | 'BOSA' | 'MPESA'>('BOSA')
+  // F-25: an organisation without savings (a cooperative) pays farmers
+  // straight to M-Pesa; savings destinations are hidden for it.
+  const hasSavings = useFeature('SAVINGS').enabled
+  const [payoutDestChoice, setPayoutDest] = useState<PayoutDest | null>(null)
+  const payoutDest: PayoutDest = payoutDestChoice ?? (hasSavings ? 'BOSA' : 'DIRECT')
 
   // Deliveries tab state
   const [deliveryBuyerId, setDeliveryBuyerId] = useState('')
@@ -222,7 +235,7 @@ export function AgriculturePack() {
   })
 
   const createPayoutRunMutation = useMutation({
-    mutationFn: (data: { buyer: string; period_start: string; period_end: string; destination: 'FOSA' | 'BOSA' | 'MPESA' }) =>
+    mutationFn: (data: { buyer: string; period_start: string; period_end: string; destination: PayoutDest }) =>
       api.agriculture.createPayoutRun(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['agri-payout-runs'] })
@@ -230,6 +243,16 @@ export function AgriculturePack() {
       setTimeout(() => setMsg(null), 4000)
     },
     onError: (err: any) => setMsg(err?.message || 'Failed to create payout run.'),
+  })
+
+  const resendPayoutLineMutation = useMutation({
+    mutationFn: (v: { runId: string; membershipId: string }) => api.agriculture.resendPayoutLine(v.runId, v.membershipId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['agri-payout-runs'] })
+      setMsg('Payment sent to M-Pesa again.')
+      setTimeout(() => setMsg(null), 4000)
+    },
+    onError: (err: any) => setMsg(err?.message || 'Could not send the payment again.'),
   })
 
   const approvePayoutRunMutation = useMutation({
@@ -664,10 +687,16 @@ export function AgriculturePack() {
                 onChange={(e) => setPayoutDest(e.target.value as any)}
                 className="w-full p-2 border rounded bg-white"
               >
-                <option value="BOSA">BOSA Savings Account</option>
-                <option value="FOSA">FOSA Account (DT-SACCO Only)</option>
-                <option value="MPESA">Direct M-Pesa B2C (DT-SACCO Only)</option>
+                <option value="DIRECT">Straight to the farmer's M-Pesa (any licence)</option>
+                {hasSavings && <option value="BOSA">BOSA Savings Account</option>}
+                {hasSavings && <option value="FOSA">FOSA Account (DT-SACCO Only)</option>}
+                {hasSavings && <option value="MPESA">M-Pesa through FOSA (DT-SACCO Only)</option>}
               </select>
+              {payoutDest === 'DIRECT' && (
+                <p className="mt-1 text-ink-muted">
+                  Each farmer's net pay is owed to them until M-Pesa confirms the payment. Needs M-Pesa payouts (B2C) set up and verified.
+                </p>
+              )}
             </div>
             <button
               onClick={() => {
@@ -707,9 +736,23 @@ export function AgriculturePack() {
                     payoutRuns.map((p: any) => (
                       <tr key={p.id}>
                         <td className="py-2 px-3 font-bold">{p.period_start} to {p.period_end}</td>
-                        <td className="py-2 px-3 font-semibold text-violet-700">{p.destination}</td>
+                        <td className="py-2 px-3 font-semibold text-violet-700">
+                          {DEST_LABEL[p.lines?.[0]?.destination] ?? '—'}
+                          <PayoutProgress lines={p.lines ?? []} />
+                        </td>
                         <td className="py-2 px-3 font-bold">{p.status}</td>
                         <td className="py-2 px-3 text-right">
+                          {(p.lines ?? []).filter((l: any) => l.payout_status === 'FAILED').map((l: any) => (
+                            <button
+                              key={l.id}
+                              title={l.payout_failure || undefined}
+                              onClick={() => resendPayoutLineMutation.mutate({ runId: p.id, membershipId: l.membership })}
+                              disabled={resendPayoutLineMutation.isPending}
+                              className="ml-1 mb-1 px-2 py-1 bg-red-600 text-white rounded font-bold text-[10px]"
+                            >
+                              Send again ({Number(l.net_amount).toLocaleString()})
+                            </button>
+                          ))}
                           {p.status === 'DRAFT' && (
                             <button
                               onClick={() => approvePayoutRunMutation.mutate(p.id)}
@@ -824,6 +867,21 @@ export function AgriculturePack() {
         </div>
         </ModuleGate>
       )}
+    </div>
+  )
+}
+
+/** F-25: how far a run's straight-to-M-Pesa payments have got. */
+function PayoutProgress({ lines }: { lines: any[] }) {
+  const direct = lines.filter(l => l.destination === 'DIRECT' && l.payout_status)
+  if (direct.length === 0) return null
+  const counts: Record<string, number> = {}
+  for (const l of direct) counts[l.payout_status] = (counts[l.payout_status] ?? 0) + 1
+  return (
+    <div className="font-normal text-ink-muted">
+      {Object.entries(counts).map(([s, n]) => (
+        <span key={s} className={`mr-2 ${s === 'FAILED' ? 'text-red-700 font-semibold' : ''}`}>{n} {PAYOUT_LABEL[s] ?? s}</span>
+      ))}
     </div>
   )
 }

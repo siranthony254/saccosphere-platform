@@ -5354,11 +5354,14 @@ export const api = {
       apiCall<any>('POST', '/agriculture/advances/', data),
 
     getPayoutRuns: () => listRows('/agriculture/payout-runs/'),
-    createPayoutRun: (data: { buyer: string; period_start: string; period_end: string; destination: 'FOSA' | 'BOSA' | 'MPESA' }) =>
+    createPayoutRun: (data: { buyer: string; period_start: string; period_end: string; destination: 'FOSA' | 'BOSA' | 'MPESA' | 'DIRECT' }) =>
       apiCall<any>('POST', '/agriculture/payout-runs/', data),
 
     getPayoutRun: (id: string) => apiCall<any>('GET', `/agriculture/payout-runs/${uuid(id)}/`),
     approvePayoutRun: (id: string) => apiCall<any>('POST', `/agriculture/payout-runs/${uuid(id)}/approve/`),
+    /** F-25: send a straight-to-M-Pesa line again after M-Pesa refused it. */
+    resendPayoutLine: (runId: string, membershipId: string) =>
+      apiCall<any>('POST', `/agriculture/payout-runs/${uuid(runId)}/lines/${uuid(membershipId)}/resend/`),
     getPayoutRunStatement: (runId: string, membershipId: string) =>
       apiCall<any>('GET', `/agriculture/payout-runs/${uuid(runId)}/lines/${uuid(membershipId)}/statement/`),
 
