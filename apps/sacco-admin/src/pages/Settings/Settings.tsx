@@ -28,6 +28,7 @@ import {
   useDeleteLoanType,
 } from '../../hooks/useLoanTypes'
 import { api } from '@saccosphere/api-client'
+import { currencyCode } from '@saccosphere/config'
 
 // FILE is intentionally excluded: the backend rejects creating a FILE-type
 // field outright (there's no upload path for a custom-field answer to ever
@@ -192,7 +193,7 @@ function SavingsTypesCard() {
                   <span className="ml-1.5 text-[10px] text-violet-700">multi-account</span>
                 )}
                 <span className="ml-2 text-[10px] text-ink-faint">
-                  {t.interest_rate}% · min KES {Number(t.minimum_contribution).toLocaleString()}
+                  {t.interest_rate}% · min {currencyCode()} {Number(t.minimum_contribution).toLocaleString()}
                 </span>
                 {t.description && <div className="text-[10px] text-ink-faint mt-0.5">{t.description}</div>}
               </div>
@@ -271,7 +272,7 @@ function SavingsTypesCard() {
             />
           </div>
           <div>
-            <label className="text-xs text-ink-muted mb-1 block">Minimum contribution (KES)</label>
+            <label className="text-xs text-ink-muted mb-1 block">Minimum contribution ({currencyCode()})</label>
             <input
               type="number"
               className="w-full p-2 border border-[#e5ede9] rounded-lg text-sm focus:ring-2 focus:ring-violet-500 focus:outline-none"
@@ -432,7 +433,7 @@ function LoanTypesCard() {
                   <span className="ml-1.5 text-[10px] text-violet-700">{t.min_guarantors} guarantor(s)</span>
                 )}
                 <span className="ml-2 text-[10px] text-ink-faint">
-                  {t.interest_rate}% p.a. · KES {Number(t.min_amount).toLocaleString()}–{Number(t.max_amount).toLocaleString()} · up to {t.max_term_months} mo
+                  {t.interest_rate}% p.a. · {currencyCode()} {Number(t.min_amount).toLocaleString()}–{Number(t.max_amount).toLocaleString()} · up to {t.max_term_months} mo
                 </span>
                 {t.description && <div className="text-[10px] text-ink-faint mt-0.5">{t.description}</div>}
               </div>
@@ -505,7 +506,7 @@ function LoanTypesCard() {
             />
           </div>
           <div>
-            <label className="text-xs text-ink-muted mb-1 block">Minimum amount (KES)</label>
+            <label className="text-xs text-ink-muted mb-1 block">Minimum amount ({currencyCode()})</label>
             <input
               type="number"
               className="w-full p-2 border border-[#e5ede9] rounded-lg text-sm focus:ring-2 focus:ring-violet-500 focus:outline-none"
@@ -514,7 +515,7 @@ function LoanTypesCard() {
             />
           </div>
           <div>
-            <label className="text-xs text-ink-muted mb-1 block">Maximum amount (KES)</label>
+            <label className="text-xs text-ink-muted mb-1 block">Maximum amount ({currencyCode()})</label>
             <input
               type="number"
               className="w-full p-2 border border-[#e5ede9] rounded-lg text-sm focus:ring-2 focus:ring-violet-500 focus:outline-none"
@@ -1251,7 +1252,7 @@ function ReminderPolicyCard() {
               <input type="number" min={0} className="w-full p-2 border border-[#e5ede9] rounded-lg text-sm focus:ring-2 focus:ring-violet-500 focus:outline-none" value={crbNoticeDays} onChange={e => setCrbNoticeDays(e.target.value)} />
             </div>
             <div>
-              <label className="text-xs text-ink-muted mb-1 block">CRB listing minimum amount (KES)</label>
+              <label className="text-xs text-ink-muted mb-1 block">CRB listing minimum amount ({currencyCode()})</label>
               <input type="number" min={0} className="w-full p-2 border border-[#e5ede9] rounded-lg text-sm focus:ring-2 focus:ring-violet-500 focus:outline-none" value={crbMinAmount} onChange={e => setCrbMinAmount(e.target.value)} />
             </div>
           </div>
@@ -1402,10 +1403,10 @@ export function Settings() {
         <div className="bg-white border border-[#e5ede9] rounded-[10px] p-5">
           <div className="font-semibold text-sm text-ink mb-4">Membership policy</div>
           <div className="space-y-4">
-            {field('Registration fee (KES)', 'registration_fee')}
-            {field('Default monthly contribution (KES)', 'monthly_contribution_amount')}
+            {field(`Registration fee (${currencyCode()})`, 'registration_fee')}
+            {field(`Default monthly contribution (${currencyCode()})`, 'monthly_contribution_amount')}
             {field('Minimum joining age', 'minimum_age','number','1–100 years, or leave blank')}
-            {field('Minimum share capital (KES)', 'minimum_share_capital','number','Leave blank if unset')}
+            {field(`Minimum share capital (${currencyCode()})`, 'minimum_share_capital','number','Leave blank if unset')}
             {field('Monthly contribution day', 'contribution_day','number','1–31, or leave blank')}
           </div>
         </div>
@@ -1417,8 +1418,8 @@ export function Settings() {
 
         <div className="grid grid-cols-3 gap-6 mb-6">
           {field('Max loan multiplier (× savings)', 'loan_multiplier')}
-          {field('Min loan amount (KES)', 'min_loan_amount')}
-          {field('Max loan amount (KES)', 'max_loan_amount')}
+          {field(`Min loan amount (${currencyCode()})`, 'min_loan_amount')}
+          {field(`Max loan amount (${currencyCode()})`, 'max_loan_amount')}
         </div>
 
         <div className="grid grid-cols-2 gap-6 p-4 bg-surface-2 rounded-xl">

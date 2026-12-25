@@ -17,6 +17,7 @@ import { QueryKeys } from '@saccosphere/config'
 import { useAuthStore } from '../store/useAuthStore'
 import { clearStoredRefreshToken, loadRefreshToken, saveRefreshToken } from '../hooks/useAuth'
 import { useAutoRegisterDeviceToken } from '../hooks/useNotifications'
+import { useCurrencySync } from '../hooks/useCurrencySync'
 import { AnimatedSplash } from '../components/AnimatedSplash'
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider'
 import { AppBackground } from '../theme/AppBackground'
@@ -228,6 +229,7 @@ const WEB_MAX_WIDTH = 480
 
 function AutoDeviceRegistrar() {
   useAutoRegisterDeviceToken()
+  useCurrencySync()
   return null
 }
 

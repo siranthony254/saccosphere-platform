@@ -3,11 +3,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { leadership, agents, nairobiToday } from '@saccosphere/api-client'
 import { useCapabilities } from '../hooks/useCapabilities'
+import { currencyCode } from '@saccosphere/config'
 
+// Money labels are getters so they read the SACCO's currency at render time.
 const columns = {
-  branch:'Branch',members:'Members',members_change:'Change',savings:'Savings (KES)',loans_out:'Loans out (KES)',
-  arrears_30_pct:'30-day arrears %',npl_pct:'NPL %',new_loans_count:'New loans',new_loans_value:'Value (KES)',
-  collected:'Collected (KES)',due:'Due (KES)',waiting_decisions:'Decisions',open_help_requests:'Help requests',flagged:'Flagged'
+  branch:'Branch',members:'Members',members_change:'Change',get savings(){return `Savings (${currencyCode()})`},get loans_out(){return `Loans out (${currencyCode()})`},
+  arrears_30_pct:'30-day arrears %',npl_pct:'NPL %',new_loans_count:'New loans',get new_loans_value(){return `Value (${currencyCode()})`},
+  get collected(){return `Collected (${currencyCode()})`},get due(){return `Due (${currencyCode()})`},waiting_decisions:'Decisions',open_help_requests:'Help requests',flagged:'Flagged'
 }
 type Column=keyof typeof columns
 function Comparison(){

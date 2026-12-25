@@ -10,6 +10,7 @@ import { BalanceToggle } from '../../components/ui/BalanceToggle'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { useMoney } from '../../lib/money'
 import { useTheme } from '../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 
 export default function LoanRepaymentRoute() {
@@ -133,7 +134,7 @@ export default function LoanRepaymentRoute() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <View>
                 <Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>Amortization Schedule</Text>
-                <Text style={{ color: c.textMuted, fontSize: 13 }}>{selectedScheduleLoan?.loan_product_label || 'Loan'} • KES {(selectedScheduleLoan?.amount_requested ?? 0).toLocaleString()}</Text>
+                <Text style={{ color: c.textMuted, fontSize: 13 }}>{selectedScheduleLoan?.loan_product_label || 'Loan'} • {currencyCode()} {(selectedScheduleLoan?.amount_requested ?? 0).toLocaleString()}</Text>
               </View>
               <TouchableOpacity onPress={() => setSelectedScheduleLoan(null)} style={{ padding: 6 }}>
                 <Icon name="close" size={18} color={c.textMuted} />

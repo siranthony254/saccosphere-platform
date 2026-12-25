@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useExternalGuarantors, useReviewExternalGuarantor } from '../hooks/useExternalGuarantors'
 import { InfoTip } from '@saccosphere/ui'
 import { Badge } from '../components/ui/Badge'
+import { currencyCode } from '@saccosphere/config'
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'error' | 'violet' | 'neutral'> = {
   PENDING_SMS: 'warning',
@@ -72,7 +73,7 @@ export function ExternalGuarantors() {
                   </div>
                 </div>
                 <div className="text-sm">{guarantor.member_name}<small className="block break-all">{guarantor.loan_id}</small></div>
-                <div className="text-sm font-semibold">KES {guarantor.amount.toLocaleString()}</div>
+                <div className="text-sm font-semibold">{currencyCode()} {guarantor.amount.toLocaleString()}</div>
                 <div className="text-xs text-ink-muted">{guarantor.guarantor_national_id}</div>
                 <div>
                   <Badge variant={statusVariant}>{guarantor.status_label}</Badge>
@@ -105,8 +106,8 @@ export function ExternalGuarantors() {
                         { l: 'Phone', v: guarantor.guarantor_phone },
                         { l: 'National ID', v: guarantor.guarantor_national_id },
                         { l: 'Employment', v: guarantor.employment_status || '—' },
-                        { l: 'Monthly income', v: `KES ${Number(guarantor.monthly_income || 0).toLocaleString()}` },
-                        { l: 'Guarantee amount', v: `KES ${guarantor.amount.toLocaleString()}` },
+                        { l: 'Monthly income', v: `${currencyCode()} ${Number(guarantor.monthly_income || 0).toLocaleString()}` },
+                        { l: 'Guarantee amount', v: `${currencyCode()} ${guarantor.amount.toLocaleString()}` },
                         { l: 'SMS response', v: guarantor.guarantor_response ?? 'No response yet' },
                         { l: 'Created', v: guarantor.created_at ? new Date(guarantor.created_at).toLocaleDateString() : '—' },
                       ].map((row) => (

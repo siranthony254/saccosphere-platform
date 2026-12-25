@@ -6,6 +6,7 @@ import { InfoTip } from '@saccosphere/ui'
 import { useMembers } from '../../hooks/useMembers'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ModuleGate } from '../../components/ui/ModuleGate'
+import { currencyCode } from '@saccosphere/config'
 
 // The page itself is route-gated on retail.agent_collection (see
 // router.tsx) - these three tabs are independently overridable P24
@@ -215,7 +216,7 @@ export function RetailPack() {
     mutationFn: (id: string) => api.retail.advanceSupplierInvoice(id, { advance_amount: advanceAmountByInvoice[id], rail: advanceRailByInvoice[id] ?? 'FOSA' }),
     onSuccess: result => {
       setAdvanceId(result.id)
-      setAdvanceBalance(result.status+' · KES '+result.outstanding_balance+' outstanding · invoice '+result.invoice)
+      setAdvanceBalance(result.status+` · ${currencyCode()} `+result.outstanding_balance+' outstanding · invoice '+result.invoice)
       queryClient.invalidateQueries({queryKey:['retail-supplier-invoices']})
       notify('Advance created · '+result.id)
     },
@@ -278,7 +279,7 @@ export function RetailPack() {
                   )}
                   <div className="mt-2 max-h-28 overflow-y-auto space-y-1">
                     {collections.map((c: any) => (
-                      <div key={c.id} className="flex justify-between px-2 py-1 bg-surface-2 rounded"><span>{c.business_date}</span><span className="font-bold">KES {Number(c.amount ?? 0).toLocaleString()}</span></div>
+                      <div key={c.id} className="flex justify-between px-2 py-1 bg-surface-2 rounded"><span>{c.business_date}</span><span className="font-bold">{currencyCode()} {Number(c.amount ?? 0).toLocaleString()}</span></div>
                     ))}
                   </div>
                 </div>
@@ -296,7 +297,7 @@ export function RetailPack() {
                     {reconciliations.map((r: any) => (
                       <div key={r.id} className="border border-[#e5ede9] rounded p-2.5">
                         <div className="flex justify-between">
-                          <span>{r.business_date}: collected KES {r.total_collected} vs banked KES {r.amount_banked} (variance {r.variance})</span>
+                          <span>{r.business_date}: collected {currencyCode()} {r.total_collected} vs banked {currencyCode()} {r.amount_banked} (variance {r.variance})</span>
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${r.status === 'BALANCED' ? 'bg-mint-50 text-mint-700' : r.status === 'BREAK' ? 'bg-red-50 text-red-700' : 'bg-gray-100 text-ink-muted'}`}>
                             {r.status === 'BALANCED' ? 'Balanced' : r.status === 'BREAK' ? 'Mismatch' : 'Resolved'}
                           </span>
@@ -363,8 +364,8 @@ export function RetailPack() {
           </WorkflowForm>
           {recovery.isError && <p role="alert">Case unavailable. Use the recovery case ID, distinct from the approval ID.</p>}
           {recovery.data && <div className="text-xs space-y-1">
-            <p>{recovery.data.id} · {recovery.data.status} · Loan {recovery.data.loan} · KES {recovery.data.recovered_amount} recovered of {recovery.data.requested_amount}</p>
-            {recovery.data.shares.map((s:{id:string;membership:string;collected_amount:string;share_amount:string})=><p key={s.id}>{s.membership} · KES {s.collected_amount} of {s.share_amount}</p>)}
+            <p>{recovery.data.id} · {recovery.data.status} · Loan {recovery.data.loan} · {currencyCode()} {recovery.data.recovered_amount} recovered of {recovery.data.requested_amount}</p>
+            {recovery.data.shares.map((s:{id:string;membership:string;collected_amount:string;share_amount:string})=><p key={s.id}>{s.membership} · {currencyCode()} {s.collected_amount} of {s.share_amount}</p>)}
           </div>}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-3 shadow-sm">
@@ -450,10 +451,10 @@ export function RetailPack() {
           <WorkflowForm label="Record repayment" key={advanceBalance} confirmText="Record this payment against the specified advance?" submit={async d=>{
             const result=await api.retail.repayInvoiceAdvance(field(d,'advance'),{amount:field(d,'amount'),reference:field(d,'reference')})
             setAdvanceId(result.id)
-            setAdvanceBalance(result.status+' · KES '+result.outstanding_balance+' outstanding · invoice '+result.invoice)
+            setAdvanceBalance(result.status+` · ${currencyCode()} `+result.outstanding_balance+' outstanding · invoice '+result.invoice)
           }}>
             <label>Advance ID (from disbursement)<input name="advance" required defaultValue={advanceId}/></label>
-            <label>Payment (KES)<input type="number" name="amount" min="0.01" step="0.01" required/></label>
+            <label>Payment ({currencyCode()})<input type="number" name="amount" min="0.01" step="0.01" required/></label>
             <label>Reference<input name="reference"/></label>
           </WorkflowForm>
           {advanceId && <p className="text-xs">Last advance {advanceId} · {advanceBalance}</p>}
@@ -480,7 +481,7 @@ export function RetailPack() {
               {invoices.length === 0 ? <div className="text-ink-muted py-4 text-center">No invoices registered.</div> : invoices.map((inv: any) => (
                 <div key={inv.id} className="border border-[#e5ede9] rounded p-2.5 space-y-2">
                   <div className="flex items-center justify-between">
-                    <div><div className="font-bold text-ink">{inv.invoice_number} · {inv.buyer_name}</div><div className="text-ink-muted">KES {Number(inv.invoice_amount ?? 0).toLocaleString()} due {inv.due_date}</div></div>
+                    <div><div className="font-bold text-ink">{inv.invoice_number} · {inv.buyer_name}</div><div className="text-ink-muted">{currencyCode()} {Number(inv.invoice_amount ?? 0).toLocaleString()} due {inv.due_date}</div></div>
                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${inv.status === 'VERIFIED' ? 'bg-mint-50 text-mint-700' : 'bg-amber-50 text-amber-700'}`}>{inv.status === 'VERIFIED' ? 'Verified' : 'Needs verifying'}</span>
                   </div>
                   {inv.status === 'DRAFT' && <button onClick={() => verifyInvoiceMutation.mutate(inv.id)} className="px-2 py-1 bg-mint-600 text-white font-bold text-[10px] rounded cursor-pointer">Verify</button>}

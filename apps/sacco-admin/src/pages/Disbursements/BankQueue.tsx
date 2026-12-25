@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { bankQueue, recordBankPayout, nairobiToday, type PayoutRow } from '@saccosphere/api-client'
 import { usePermission } from '../../hooks/useCapabilities'
+import { currencyCode } from '@saccosphere/config'
 
 function RecordPayout({ row }: { row: PayoutRow }) {
   const cache = useQueryClient()
@@ -21,7 +22,7 @@ function RecordPayout({ row }: { row: PayoutRow }) {
   }
   return <form className="flex flex-wrap items-end gap-2 mt-2" onSubmit={e => {
     e.preventDefault()
-    if (confirm(`Record KES ${row.loan.amount} paid to ${row.member.name} by bank? Check the bank reference first.`)) save.mutate()
+    if (confirm(`Record ${currencyCode()} ${row.loan.amount} paid to ${row.member.name} by bank? Check the bank reference first.`)) save.mutate()
   }}>
     <label className="grid">Bank reference
       <input className="border rounded p-2" required maxLength={100} value={reference} onChange={e => setReference(e.target.value)} />
@@ -49,7 +50,7 @@ export function BankQueue() {
     {queue.error && <p role="alert">Could not load the bank payout list.</p>}
     {queue.data?.length === 0 && <p>No approved loans waiting for payment.</p>}
     {queue.data?.map(row => <div key={row.loan.id} className="border-t py-3">
-      <strong>{row.member.name}{row.member.member_number ? ` · ${row.member.member_number}` : ''} · KES {row.loan.amount}</strong>
+      <strong>{row.member.name}{row.member.member_number ? ` · ${row.member.member_number}` : ''} · {currencyCode()} {row.loan.amount}</strong>
       <p>{row.product?.name ?? 'Loan'} · {row.loan.term_months} months</p>
       {row.bank_payout
         ? <p className="text-amber-700">Bank payment {row.bank_payout.bank_reference} on {row.bank_payout.paid_on} is waiting for a second person to approve.</p>

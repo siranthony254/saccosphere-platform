@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useIsMutating, useQueryClient, useMutation } from '@tanstack/react-query'
 import { setBranchId, getBranchId, lookupMember } from '@saccosphere/api-client'
 import { useCapabilities } from '../hooks/useCapabilities'
+import { currencyCode } from '@saccosphere/config'
 
 export function ScopeBar() {
   const { data, hasAdminPermission } = useCapabilities()
@@ -33,6 +34,6 @@ export function ScopeBar() {
     </div>
     {lookup.error && <p role="alert">{lookup.error.message}</p>}
     {lookup.data?.length===0 && <p>No members found.</p>}
-    {lookup.data?.map(m=><p className="mt-2" key={m.membership_id}>{m.name} · {m.member_number} · {m.home_branch?.name} · {m.status} · Savings KES {m.savings_total} · Loans KES {m.loan_balance}</p>)}
+    {lookup.data?.map(m=><p className="mt-2" key={m.membership_id}>{m.name} · {m.member_number} · {m.home_branch?.name} · {m.status} · Savings {currencyCode()} {m.savings_total} · Loans {currencyCode()} {m.loan_balance}</p>)}
   </div>
 }

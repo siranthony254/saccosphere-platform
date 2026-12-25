@@ -14,6 +14,7 @@ import { useApplications } from '../../hooks/useApplications'
 import { useAdminLoans } from '../../hooks/useLoans'
 import { useKycQueue } from '../../hooks/useKyc'
 import { useCapabilities } from '../../hooks/useCapabilities'
+import { setActiveCurrency } from '@saccosphere/config'
 import { useWaitingRequestCount } from '../../hooks/useSupportInbox'
 import { useOwnTickets, usePlatformNotice } from '../../hooks/useTickets'
 
@@ -28,6 +29,9 @@ export function AppShell() {
   const { data: kycQueue } = useKycQueue()
   const { isModuleEnabled, adminPermissions, data: access, isLoading: checkingAccess, isError: accessError } = useCapabilities()
   const terms = access?.terms ?? defaultTerms
+  // F-22: money on every page below is shown in this SACCO's country
+  // currency. Set during render (idempotent) so the pages see it at once.
+  setActiveCurrency(access?.country)
   const { pathname } = useLocation()
 
   // Shared logout: revokes the refresh token server-side and clears the

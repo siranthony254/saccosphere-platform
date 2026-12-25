@@ -15,6 +15,7 @@ import PaymentSuccessScreen from '../../payments/PaymentSuccessScreen'
 import PaymentProcessingScreen from '../../payments/PaymentProcessingScreen'
 import { DeepSpaceBackground } from '../../DeepSpaceBackground'
 import { useTheme } from '../../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 
 export default function PayScreen() {
@@ -89,7 +90,7 @@ export default function PayScreen() {
     }
     if (!validRepayment || !feePreview) return Alert.alert('Check payment details', 'Review the repayment schedule and fees first.')
     if (!numericAmount || numericAmount < 10) {
-      Alert.alert('Enter amount', 'The amount must be at least KES 10.')
+      Alert.alert('Enter amount', `The amount must be at least ${currencyCode()} 10.`)
       return
     }
     setMethodStep('processing')
@@ -272,7 +273,7 @@ export default function PayScreen() {
           <View style={{ backgroundColor: c.surface, borderRadius: 20, borderWidth: 1, borderColor: c.border, padding: 16, marginBottom: 24 }}>
             <BankRow label="SACCO" value={saccoName} />
             <BankRow label="Payment type" value={isRepayment ? 'Loan repayment' : 'Contribution'} />
-            <BankRow label="Amount" value={`KES ${numericAmount.toLocaleString()}`} />
+            <BankRow label="Amount" value={`${currencyCode()} ${numericAmount.toLocaleString()}`} />
             {isRepayment && selectedLoan ? <BankRow label="Loan Reference" value={selectedLoan.ref} /> : null}
           </View>
           <TouchableOpacity
@@ -305,7 +306,7 @@ export default function PayScreen() {
           </View>
         </View>
 
-        <Text className="text-[12px] font-bold uppercase mb-3 ml-1" style={{ color: c.textMuted }}>Enter Amount (KES)</Text>
+        <Text className="text-[12px] font-bold uppercase mb-3 ml-1" style={{ color: c.textMuted }}>Enter Amount ({currencyCode()})</Text>
         <TextInput
           style={{ color: c.text, fontSize: 42, fontWeight: '800', borderBottomWidth: 2, borderBottomColor: c.accent, paddingBottom: 12, marginBottom: 32 }}
           value={amount}
@@ -317,15 +318,15 @@ export default function PayScreen() {
 
         <View style={{ backgroundColor: c.surface, borderRadius: 20, padding: 16, marginBottom: 32, borderWidth: 1, borderColor: c.border }}>
           <BankRow label="SACCO" value={saccoName} />
-          {isRepayment && next && <BankRow label={'Instalment ' + next.number + ' · ' + next.date} value={'KES ' + next.amount.toLocaleString()} />}
+          {isRepayment && next && <BankRow label={'Instalment ' + next.number + ' · ' + next.date} value={currencyCode() + ' ' + next.amount.toLocaleString()} />}
           {isRepayment && !validRepayment && <Text style={{ color: c.danger }}>Amount exceeds remaining payable instalments.</Text>}
           <BankRow label="Purpose" value={isRepayment ? 'Loan Repayment' : 'Saving Contribution'} />
           <BankRow label="Accepted Methods" value={acceptedMethods.map(m => m === 'mpesa' ? 'M-Pesa' : m === 'bank_transfer' ? 'Bank' : m).join(', ')} />
           {numericAmount >= 10 ? (
             <>
-              <BankRow label="Platform fee" value={platformFee !== null ? `KES ${platformFee.toLocaleString()}` : 'Calculating…'} />
-              <BankRow label="You pay" value={grossCharge !== null ? `KES ${grossCharge.toLocaleString()}` : 'Calculating…'} />
-              <BankRow label={isRepayment ? 'Applied to loan' : 'Credited to savings'} value={`KES ${numericAmount.toLocaleString()}`} />
+              <BankRow label="Platform fee" value={platformFee !== null ? `${currencyCode()} ${platformFee.toLocaleString()}` : 'Calculating…'} />
+              <BankRow label="You pay" value={grossCharge !== null ? `${currencyCode()} ${grossCharge.toLocaleString()}` : 'Calculating…'} />
+              <BankRow label={isRepayment ? 'Applied to loan' : 'Credited to savings'} value={`${currencyCode()} ${numericAmount.toLocaleString()}`} />
             </>
           ) : null}
         </View>

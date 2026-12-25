@@ -2,6 +2,7 @@ import { usePermission } from '../../hooks/useCapabilities'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { InfoTip } from '@saccosphere/ui'
+import { currencyCode } from '@saccosphere/config'
 
 export function LiquidityNPLDashboard() {
   const liquidityAccess = usePermission('DASHBOARD_LIQUIDITY_VIEW')
@@ -51,14 +52,14 @@ export function LiquidityNPLDashboard() {
             <div className="p-4 bg-surface2 rounded-lg border border-border">
               <div className="text-xs text-ink-muted">Available Reserves</div>
               <div className="text-lg font-bold text-ink mt-1">
-                KES {liquidity.available_reserves.toLocaleString()}
+                {currencyCode()} {liquidity.available_reserves.toLocaleString()}
               </div>
             </div>
 
             <div className="p-4 bg-surface2 rounded-lg border border-border">
               <div className="text-xs text-ink-muted">Pending Disbursements</div>
               <div className="text-lg font-bold text-ink mt-1">
-                KES {liquidity.pending_disbursements.toLocaleString()}
+                {currencyCode()} {liquidity.pending_disbursements.toLocaleString()}
               </div>
             </div>
 
@@ -95,14 +96,14 @@ export function LiquidityNPLDashboard() {
               <div className="p-4 bg-surface2 rounded-lg border border-border">
                 <div className="text-xs text-ink-muted">Total Non-Performing Amount</div>
                 <div className="text-xl font-bold text-red-600 mt-1">
-                  KES {npl.npl_outstanding_balance.toLocaleString()}
+                  {currencyCode()} {npl.npl_outstanding_balance.toLocaleString()}
                 </div>
               </div>
 
               <div className="p-4 bg-surface2 rounded-lg border border-border">
                 <div className="text-xs text-ink-muted">Total Active Outstanding</div>
                 <div className="text-xl font-bold text-ink mt-1">
-                  KES {npl.active_outstanding_balance.toLocaleString()}
+                  {currencyCode()} {npl.active_outstanding_balance.toLocaleString()}
                 </div>
               </div>
             </div>
@@ -123,32 +124,32 @@ export function LiquidityNPLDashboard() {
                   <tr>
                     <td className="px-3 py-2 font-semibold text-mint-600">Performing / Normal</td>
                     <td className="px-3 py-2 text-right">{npl.performing.loan_count}</td>
-                    <td className="px-3 py-2 text-right font-medium">KES {npl.performing.outstanding_balance.toLocaleString()}</td>
-                    <td className="px-3 py-2 text-right">KES {npl.performing.provision_required.toLocaleString()}</td>
+                    <td className="px-3 py-2 text-right font-medium">{currencyCode()} {npl.performing.outstanding_balance.toLocaleString()}</td>
+                    <td className="px-3 py-2 text-right">{currencyCode()} {npl.performing.provision_required.toLocaleString()}</td>
                   </tr>
                   <tr>
                     <td className="px-3 py-2 font-semibold text-blue-600">Watch / Special Mention</td>
                     <td className="px-3 py-2 text-right">{npl.watch.loan_count}</td>
-                    <td className="px-3 py-2 text-right font-medium">KES {npl.watch.outstanding_balance.toLocaleString()}</td>
-                    <td className="px-3 py-2 text-right">KES {npl.watch.provision_required.toLocaleString()}</td>
+                    <td className="px-3 py-2 text-right font-medium">{currencyCode()} {npl.watch.outstanding_balance.toLocaleString()}</td>
+                    <td className="px-3 py-2 text-right">{currencyCode()} {npl.watch.provision_required.toLocaleString()}</td>
                   </tr>
                   <tr>
                     <td className="px-3 py-2 font-semibold text-amber-600">Substandard</td>
                     <td className="px-3 py-2 text-right">{npl.substandard.loan_count}</td>
-                    <td className="px-3 py-2 text-right font-medium">KES {npl.substandard.outstanding_balance.toLocaleString()}</td>
-                    <td className="px-3 py-2 text-right">KES {npl.substandard.provision_required.toLocaleString()}</td>
+                    <td className="px-3 py-2 text-right font-medium">{currencyCode()} {npl.substandard.outstanding_balance.toLocaleString()}</td>
+                    <td className="px-3 py-2 text-right">{currencyCode()} {npl.substandard.provision_required.toLocaleString()}</td>
                   </tr>
                   <tr>
                     <td className="px-3 py-2 font-semibold text-red-600">Doubtful</td>
                     <td className="px-3 py-2 text-right">{npl.doubtful.loan_count}</td>
-                    <td className="px-3 py-2 text-right font-medium">KES {npl.doubtful.outstanding_balance.toLocaleString()}</td>
-                    <td className="px-3 py-2 text-right">KES {npl.doubtful.provision_required.toLocaleString()}</td>
+                    <td className="px-3 py-2 text-right font-medium">{currencyCode()} {npl.doubtful.outstanding_balance.toLocaleString()}</td>
+                    <td className="px-3 py-2 text-right">{currencyCode()} {npl.doubtful.provision_required.toLocaleString()}</td>
                   </tr>
                   <tr>
                     <td className="px-3 py-2 font-semibold text-red-800">Loss / Bad Debt</td>
                     <td className="px-3 py-2 text-right">{npl.loss.loan_count}</td>
-                    <td className="px-3 py-2 text-right font-medium">KES {npl.loss.outstanding_balance.toLocaleString()}</td>
-                    <td className="px-3 py-2 text-right">KES {npl.loss.provision_required.toLocaleString()}</td>
+                    <td className="px-3 py-2 text-right font-medium">{currencyCode()} {npl.loss.outstanding_balance.toLocaleString()}</td>
+                    <td className="px-3 py-2 text-right">{currencyCode()} {npl.loss.provision_required.toLocaleString()}</td>
                   </tr>
                 </tbody>
               </table>

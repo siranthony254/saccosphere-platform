@@ -9,6 +9,7 @@ import { useMembers, uiToBackendStatus } from '../../hooks/useMembers'
 import { useQuery } from '@tanstack/react-query'
 import { api, nairobiToday } from '@saccosphere/api-client'
 import type { AdminMember } from '@saccosphere/schemas'
+import { currencyCode } from '@saccosphere/config'
 
 
 const statusColors: Record<string, { bg: string; color: string }> = {
@@ -56,7 +57,7 @@ export function MembersList() {
     setExporting(true)
     try {
       const records = await api.saccoAdmin.directoryMembers(params)
-      const headers = ['First Name', 'Last Name', terms.member+' number', ...(multiple ? ['Home branch'] : []), 'Email', 'Phone', ...(showSavings ? ['Active BOSA + FOSA (KES)'] : []), 'Active Loans', 'Outstanding (KES)', ...(showSavings ? ['Deposits (30 days)'] : []), 'KYC Status', 'Membership Status']
+      const headers = ['First Name', 'Last Name', terms.member+' number', ...(multiple ? ['Home branch'] : []), 'Email', 'Phone', ...(showSavings ? [`Active BOSA + FOSA (${currencyCode()})`] : []), 'Active Loans', `Outstanding (${currencyCode()})`, ...(showSavings ? ['Deposits (30 days)'] : []), 'KYC Status', 'Membership Status']
       const rows = records.map(m => [
         m.first_name, m.last_name, m.member_number, ...(multiple ? [m.home_branch?.name ?? ''] : []), m.email, m.phone,
         ...(showSavings ? [savings(m)] : []), m.active_loans_count, m.active_loans_kes, ...(showSavings ? [m.monthly_contribution] : []), m.kyc_status, m.membership_status,
@@ -138,7 +139,7 @@ export function MembersList() {
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-2 border-b border-[#e5ede9]">
-                {[terms.member, terms.member+' No.', ...(multiple ? ['Home branch'] : []), ...(showSavings ? ['BOSA + FOSA (KES)'] : []), 'Active loans', ...(showSavings ? ['Deposits (30 days)'] : []), 'KYC', 'Status', ''].map(h => (
+                {[terms.member, terms.member+' No.', ...(multiple ? ['Home branch'] : []), ...(showSavings ? [`BOSA + FOSA (${currencyCode()})`] : []), 'Active loans', ...(showSavings ? ['Deposits (30 days)'] : []), 'KYC', 'Status', ''].map(h => (
                   <th key={h} className="text-left px-3 py-2 text-[11px] text-ink-muted font-medium">{h}</th>
                 ))}
               </tr>
@@ -174,8 +175,8 @@ export function MembersList() {
                       <td className="px-3 py-2.5 text-xs text-ink-muted font-mono">{m.member_number || '—'}</td>
                       {multiple && <td>{m.home_branch?.name ?? '—'}</td>}
                       {showSavings && <td className="px-3 py-2.5">{savings(m)?.toLocaleString() ?? '—'}</td>}
-                      <td className="px-3 py-2.5">{m.active_loans_count ?? '—'}{m.active_loans_kes != null && m.active_loans_count ? ' · KES ' + m.active_loans_kes.toLocaleString() : ''}</td>
-                      {showSavings && <td className="px-3 py-2.5">{m.monthly_contribution == null ? '—' : 'KES ' + m.monthly_contribution.toLocaleString()}</td>}
+                      <td className="px-3 py-2.5">{m.active_loans_count ?? '—'}{m.active_loans_kes != null && m.active_loans_count ? ` · ${currencyCode()} ` + m.active_loans_kes.toLocaleString() : ''}</td>
+                      {showSavings && <td className="px-3 py-2.5">{m.monthly_contribution == null ? '—' : currencyCode() + ' ' + m.monthly_contribution.toLocaleString()}</td>}
                       <td className="px-3 py-2.5">
                         <span className={`${m.kyc_status === 'verified' ? 'bg-mint-50 text-mint-700' : 'bg-amber-50 text-amber-700'} px-2 py-0.5 rounded-full text-[11px] font-semibold`}>
                           {m.kyc_status === 'verified' ? 'Verified' : m.kyc_status}

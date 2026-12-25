@@ -5,6 +5,7 @@ import { InfoTip } from '@saccosphere/ui'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card } from '../../components/ui/Card'
 import { useMembers } from '../../hooks/useMembers'
+import { currencyCode } from '@saccosphere/config'
 
 type PickedMember = { id: string; label: string }
 
@@ -153,7 +154,7 @@ function DormantAccountsTab() {
                 dormantSavings.map((s: any, i: number) => (
                   <tr key={s.id ?? `${s.savings_type}-${i}`} className="hover:bg-surface-1">
                     <td className="py-2.5 px-3 text-ink-soft">{s.savings_type}</td>
-                    <td className="py-2.5 px-3 text-right font-mono">KES {Number(s.amount ?? 0).toLocaleString()}</td>
+                    <td className="py-2.5 px-3 text-right font-mono">{currencyCode()} {Number(s.amount ?? 0).toLocaleString()}</td>
                     <td className="py-2.5 px-3 text-right">
                       {s.id ? (
                         <button
@@ -266,7 +267,7 @@ function UfaaSurrenderTab() {
   const surrenderMutation = useMutation({
     mutationFn: () => api.ufaa.surrender({ return_instance_id: returnInstanceId }),
     onSuccess: (res: any) => {
-      setResultMsg(`Surrendered ${res.surrendered_count} deposit(s) totalling KES ${Number(res.surrendered_total ?? 0).toLocaleString()}.`)
+      setResultMsg(`Surrendered ${res.surrendered_count} deposit(s) totalling ${currencyCode()} ${Number(res.surrendered_total ?? 0).toLocaleString()}.`)
       queryClient.invalidateQueries({ queryKey: ['ufaa-candidates'] })
     },
     onError: (err: any) => setResultMsg(err?.message || 'Surrender failed.'),
@@ -298,7 +299,7 @@ function UfaaSurrenderTab() {
                   <tr key={c.saving_id} className="hover:bg-surface-1">
                     <td className="py-2.5 px-3 font-mono text-ink-soft">{c.membership_id}</td>
                     <td className="py-2.5 px-3 text-ink-muted">{c.dormant_since ? new Date(c.dormant_since).toLocaleDateString() : '—'}</td>
-                    <td className="py-2.5 px-3 text-right font-mono font-bold">KES {Number(c.amount ?? 0).toLocaleString()}</td>
+                    <td className="py-2.5 px-3 text-right font-mono font-bold">{currencyCode()} {Number(c.amount ?? 0).toLocaleString()}</td>
                   </tr>
                 ))
               )}
@@ -307,7 +308,7 @@ function UfaaSurrenderTab() {
               <tfoot>
                 <tr className="border-t-2 border-[#e5ede9] font-bold">
                   <td className="py-2 px-3" colSpan={2}>Total</td>
-                  <td className="py-2 px-3 text-right font-mono">KES {totalAmount.toLocaleString()}</td>
+                  <td className="py-2 px-3 text-right font-mono">{currencyCode()} {totalAmount.toLocaleString()}</td>
                 </tr>
               </tfoot>
             )}

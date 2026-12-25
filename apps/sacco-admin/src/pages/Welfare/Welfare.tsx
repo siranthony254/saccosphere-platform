@@ -5,6 +5,7 @@ import { InfoTip } from '@saccosphere/ui'
 import { useMembers } from '../../hooks/useMembers'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Badge } from '../../components/ui/Badge'
+import { currencyCode } from '@saccosphere/config'
 
 const CLAIM_STATUS_LABELS: Record<string, string> = {
   DOCUMENTS_PENDING: 'Needs documents',
@@ -271,7 +272,7 @@ export function Welfare() {
               <thead><tr className="border-b text-ink-muted bg-surface-2"><th className="py-2 px-3">Source</th><th className="py-2 px-3">Amount</th><th className="py-2 px-3">Reference</th></tr></thead>
               <tbody className="divide-y">
                 {contributions.length === 0 ? <tr><td colSpan={3} className="py-4 text-center text-ink-muted">No contributions yet.</td></tr> : contributions.map((c: any) => (
-                  <tr key={c.id}><td className="py-2 px-3">{c.source}</td><td className="py-2 px-3 font-bold">KES {Number(c.amount ?? 0).toLocaleString()}</td><td className="py-2 px-3">{c.reference || '—'}</td></tr>
+                  <tr key={c.id}><td className="py-2 px-3">{c.source}</td><td className="py-2 px-3 font-bold">{currencyCode()} {Number(c.amount ?? 0).toLocaleString()}</td><td className="py-2 px-3">{c.reference || '—'}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -294,7 +295,7 @@ export function Welfare() {
             <div className="space-y-2">
               {benefitSchedule.length === 0 ? <div className="text-ink-muted py-4 text-center">No benefit schedule items set.</div> : benefitSchedule.map((b: any) => (
                 <div key={b.id} className="border border-[#e5ede9] rounded p-2.5">
-                  <div className="font-bold text-ink">{b.beneficiary_category} — KES {Number(b.indicative_amount ?? 0).toLocaleString()}</div>
+                  <div className="font-bold text-ink">{b.beneficiary_category} — {currencyCode()} {Number(b.indicative_amount ?? 0).toLocaleString()}</div>
                   {b.notes && <div className="text-ink-muted">{b.notes}</div>}
                   <div className="mt-1 p-2 bg-amber-50 border border-amber-200 text-amber-800 rounded font-semibold">{b.disclaimer}</div>
                 </div>
@@ -340,7 +341,7 @@ export function Welfare() {
                   <div className="font-bold text-ink">{claimDetail.beneficiary_name} ({claimDetail.beneficiary_relationship}) — {claimDetail.claim_type}</div>
                   <Badge variant={CLAIM_STATUS_VARIANT[claimDetail.status] ?? 'warning'}>{humanizeClaimStatus(claimDetail.status)}</Badge>
                 </div>
-                <div className="text-ink-muted">Requested KES {claimDetail.requested_amount} · Approved {claimDetail.approved_amount ?? '—'}</div>
+                <div className="text-ink-muted">Requested {currencyCode()} {claimDetail.requested_amount} · Approved {claimDetail.approved_amount ?? '—'}</div>
                 {claimDetail.status === 'PENDING_APPROVAL' && (
                   <div className="p-2 bg-amber-50 border border-amber-200 text-amber-800 rounded flex items-start gap-1.5">
                     <span>Still waiting on the committee.</span>
@@ -398,7 +399,7 @@ export function Welfare() {
                   <div className="border-t pt-3">
                     <div className="font-semibold text-ink">Payout</div>
                     <div className="text-ink-muted flex items-center gap-1.5">
-                      KES {claimDetail.payout.amount} · {claimDetail.payout.status}
+                      {currencyCode()} {claimDetail.payout.amount} · {claimDetail.payout.status}
                       {claimDetail.payout.status === 'PAYOUT_INITIATED' && (
                         <InfoTip text="This started but hasn't been confirmed by M-Pesa yet. If it's been a while, the payment probably timed out and needs a manual check — it won't resolve itself." label="Payout stuck?" />
                       )}
@@ -421,10 +422,10 @@ export function Welfare() {
           {solvency && (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {[
-                ['Fund balance', `KES ${Number(solvency.fund_balance ?? 0).toLocaleString()}`],
-                ['Contributions total', `KES ${Number(solvency.contributions_total ?? 0).toLocaleString()}`],
-                ['Claims paid total', `KES ${Number(solvency.claims_paid_total ?? 0).toLocaleString()}`],
-                ['Average monthly claims', `KES ${Number(solvency.average_monthly_claims ?? 0).toLocaleString()}`],
+                ['Fund balance', `${currencyCode()} ${Number(solvency.fund_balance ?? 0).toLocaleString()}`],
+                ['Contributions total', `${currencyCode()} ${Number(solvency.contributions_total ?? 0).toLocaleString()}`],
+                ['Claims paid total', `${currencyCode()} ${Number(solvency.claims_paid_total ?? 0).toLocaleString()}`],
+                ['Average monthly claims', `${currencyCode()} ${Number(solvency.average_monthly_claims ?? 0).toLocaleString()}`],
                 ['Claims ratio %', solvency.claims_ratio_pct !== null ? `${solvency.claims_ratio_pct}%` : '—'],
                 ['Months of cover', solvency.months_of_cover ?? '—'],
               ].map(([label, value]) => (

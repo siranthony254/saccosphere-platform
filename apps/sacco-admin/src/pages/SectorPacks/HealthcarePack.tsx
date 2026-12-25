@@ -5,6 +5,7 @@ import { useMembers } from '../../hooks/useMembers'
 import { ModuleGate } from '../../components/ui/ModuleGate'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { InfoTip } from '@saccosphere/ui'
+import { currencyCode } from '@saccosphere/config'
 
 const EMERGENCY_LOAN_MODULE = 'healthcare.emergency_loan'
 const EQUIPMENT_FINANCING_MODULE = 'healthcare.equipment_financing'
@@ -83,7 +84,7 @@ function LoanPicker({ selected, setSelected }: { selected: PickedLoan | null; se
               onClick={() => setSelected({ id: l.id, label: `${l.ref} — ${l.member_name}` })}
               className="w-full text-left px-2 py-1 bg-surface-2 hover:bg-surface-1 rounded"
             >
-              {l.ref} — {l.member_name} · KES {Number(l.amount_requested ?? 0).toLocaleString()}
+              {l.ref} — {l.member_name} · {currencyCode()} {Number(l.amount_requested ?? 0).toLocaleString()}
             </button>
           ))}
         </div>
@@ -567,7 +568,7 @@ export function HealthcarePack() {
                     equipmentAssets.map((e: any) => (
                       <tr key={e.id}>
                         <td className="py-2 px-3 font-mono font-bold text-ink">{e.identifier}</td>
-                        <td className="py-2 px-3 font-bold">KES {Number(e.acquisition_value ?? 0).toLocaleString()}</td>
+                        <td className="py-2 px-3 font-bold">{currencyCode()} {Number(e.acquisition_value ?? 0).toLocaleString()}</td>
                         <td className="py-2 px-3 font-semibold text-violet-700">{e.status}</td>
                       </tr>
                     ))
@@ -671,11 +672,11 @@ export function HealthcarePack() {
                   <select value={releaseSavingId} onChange={(e) => setReleaseSavingId(e.target.value)} className="w-full p-2 border rounded bg-white">
                     <option value="">Select account...</option>
                     {(releaseMemberDetail?.savings_breakdown ?? []).map((s: any) => (
-                      <option key={s.id} value={s.id}>{s.savings_type} — KES {Number(s.amount ?? 0).toLocaleString()}</option>
+                      <option key={s.id} value={s.id}>{s.savings_type} — {currencyCode()} {Number(s.amount ?? 0).toLocaleString()}</option>
                     ))}
                   </select>
                 </div>
-                <input type="number" placeholder="Amount (KES)" value={releaseAmount} onChange={(e) => setReleaseAmount(e.target.value)} className="w-full p-2 border rounded bg-white" />
+                <input type="number" placeholder={`Amount (${currencyCode()})`} value={releaseAmount} onChange={(e) => setReleaseAmount(e.target.value)} className="w-full p-2 border rounded bg-white" />
                 <textarea rows={2} placeholder="Description (e.g. hospital admission for emergency surgery)" value={releaseDescription} onChange={(e) => setReleaseDescription(e.target.value)} className="w-full p-2 border rounded bg-white" />
                 <div>
                   <label className="text-ink-muted mb-1 block">Evidence (admission letter / doctor's note)</label>
@@ -699,7 +700,7 @@ export function HealthcarePack() {
                 <thead>
                   <tr className="border-b text-ink-muted bg-surface-2">
                     <th className="py-2 px-3">Description</th>
-                    <th className="py-2 px-3">Amount (KES)</th>
+                    <th className="py-2 px-3">Amount ({currencyCode()})</th>
                     <th className="py-2 px-3">Status</th>
                     <th className="py-2 px-3 text-right">Action</th>
                   </tr>
@@ -713,7 +714,7 @@ export function HealthcarePack() {
                     emergencyReleases.map((r: any) => (
                       <tr key={r.id}>
                         <td className="py-2 px-3 font-semibold text-ink">{r.description}</td>
-                        <td className="py-2 px-3 font-bold">KES {Number(r.amount ?? 0).toLocaleString()}</td>
+                        <td className="py-2 px-3 font-bold">{currencyCode()} {Number(r.amount ?? 0).toLocaleString()}</td>
                         <td className="py-2 px-3 font-bold text-violet-700">{r.status}</td>
                         <td className="py-2 px-3 text-right">
                           {r.status === 'SUBMITTED' && (

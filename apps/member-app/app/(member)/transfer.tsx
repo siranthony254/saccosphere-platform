@@ -10,6 +10,7 @@ import { useSaccoCapabilities, transferBlockedReason } from '../../hooks/useSacc
 import { useLoans } from '../../hooks/useLoans'
 import { useInternalTransfer } from '../../hooks/usePayment'
 import { useTheme } from '../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 type DestinationKind = 'LOAN_REPAYMENT' | 'BOSA' | 'SHARE_CAPITAL' | 'MEMBER'
 
@@ -137,8 +138,8 @@ export default function TransferScreen() {
         <View style={{ flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center', gap: 16 }}>
           <Text style={{ color: c.text, fontSize: 18, fontWeight: '800', textAlign: 'center' }}>Transfer complete</Text>
           <Text style={{ color: c.textMuted, fontSize: 14, textAlign: 'center' }}>
-            KES {result.amount.toLocaleString()} moved to {DESTINATION_LABELS[destinationKind].toLowerCase()}.{'\n'}
-            Remaining FOSA balance: KES {result.source_balance.toLocaleString()}.
+            {currencyCode()} {result.amount.toLocaleString()} moved to {DESTINATION_LABELS[destinationKind].toLowerCase()}.{'\n'}
+            Remaining FOSA balance: {currencyCode()} {result.source_balance.toLocaleString()}.
           </Text>
           <Text style={{ color: c.textFaint, fontSize: 12 }}>Ref: {result.reference}</Text>
           <TouchableOpacity
@@ -184,7 +185,7 @@ export default function TransferScreen() {
           <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>From</Text>
           <View style={{ padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, marginBottom: 20 }}>
             <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>FOSA savings</Text>
-            <Text style={{ color: c.textMuted, fontSize: 13 }}>{available === null ? 'Available balance will be checked by your SACCO.' : 'Available KES ' + available.toLocaleString()}</Text>
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>{available === null ? 'Available balance will be checked by your SACCO.' : `Available ${currencyCode()} ` + available.toLocaleString()}</Text>
           </View>
 
           <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>To</Text>
@@ -219,7 +220,7 @@ export default function TransferScreen() {
                       style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 12, borderRadius: 10, borderWidth: 1, borderColor: on ? c.success : c.border, backgroundColor: on ? 'rgba(16,185,129,0.12)' : c.surface }}
                     >
                       <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{l.loan_product_label}</Text>
-                      <Text style={{ color: c.textMuted, fontSize: 13 }}>KES {Number(l.balance_remaining ?? 0).toLocaleString()}</Text>
+                      <Text style={{ color: c.textMuted, fontSize: 13 }}>{currencyCode()} {Number(l.balance_remaining ?? 0).toLocaleString()}</Text>
                     </TouchableOpacity>
                   )
                 })}
@@ -243,7 +244,7 @@ export default function TransferScreen() {
             </View>
           ) : null}
 
-          <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Amount (KES)</Text>
+          <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Amount ({currencyCode()})</Text>
           <TextInput
             value={amount}
             onChangeText={setAmount}

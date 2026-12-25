@@ -8,6 +8,7 @@ import { useReviewLoan, useDisbursementHistory, useB2CStatus, useLoanDisbursemen
 import { useDisbursementsDashboard } from '../../hooks/useSaccoAdminDashboard'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { InfoTip } from '@saccosphere/ui'
+import { currencyCode } from '@saccosphere/config'
 
 function DisbursementAuditTrail({ loanId }: { loanId: string }) {
   const { data, isLoading } = useLoanDisbursementAudit(loanId)
@@ -143,17 +144,17 @@ export function DisbursementsList() {
       {pending && <div className="grid grid-cols-3 gap-5 mb-6">
         <div className="bg-white border border-[#e5ede9] rounded-[10px] p-5">
           <div className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1">Disbursed today</div>
-          <div className="text-2xl font-bold text-ink mb-1">KES {dashboard?.disbursed_today?.total_amount?.toLocaleString() ?? '—'}</div>
+          <div className="text-2xl font-bold text-ink mb-1">{currencyCode()} {dashboard?.disbursed_today?.total_amount?.toLocaleString() ?? '—'}</div>
           <div className="text-xs text-mint-700 font-medium">▲ {dashboard?.disbursed_today?.count ?? '—'} transactions</div>
         </div>
         <div className="bg-white border border-[#e5ede9] rounded-[10px] p-5">
           <div className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1">Pending disbursement</div>
-          <div className="text-2xl font-bold text-ink mb-1">KES {dashboard?.pending_disbursement?.total_amount?.toLocaleString() ?? '—'}</div>
+          <div className="text-2xl font-bold text-ink mb-1">{currencyCode()} {dashboard?.pending_disbursement?.total_amount?.toLocaleString() ?? '—'}</div>
           <div className="text-xs text-amber-600 font-medium">{dashboard?.pending_disbursement?.count ?? '—'} approved, not yet sent</div>
         </div>
         <div className="bg-white border border-[#e5ede9] rounded-[10px] p-5">
           <div className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1">Total disbursed</div>
-          <div className="text-2xl font-bold text-ink mb-1">KES {dashboard?.total_disbursements?.total_amount?.toLocaleString() ?? '—'}</div>
+          <div className="text-2xl font-bold text-ink mb-1">{currencyCode()} {dashboard?.total_disbursements?.total_amount?.toLocaleString() ?? '—'}</div>
           <div className="text-xs text-ink-faint font-medium">All time</div>
         </div>
       </div>}
@@ -207,7 +208,7 @@ export function DisbursementsList() {
                             <span className="font-medium">{loan.member_name}</span>
                           </div>
                         </td>
-                        <td className="px-5 py-3 font-semibold text-ink">KES {loanAmount.toLocaleString()}</td>
+                        <td className="px-5 py-3 font-semibold text-ink">{currencyCode()} {loanAmount.toLocaleString()}</td>
                         <td className="px-5 py-3 font-mono text-xs text-ink-muted">{loanId}</td>
                         <td className="px-5 py-3 text-xs">
                            <span className="text-ink-soft">MPESA</span>
@@ -238,7 +239,7 @@ export function DisbursementsList() {
                                   {[
                                     { l: 'Product', v: productLabel },
                                     { l: 'Term', v: `${termMonths} months` },
-                                    { l: 'Amount', v: `KES ${loanAmount.toLocaleString()}` },
+                                    { l: 'Amount', v: `${currencyCode()} ${loanAmount.toLocaleString()}` },
                                   ].map(row => (
                                     <div key={row.l} className="flex justify-between py-2 border-b border-ink-faint text-xs last:border-0">
                                       <span className="text-ink-muted">{row.l}</span>
@@ -247,7 +248,7 @@ export function DisbursementsList() {
                                   ))}
                                 </div>
                                 <div>
-                                  <p className="mb-4 text-sm">Pay KES {loanAmount.toLocaleString()} to the member’s registered M-Pesa number. Additional approval may be required.</p>
+                                  <p className="mb-4 text-sm">Pay {currencyCode()} {loanAmount.toLocaleString()} to the member’s registered M-Pesa number. Additional approval may be required.</p>
                                   <button disabled={!canPay || disbursing || !!submitted[loanId]} onClick={() => submit()}
                                     className="rounded bg-mint-700 p-3 text-white disabled:opacity-50">
                                     {disbursing ? 'Submitting…' : 'Request payout'}
@@ -271,7 +272,7 @@ export function DisbursementsList() {
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-2 border-b border-[#e5ede9]">
-                {['Date', 'Loan reference', 'Amount (KES)', 'Status / Conv. ID'].map(h => (
+                {['Date', 'Loan reference', `Amount (${currencyCode()})`, 'Status / Conv. ID'].map(h => (
                   <th key={h} className="text-left px-5 py-3 text-[11px] text-ink-muted font-bold uppercase tracking-wider">{h}</th>
                 ))}
               </tr>
@@ -288,7 +289,7 @@ export function DisbursementsList() {
                   <tr key={item.id} className="border-b border-surface-3 last:border-0 hover:bg-surface-1 transition-colors">
                     <td className="px-5 py-3 text-xs">{new Date(item.date).toLocaleString('en-KE')}</td>
                     <td className="px-5 py-3 text-sm font-medium">{item.loan_id}</td>
-                    <td className="px-5 py-3 text-sm font-bold">{item.amount == null ? '—' : 'KES ' + item.amount.toLocaleString()}</td>
+                    <td className="px-5 py-3 text-sm font-bold">{item.amount == null ? '—' : currencyCode() + ' ' + item.amount.toLocaleString()}</td>
                     <td className="px-5 py-3">
                       {status && item.conversation_id ? <B2CStatusBadge conversationId={item.conversation_id} fallback={item.status} /> : item.status}
                       <div className="text-xs text-ink-muted">{item.receipt || item.result_desc}</div>

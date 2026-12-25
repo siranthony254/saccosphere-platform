@@ -10,6 +10,7 @@ import { DeepSpaceBackground } from '../../../../../components/DeepSpaceBackgrou
 import { Icon } from '../../../../../components/ui/Icon'
 import { useTheme } from '../../../../../theme/ThemeProvider'
 import { hapticSuccess } from '../../../../../lib/haptics'
+import { currencyCode } from '@saccosphere/config'
 
 export default function ApplySuccessScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>()
@@ -65,7 +66,7 @@ export default function ApplySuccessScreen() {
             { label: 'SACCO', value: saccoName },
             { label: 'Status', value: 'Under review' },
             { label: 'Expected decision', value: '5–7 business days' },
-            { label: 'Registration fee', value: registrationFee == null ? 'Confirm with SACCO' : `KES ${registrationFee.toLocaleString()} · Due after approval` },
+            { label: 'Registration fee', value: registrationFee == null ? 'Confirm with SACCO' : `${currencyCode()} ${registrationFee.toLocaleString()} · Due after approval` },
           ].map((row) => (
             <View
               key={row.label}

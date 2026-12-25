@@ -1712,3 +1712,24 @@ test('F20/F21 member: my milk and my coffee are read for the chosen SACCO',async
   }
   assert.equal((await client.coffee.mine(sacco)).seasons[0].payments[0].amount,'4800.00')
 })
+
+test('F22 money is shown in the active SACCO currency; SaccoSphere charges stay in KES',()=>{
+  const money=require('../config/src/currency.ts')
+  const {formatKES}=require('../config/src/shared.ts')
+  money.setActiveCurrency(null)
+  assert.equal(money.currencyCode(),'KES')
+  assert.match(formatKES(1234.5),/^KES 1,234\.50$/)
+  let calls=0
+  const stop=money.onCurrencyChange(()=>{calls++})
+  money.setActiveCurrency({currency_code:'UGX',currency_minor_units:0})
+  money.setActiveCurrency({currency_code:'UGX',currency_minor_units:0})
+  assert.equal(calls,1)
+  assert.match(money.formatMoney(1234.5),/^UGX 1,23[45]$/)
+  assert.equal(money.formatMoney(null),'—')
+  assert.match(money.formatKesCharge(10),/^KES 10\.00$/)
+  money.setActiveCurrency({currency_code:'bad',currency_minor_units:9})
+  assert.equal(money.currencyCode(),'KES')
+  assert.equal(money.activeCurrency().minorUnits,2)
+  stop()
+  money.setActiveCurrency(null)
+})

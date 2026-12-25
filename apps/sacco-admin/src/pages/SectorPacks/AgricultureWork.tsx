@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '@saccosphere/api-client'
 import { WorkflowForm, field } from '../../components/ui/WorkflowForm'
+import { currencyCode } from '@saccosphere/config'
 
 const ag = api.agriculture
 type Buyer = { id: string; name: string }
@@ -62,7 +63,7 @@ export function Arrears({ buyers }: { buyers: Buyer[] }) {
             ? 'No arrears.'
             : events.data.map((e) => (
                 <div key={e.id}>
-                  {buyers.find((b) => b.id === e.buyer)?.name ?? e.buyer} · KES {e.amount} · due{' '}
+                  {buyers.find((b) => b.id === e.buyer)?.name ?? e.buyer} · {currencyCode()} {e.amount} · due{' '}
                   {e.expected_settlement_date} · {e.status} · run {e.payout_run}
                   {e.status === 'PENDING' && (
                     <WorkflowForm
@@ -160,7 +161,7 @@ export function Seasonal({ dealers }: { dealers: (Buyer & { is_active: boolean; 
           ? 'No flagged loans.'
           : watch.data?.map((l) => (
               <p key={l.loan_id}>
-                {l.loan_id} · due {l.balloon_due_date} · KES {l.outstanding_balance} outstanding · KES{' '}
+                {l.loan_id} · due {l.balloon_due_date} · {currencyCode()} {l.outstanding_balance} outstanding · KES{' '}
                 {l.trailing_delivery_value} delivered
               </p>
             ))}
@@ -198,7 +199,7 @@ export function Seasonal({ dealers }: { dealers: (Buyer & { is_active: boolean; 
               <option value="">Choose loan</option>
               {approved.data?.results.map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.ref} · {l.member_name} · KES {l.amount_requested}
+                  {l.ref} · {l.member_name} · {currencyCode()} {l.amount_requested}
                 </option>
               ))}
             </select>

@@ -10,6 +10,7 @@ import { useLoanEligibility } from '../../../../../hooks/useLoans'
 import { DeepSpaceBackground } from '../../../../DeepSpaceBackground'
 import { Icon } from '../../../../ui/Icon'
 import { useTheme } from '../../../../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 export default function LoanStep1() {
   const { slug } = useLocalSearchParams<{ slug: string }>()
@@ -65,7 +66,7 @@ export default function LoanStep1() {
       return
     }
     if (eligibility?.max_amount === 0) {
-      Alert.alert('No Loan Limit', 'Your current loan limit is KES 0. Check your eligibility or contact your lender.')
+      Alert.alert('No Loan Limit', `Your current loan limit is ${currencyCode()} 0. Check your eligibility or contact your lender.`)
       return
     }
     const requestedAmount = Number(amount)
@@ -74,7 +75,7 @@ export default function LoanStep1() {
       return
     }
     if (requestedAmount > eligibility.max_amount) {
-      Alert.alert('Amount Exceeds Limit', `Your maximum loan limit is KES ${eligibility.max_amount.toLocaleString()}. Please reduce your loan amount.`)
+      Alert.alert('Amount Exceeds Limit', `Your maximum loan limit is ${currencyCode()} ${eligibility.max_amount.toLocaleString()}. Please reduce your loan amount.`)
       return
     }
     const step1Data = {
@@ -165,7 +166,7 @@ export default function LoanStep1() {
           <View className="bg-yellow-500/10 border border-yellow-500/30 rounded-2xl p-6 items-center">
             <Icon name="cash" size={24} color={c.warning} style={{ marginBottom: 12 }} />
             <Text className="text-lg font-bold mb-2" style={{ color: c.text }}>No Loan Limit</Text>
-            <Text className="text-sm text-center" style={{ color: c.textMuted }}>Your current loan limit is KES 0. Check your eligibility or contact your lender.</Text>
+            <Text className="text-sm text-center" style={{ color: c.textMuted }}>Your current loan limit is {currencyCode()} 0. Check your eligibility or contact your lender.</Text>
           </View>
         </ScrollView>
       </DeepSpaceBackground>
@@ -242,7 +243,7 @@ export default function LoanStep1() {
         </View>
 
         {/* Amount */}
-        <Text className="text-[12px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Loan amount (KES)</Text>
+        <Text className="text-[12px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Loan amount ({currencyCode()})</Text>
         <TextInput
           className="border rounded-2xl p-4 text-base mb-1.5"
           style={{ borderColor: c.border, backgroundColor: c.surface, color: c.text }}
@@ -252,7 +253,7 @@ export default function LoanStep1() {
           placeholder={maxAmount ? String(Math.round(maxAmount)) : '0'}
           placeholderTextColor={c.textFaint}
         />
-        <Text className="text-[12px] font-medium mb-6 ml-1" style={{ color: c.textFaint }}>Your limit: KES {maxAmount.toLocaleString()}</Text>
+        <Text className="text-[12px] font-medium mb-6 ml-1" style={{ color: c.textFaint }}>Your limit: {currencyCode()} {maxAmount.toLocaleString()}</Text>
 
         {/* Period */}
         <Text className="text-[12px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Repayment period</Text>
@@ -288,10 +289,10 @@ export default function LoanStep1() {
         <Text style={{ color: c.textMuted, marginBottom: 8 }}>Illustrative reducing-balance estimate. Check the loan offer for final terms.</Text>
         <View className="border rounded-2xl p-4 mb-8" style={{ backgroundColor: c.surface, borderColor: c.border }}>
           {[
-            { label: 'Principal', value: `KES ${numericAmount.toLocaleString()}` },
-            { label: `Interest (${selectedProduct?.interest_rate_pct ?? 12}% p.a.)`, value: `KES ${(instalment * n - numericAmount).toLocaleString('en-KE', { maximumFractionDigits: 0 })}` },
-            { label: 'Monthly instalment', value: `KES ${instalment.toLocaleString('en-KE', { maximumFractionDigits: 0 })}`, highlight: true },
-            { label: 'Total repayable', value: `KES ${(instalment * n).toLocaleString('en-KE', { maximumFractionDigits: 0 })}` },
+            { label: 'Principal', value: `${currencyCode()} ${numericAmount.toLocaleString()}` },
+            { label: `Interest (${selectedProduct?.interest_rate_pct ?? 12}% p.a.)`, value: `${currencyCode()} ${(instalment * n - numericAmount).toLocaleString('en-KE', { maximumFractionDigits: 0 })}` },
+            { label: 'Monthly instalment', value: `${currencyCode()} ${instalment.toLocaleString('en-KE', { maximumFractionDigits: 0 })}`, highlight: true },
+            { label: 'Total repayable', value: `${currencyCode()} ${(instalment * n).toLocaleString('en-KE', { maximumFractionDigits: 0 })}` },
           ].map((row, i, arr) => (
             <View
               key={row.label}

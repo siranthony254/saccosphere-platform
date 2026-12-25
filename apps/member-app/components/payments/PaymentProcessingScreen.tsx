@@ -7,6 +7,7 @@ import { useTheme } from '../../theme/ThemeProvider'
 import { BRAND_COLORS } from '../../theme/tokens'
 import type { ThemeColors } from '../../theme/tokens'
 import { hapticError } from '../../lib/haptics'
+import { currencyCode } from '@saccosphere/config'
 
 // Loose sanity check only - the backend normalizes and authoritatively
 // validates the real format (any of 07XXXXXXXX / 01XXXXXXXX / +2547XXXXXXXX /
@@ -126,8 +127,8 @@ export default function PaymentProcessingScreen({
       <View style={{ backgroundColor: c.surfaceAlt, borderRadius: 14, padding: 16, width: '100%', marginBottom: 20 }}>
         <DetailRow label="SACCO" value={saccoName} c={c} />
         <DetailRow label="Type" value={purposeLabel} c={c} />
-        <DetailRow label="Amount" value={`KES ${amount.toLocaleString()}`} c={c} />
-        <DetailRow label="Platform fee" value={feeKnown ? `KES ${platformFee}` : 'Calculating…'} c={c} />
+        <DetailRow label="Amount" value={`${currencyCode()} ${amount.toLocaleString()}`} c={c} />
+        <DetailRow label="Platform fee" value={feeKnown ? `${currencyCode()} ${platformFee}` : 'Calculating…'} c={c} />
         {isConfirming ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 }}>
             <Text style={{ fontSize: 12, color: c.textMuted }}>M-Pesa number</Text>
@@ -156,7 +157,7 @@ export default function PaymentProcessingScreen({
         >
           <Text style={{ fontSize: 13, fontWeight: '600', color: c.text }}>Total</Text>
           <Text style={{ fontSize: 15, fontWeight: '700', color: c.success }}>
-            {feeKnown ? `KES ${totalAmount.toLocaleString()}` : 'Calculating…'}
+            {feeKnown ? `${currencyCode()} ${totalAmount.toLocaleString()}` : 'Calculating…'}
           </Text>
         </View>
       </View>

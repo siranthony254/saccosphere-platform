@@ -8,6 +8,7 @@ import { useLoan } from '../../../../../hooks/useLoans'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { DeepSpaceBackground } from '../../../../DeepSpaceBackground'
 import { useTheme } from '../../../../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 export default function ExternalGuarantorsScreen() {
   const { slug, loanId } = useLocalSearchParams<{ slug: string; loanId?: string }>()
@@ -116,7 +117,7 @@ export default function ExternalGuarantorsScreen() {
               <View key={g.id || i} className="flex-row justify-between items-center py-2 border-b" style={{ borderColor: c.border }}>
                 <View>
                   <Text className="text-xs font-medium" style={{ color: c.text }}>{g.full_name || g.guarantor_name}</Text>
-                  <Text className="text-[12px]" style={{ color: c.textMuted }}>{g.phone_number || g.guarantor_phone} · ID: ••••{String(g.id_number || '').slice(-4)} · KES {g.guarantee_amount}</Text>
+                  <Text className="text-[12px]" style={{ color: c.textMuted }}>{g.phone_number || g.guarantor_phone} · ID: ••••{String(g.id_number || '').slice(-4)} · {currencyCode()} {g.guarantee_amount}</Text>
                 </View>
                 <View className="px-2 py-1 rounded bg-violet-500/10 border border-violet-500/20">
                   <Text className="text-[12px] font-bold uppercase" style={{ color: c.accent }}>{g.status?.replace(/_/g,' ') || 'Unavailable'}</Text>
@@ -193,7 +194,7 @@ export default function ExternalGuarantorsScreen() {
         </View>
 
         <View>
-          <Text className="text-xs font-medium mb-1.5" style={{ color: c.textMuted }}>Guarantee amount (KES 100 minimum, up to the loan amount)</Text>
+          <Text className="text-xs font-medium mb-1.5" style={{ color: c.textMuted }}>Guarantee amount ({currencyCode()} 100 minimum, up to the loan amount)</Text>
           <TextInput
             className="border rounded-xl p-3 text-xs"
             style={{ backgroundColor: c.surfaceAlt, borderColor: c.border, color: c.text }}

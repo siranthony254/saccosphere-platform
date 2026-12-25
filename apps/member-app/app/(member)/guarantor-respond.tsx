@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { Icon } from '../../components/ui/Icon'
 import { useRequestGuarantorOtp, useRespondToGuarantorRequest } from '../../hooks/useGuarantors'
 import { useTheme } from '../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 export default function GuarantorRespondScreen() {
   const { colors: c } = useTheme()
@@ -102,12 +103,12 @@ export default function GuarantorRespondScreen() {
       <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16, marginBottom: 20, gap: 8 }}>
         <Row label="Borrower" value={borrowerName || '—'} c={c} />
         <Row label="SACCO" value={saccoName || '—'} c={c} />
-        <Row label="Guarantee amount" value={guaranteeAmount != null ? `KES ${guaranteeAmount.toLocaleString()}` : '—'} c={c} bold />
+        <Row label="Guarantee amount" value={guaranteeAmount != null ? `${currencyCode()} ${guaranteeAmount.toLocaleString()}` : '—'} c={c} bold />
       </View>
 
       <View style={{ backgroundColor: 'rgba(245,158,11,0.1)', borderWidth: 1, borderColor: 'rgba(245,158,11,0.3)', borderRadius: 12, padding: 14, marginBottom: 20 }}>
         <Text style={{ color: c.warning, fontSize: 13, lineHeight: 19 }}>
-          Approving places a hold on {guaranteeAmount != null ? `KES ${guaranteeAmount.toLocaleString()}` : 'this amount'} of your own
+          Approving places a hold on {guaranteeAmount != null ? `${currencyCode()} ${guaranteeAmount.toLocaleString()}` : 'this amount'} of your own
           savings until the loan is fully repaid. If the borrower defaults, your savings can be used to recover it.
         </Text>
       </View>

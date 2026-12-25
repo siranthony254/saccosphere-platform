@@ -5,6 +5,7 @@ import { DeepSpaceBackground } from '../DeepSpaceBackground'
 import { Icon } from '../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
 import { hapticSuccess } from '../../lib/haptics'
+import { currencyCode } from '@saccosphere/config'
 
 
 interface PaymentSuccessScreenProps {
@@ -93,8 +94,8 @@ export default function PaymentSuccessScreen({
             paddingHorizontal: 10,
           }}
         >
-          KES {amount.toLocaleString()} {isContribution ? 'contributed to' : 'repaid to'} {saccoName}.{' '}
-          {newBalance !== undefined && `Your new balance is KES ${newBalance.toLocaleString()}.`}
+          {currencyCode()} {amount.toLocaleString()} {isContribution ? 'contributed to' : 'repaid to'} {saccoName}.{' '}
+          {newBalance !== undefined && `Your new balance is ${currencyCode()} ${newBalance.toLocaleString()}.`}
         </Text>
 
         {/* Details card */}
@@ -109,12 +110,12 @@ export default function PaymentSuccessScreen({
             borderColor: c.border,
           }}
         >
-          <SuccessRow label="Amount credited" value={'KES ' + amount.toLocaleString()} valueColor={c.success} />
-          <SuccessRow label="Total charged" value={'KES ' + gross.toLocaleString()} />
+          <SuccessRow label="Amount credited" value={currencyCode() + ' ' + amount.toLocaleString()} valueColor={c.success} />
+          <SuccessRow label="Total charged" value={currencyCode() + ' ' + gross.toLocaleString()} />
           <SuccessRow label="M-Pesa checkout ID" value={checkout} monospace />
           {saccosphereRef && <SuccessRow label="Transaction ID" value={saccosphereRef} monospace />}
           {newBalance !== undefined && (
-            <SuccessRow label={`New ${saccoName} Balance`} value={`KES ${newBalance.toLocaleString()}`} valueColor={c.success} />
+            <SuccessRow label={`New ${saccoName} Balance`} value={`${currencyCode()} ${newBalance.toLocaleString()}`} valueColor={c.success} />
           )}
         </View>
 

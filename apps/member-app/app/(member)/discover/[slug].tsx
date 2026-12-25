@@ -5,6 +5,7 @@ import { useSacco } from '../../../hooks/useSaccos'
 import { useSaccoConfig } from '../../../hooks/useSaccoConfig'
 import { DeepSpaceBackground } from '../../../components/DeepSpaceBackground'
 import { useTheme } from '../../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 export default function SaccoProfileScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>()
@@ -97,9 +98,9 @@ export default function SaccoProfileScreen() {
           <Text className="text-xs font-semibold mb-2" style={{ color: c.text }}>Membership requirements</Text>
           {[
             { label: 'Min. age', value: sacco.min_age ? `${sacco.min_age} years` : '18 years' },
-            { label: 'Monthly contribution', value: sacco.min_monthly_contribution ? `KES ${sacco.min_monthly_contribution.toLocaleString()} min` : 'Not specified' },
-            { label: 'Registration fee', value: sacco.registration_fee ? `KES ${sacco.registration_fee.toLocaleString()}` : 'Free' },
-            { label: 'Share capital', value: sacco.min_share_capital ? `KES ${sacco.min_share_capital.toLocaleString()} min` : 'Not specified' },
+            { label: 'Monthly contribution', value: sacco.min_monthly_contribution ? `${currencyCode()} ${sacco.min_monthly_contribution.toLocaleString()} min` : 'Not specified' },
+            { label: 'Registration fee', value: sacco.registration_fee ? `${currencyCode()} ${sacco.registration_fee.toLocaleString()}` : 'Free' },
+            { label: 'Share capital', value: sacco.min_share_capital ? `${currencyCode()} ${sacco.min_share_capital.toLocaleString()} min` : 'Not specified' },
             { label: 'KYC docs required', value: 'ID verification' },
           ].map((req) => (
             <View

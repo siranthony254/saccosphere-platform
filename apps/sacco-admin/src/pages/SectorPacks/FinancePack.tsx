@@ -5,6 +5,7 @@ import { InfoTip } from '@saccosphere/ui'
 import { useMembers } from '../../hooks/useMembers'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ModuleGate } from '../../components/ui/ModuleGate'
+import { currencyCode } from '@saccosphere/config'
 
 // The page itself is route-gated on finance.voluntary_investment_products
 // (see router.tsx) - these two tabs are independently overridable P24
@@ -147,7 +148,7 @@ export function FinancePack() {
     onSuccess: result => {
       queryClient.invalidateQueries({ queryKey: ['finance-group-subaccount-detail', selectedGroupId] })
       setWithdrawAmount('')
-      notify('approval_request_id' in result ? 'Withdrawal pending approval · '+result.approval_request_id : 'Withdrawal posted. Remaining balance KES '+result.balance_after)
+      notify('approval_request_id' in result ? 'Withdrawal pending approval · '+result.approval_request_id : `Withdrawal posted. Remaining balance ${currencyCode()} `+result.balance_after)
     },
     onError: (err: any) => notify(err?.message || 'Failed to request this withdrawal — you need to be a registered signer on this group.'),
   })
@@ -289,7 +290,7 @@ export function FinancePack() {
                       <div key={s.id} className="border border-[#e5ede9] rounded p-2.5 flex items-center justify-between">
                         <div>
                           <div className="font-bold text-ink">{products.find(p=>p.id===s.investment_product)?.name || s.investment_product} · Saving {s.saving} · locked until {s.locked_until}</div>
-                          <div className="text-ink-muted">{s.was_early_withdrawal ? `Early withdrawal — penalty KES ${s.penalty_charged}` : null}</div>
+                          <div className="text-ink-muted">{s.was_early_withdrawal ? `Early withdrawal — penalty ${currencyCode()} ${s.penalty_charged}` : null}</div>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${s.status === 'ACTIVE' ? 'bg-mint-50 text-mint-700 border border-mint-200' : s.status === 'CLOSED' ? 'bg-gray-100 text-ink-muted' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
@@ -351,7 +352,7 @@ export function FinancePack() {
 
             {groupDetail && (
               <div className="border-t pt-3 space-y-3">
-                <div className="font-bold text-ink">{groupDetail.name} — Balance: KES {Number(groupDetail.balance ?? 0).toLocaleString()}</div>
+                <div className="font-bold text-ink">{groupDetail.name} — Balance: {currencyCode()} {Number(groupDetail.balance ?? 0).toLocaleString()}</div>
                 <div className="text-ink-muted">{(groupDetail.members ?? []).length} members · {(groupDetail.members ?? []).filter((m: any) => m.is_signer).length} signers</div>
                 <div className="flex gap-2">
                   <input type="number" placeholder="Deposit amount" value={depositAmount} onChange={(e) => setDepositAmount(e.target.value)} className="flex-1 p-2 border rounded bg-white" />
@@ -378,9 +379,9 @@ export function FinancePack() {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {[
                   ['As of', growthStatement.as_of],
-                  ['Net contributions', `KES ${growthStatement.net_contributions}`],
-                  ['Current balance', `KES ${growthStatement.current_balance}`],
-                  ['Growth amount', `KES ${growthStatement.growth_amount}`],
+                  ['Net contributions', `${currencyCode()} ${growthStatement.net_contributions}`],
+                  ['Current balance', `${currencyCode()} ${growthStatement.current_balance}`],
+                  ['Growth amount', `${currencyCode()} ${growthStatement.growth_amount}`],
                   ['Growth %', growthStatement.growth_percent !== null ? `${growthStatement.growth_percent}%` : '—'],
                 ].map(([label, value]) => (
                   <div key={label as string} className="bg-surface-2 rounded p-3"><div className="text-ink-muted">{label}</div><div className="font-bold text-ink">{String(value)}</div></div>

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useAdminLoans, useReviewLoan, useRunCRBCheck } from '../../hooks/useLoans'
 import { InfoTip } from '@saccosphere/ui'
 import { Badge } from '../../components/ui/Badge'
+import { currencyCode } from '@saccosphere/config'
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'error' | 'violet'> = {
   PENDING_APPROVAL: 'warning',
@@ -175,7 +176,7 @@ export function LoansList() {
                   </div>
                 </div>
                 <div className="text-sm">{loan.loan_type_name || '—'}</div>
-                <div className="text-sm font-semibold">KES {loan.amount.toLocaleString()}</div>
+                <div className="text-sm font-semibold">{currencyCode()} {loan.amount.toLocaleString()}</div>
                 <div className="text-xs text-ink-muted">{loan.term_months} mo</div>
                 <div>
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-2 text-ink-muted">

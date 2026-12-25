@@ -8,6 +8,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { Icon } from '../../components/ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window')
 const PADDING_H = Math.max(16, Math.min(24, SCREEN_WIDTH * 0.05))
@@ -32,7 +33,7 @@ function RequestDetails({token}:{token?:string}) {
   const borrowerName = request?.borrower_name
   const saccoName = request?.sacco_name
   const guaranteeAmount = request?.guarantee_amount
-  const amountLabel = guaranteeAmount != null ? `KES ${guaranteeAmount.toLocaleString()}` : 'the agreed guarantee amount'
+  const amountLabel = guaranteeAmount != null ? `${currencyCode()} ${guaranteeAmount.toLocaleString()}` : 'the agreed guarantee amount'
 
   const respond = useMutation({
     mutationFn: (action: 'accept' | 'decline') =>
@@ -114,12 +115,12 @@ function RequestDetails({token}:{token?:string}) {
           )}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: c.border }}>
             <Text style={{ color: c.textMuted, fontSize: 13 }}>Loan terms</Text>
-            <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>KES {request?.loan_amount.toLocaleString()} · {request?.term_months} months</Text>
+            <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{currencyCode()} {request?.loan_amount.toLocaleString()} · {request?.term_months} months</Text>
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
             <Text style={{ color: c.textMuted, fontSize: 13 }}>Requested Guarantee Amount</Text>
             <Text style={{ color: c.accent, fontSize: 13, fontWeight: '700' }}>
-              {guaranteeAmount != null ? `KES ${guaranteeAmount.toLocaleString()}` : 'See your SMS'}
+              {guaranteeAmount != null ? `${currencyCode()} ${guaranteeAmount.toLocaleString()}` : 'See your SMS'}
             </Text>
           </View>
         </View>
@@ -144,7 +145,7 @@ function RequestDetails({token}:{token?:string}) {
           <View style={{ backgroundColor: c.surface, borderRadius: 8, padding: 12, gap: 6, borderWidth: 1, borderColor: 'rgba(245,158,11,0.2)', marginBottom: 12 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={{ color: c.warning, fontSize: 12, fontWeight: '700' }}>Amount to be frozen</Text>
-              <Text style={{ color: c.warning, fontSize: 12, fontWeight: '700' }}>KES {guaranteeAmount.toLocaleString()}</Text>
+              <Text style={{ color: c.warning, fontSize: 12, fontWeight: '700' }}>{currencyCode()} {guaranteeAmount.toLocaleString()}</Text>
             </View>
           </View>
         )}

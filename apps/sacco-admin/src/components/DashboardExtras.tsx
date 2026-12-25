@@ -5,9 +5,10 @@ import { availableApis } from '@saccosphere/schemas'
 import { canOpen } from '../hooks/access'
 import { useCapabilities } from '../hooks/useCapabilities'
 import { useAuthStore } from '../store/useAuthStore'
+import { currencyCode } from '@saccosphere/config'
 
 const box = 'bg-white border border-[#e5ede9] rounded-[10px] p-4'
-const kes = (v: string | number | null | undefined) => 'KES ' + Number(v ?? 0).toLocaleString('en-KE', { maximumFractionDigits: 0 })
+const kes = (v: string | number | null | undefined) => currencyCode() + ' ' + Number(v ?? 0).toLocaleString('en-KE', { maximumFractionDigits: 0 })
 const amount = (v: string) => Number(v).toLocaleString('en-KE', { maximumFractionDigits: 1 })
 
 function age(iso: string | null) {

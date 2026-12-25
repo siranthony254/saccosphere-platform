@@ -9,6 +9,7 @@ import { useCapabilities } from '../../hooks/useCapabilities'
 import { ModuleGate } from '../../components/ui/ModuleGate'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { InfoTip } from '@saccosphere/ui'
+import { currencyCode } from '@saccosphere/config'
 
 const STAGED_TRANCHES_MODULE = 'lending.staged_tranches'
 const VARIABLE_INCOME_MODULE = 'lending.variable_income'
@@ -52,10 +53,10 @@ function LoanPicker({ selected, setSelected }: { selected: PickedLoan | null; se
             <button
               type="button"
               key={l.id}
-              onClick={() => setSelected({ id: l.id, label: `${l.ref} — ${l.member_name} (KES ${Number(l.amount_requested ?? 0).toLocaleString()})` })}
+              onClick={() => setSelected({ id: l.id, label: `${l.ref} — ${l.member_name} (${currencyCode()} ${Number(l.amount_requested ?? 0).toLocaleString()})` })}
               className="w-full text-left px-2 py-1 bg-surface-2 hover:bg-surface-1 rounded text-xs"
             >
-              {l.ref} — {l.member_name} · KES {Number(l.amount_requested ?? 0).toLocaleString()}
+              {l.ref} — {l.member_name} · {currencyCode()} {Number(l.amount_requested ?? 0).toLocaleString()}
             </button>
           ))}
         </div>
@@ -374,7 +375,7 @@ export function SharedLendingPrimitives() {
               </div>
 
               <div>
-                <label className="text-xs text-ink-muted mb-1 block">Acquisition Value (KES)</label>
+                <label className="text-xs text-ink-muted mb-1 block">Acquisition Value ({currencyCode()})</label>
                 <input
                   type="number"
                   placeholder="e.g. 1500000"
@@ -404,7 +405,7 @@ export function SharedLendingPrimitives() {
                   <tr className="border-b border-[#e5ede9] text-ink-muted font-semibold bg-surface-2">
                     <th className="py-2 px-3">Class</th>
                     <th className="py-2 px-3">Identifier</th>
-                    <th className="py-2 px-3">Current value (KES)</th>
+                    <th className="py-2 px-3">Current value ({currencyCode()})</th>
                     <th className="py-2 px-3">Status</th>
                     <th className="py-2 px-3 text-right">Actions</th>
                   </tr>
@@ -454,7 +455,7 @@ export function SharedLendingPrimitives() {
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="number"
-                    min="0.01" step="0.01" placeholder="Valuation Amount (KES)"
+                    min="0.01" step="0.01" placeholder={`Valuation Amount (${currencyCode()})`}
                     value={valuationAmount}
                     onChange={(e) => setValuationAmount(e.target.value)}
                     className="p-2 border rounded bg-white text-xs"
@@ -517,7 +518,7 @@ export function SharedLendingPrimitives() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-ink-muted mb-1 block">Pledged Value (KES)</label>
+                  <label className="text-ink-muted mb-1 block">Pledged Value ({currencyCode()})</label>
                   <input type="number" value={pledgeValue} onChange={(e) => setPledgeValue(e.target.value)} className="w-full p-2 border rounded bg-white" />
                 </div>
                 <button
@@ -555,7 +556,7 @@ export function SharedLendingPrimitives() {
                       collateralLinks.map((link: any) => (
                         <tr key={link.id}>
                           <td className="py-2 px-3 font-mono font-bold text-ink">{link.asset?.identifier}</td>
-                          <td className="py-2 px-3 font-bold">KES {Number(link.pledged_value ?? 0).toLocaleString()}</td>
+                          <td className="py-2 px-3 font-bold">{currencyCode()} {Number(link.pledged_value ?? 0).toLocaleString()}</td>
                           <td className="py-2 px-3">
                             <span className={`px-2 py-0.5 rounded text-[10px] border ${
                               link.charge_status === 'REGISTERED' ? 'bg-mint-50 text-mint-700 border-mint-200' :
@@ -634,7 +635,7 @@ export function SharedLendingPrimitives() {
                   <div className="text-ink-faint">Only possible before any tranche has been inspected.</div>
                   {trancheRows.map((row, i) => (
                     <div key={i} className="bg-surface-2 rounded p-2 space-y-1.5 border border-ink-faint">
-                      <input type="number" placeholder="Amount (KES)" value={row.amount} onChange={(e) => setTrancheRows((prev) => prev.map((r, idx) => idx === i ? { ...r, amount: e.target.value } : r))} className="w-full p-1.5 border rounded bg-white" />
+                      <input type="number" placeholder={`Amount (${currencyCode()})`} value={row.amount} onChange={(e) => setTrancheRows((prev) => prev.map((r, idx) => idx === i ? { ...r, amount: e.target.value } : r))} className="w-full p-1.5 border rounded bg-white" />
                       <input type="date" value={row.planned_date} onChange={(e) => setTrancheRows((prev) => prev.map((r, idx) => idx === i ? { ...r, planned_date: e.target.value } : r))} className="w-full p-1.5 border rounded bg-white" />
                       <input type="text" placeholder="Milestone (e.g. Foundation complete)" value={row.milestone} onChange={(e) => setTrancheRows((prev) => prev.map((r, idx) => idx === i ? { ...r, milestone: e.target.value } : r))} className="w-full p-1.5 border rounded bg-white" />
                       <div className="flex items-center gap-1.5">
@@ -682,7 +683,7 @@ export function SharedLendingPrimitives() {
                         <div className="font-bold text-ink">Tranche {t.sequence} — {t.milestone}</div>
                         <span className="px-2 py-0.5 rounded text-[10px] bg-violet-50 text-violet-700 border border-violet-200">{t.status}</span>
                       </div>
-                      <div className="text-ink-muted">KES {Number(t.amount ?? 0).toLocaleString()} · planned {t.planned_date} · {t.payout_method === 'BANK' ? 'Bank transfer' : 'M-Pesa B2C'}</div>
+                      <div className="text-ink-muted">{currencyCode()} {Number(t.amount ?? 0).toLocaleString()} · planned {t.planned_date} · {t.payout_method === 'BANK' ? 'Bank transfer' : 'M-Pesa B2C'}</div>
 
                       {t.status === 'PLANNED' && (
                         <div className="bg-surface-2 rounded p-2 space-y-1.5">

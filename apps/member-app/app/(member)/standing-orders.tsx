@@ -10,6 +10,7 @@ import { Skeleton } from '../../components/ui/Skeleton'
 import { Badge, type BadgeVariant } from '../../components/ui/Badge'
 import { useMoney } from '../../lib/money'
 import { useTheme } from '../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Setting up',
@@ -192,7 +193,7 @@ export default function StandingOrdersScreen() {
                 ))}
               </View>
               <View>
-                <Text style={{ color: c.textMuted, fontSize: 13, marginBottom: 6 }}>Amount (KES)</Text>
+                <Text style={{ color: c.textMuted, fontSize: 13, marginBottom: 6 }}>Amount ({currencyCode()})</Text>
                 <TextInputField value={amount} onChangeText={setAmount} placeholder="e.g. 2000" keyboardType="numeric" />
               </View>
               <View style={{ flexDirection: 'row', gap: 10 }}>

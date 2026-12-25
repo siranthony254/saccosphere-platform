@@ -4,6 +4,7 @@ import { DeepSpaceBackground } from '../DeepSpaceBackground'
 import { Icon } from '../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
 import { BRAND_COLORS } from '../../theme/tokens'
+import { currencyCode } from '@saccosphere/config'
 
 
 interface PaymentMethodSelectorProps {
@@ -98,7 +99,7 @@ export default function PaymentMethodSelector({
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 15, fontWeight: '700', color: c.text }}>{saccoName}</Text>
                 <Text style={{ fontSize: 13, color: c.success, fontWeight: '700', marginTop: 2 }}>
-                  {amount ? `KES ${Number(amount).toLocaleString()}` : '—'}
+                  {amount ? `${currencyCode()} ${Number(amount).toLocaleString()}` : '—'}
                 </Text>
               </View>
             </View>
@@ -160,7 +161,7 @@ export default function PaymentMethodSelector({
                   </Text>
                 </View>
                 {!mpesaDisabled && mpesaFee > 0 && (
-                  <Text style={{ fontSize: 12, color: c.textFaint, fontWeight: '500' }}>+ KES {mpesaFee} fee</Text>
+                  <Text style={{ fontSize: 12, color: c.textFaint, fontWeight: '500' }}>+ {currencyCode()} {mpesaFee} fee</Text>
                 )}
               </View>
             </View>
@@ -212,7 +213,7 @@ export default function PaymentMethodSelector({
                 </View>
                 {!bankDisabled && (
                   <Text style={{ fontSize: 12, color: c.textFaint, fontWeight: '500' }}>
-                    {bankFee > 0 ? `+ KES ${bankFee} fee` : 'Zero fee'}
+                    {bankFee > 0 ? `+ ${currencyCode()} ${bankFee} fee` : 'Zero fee'}
                   </Text>
                 )}
               </View>

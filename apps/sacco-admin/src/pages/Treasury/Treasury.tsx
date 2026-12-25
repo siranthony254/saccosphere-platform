@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { InfoTip } from '@saccosphere/ui'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { currencyCode } from '@saccosphere/config'
 
 const ASSET_CLASSES = ['FIXED_DEPOSIT', 'TREASURY_BILL', 'TREASURY_BOND', 'COOP_UNION_DEPOSIT', 'SHARES', 'PROPERTY'] as const
 const NO_MATURITY_CLASSES = new Set(['SHARES', 'PROPERTY'])
@@ -199,8 +200,8 @@ export function Treasury() {
                 {investments.length === 0 ? <tr><td colSpan={5} className="py-4 text-center text-ink-muted">No investments booked.</td></tr> : investments.map((inv: any) => (
                   <tr key={inv.id}>
                     <td className="py-2 px-3 font-medium text-ink">{humanizeAssetClass(inv.asset_class)}</td>
-                    <td className="py-2 px-3">KES {Number(inv.principal_amount ?? 0).toLocaleString()}</td>
-                    <td className="py-2 px-3">KES {Number(inv.accrued_income ?? 0).toLocaleString()}</td>
+                    <td className="py-2 px-3">{currencyCode()} {Number(inv.principal_amount ?? 0).toLocaleString()}</td>
+                    <td className="py-2 px-3">{currencyCode()} {Number(inv.accrued_income ?? 0).toLocaleString()}</td>
                     <td className="py-2 px-3">{humanizeStatus(inv.status)}</td>
                     <td className="py-2 px-3 text-right">{inv.status === 'ACTIVE' && <button onClick={() => setSelectedInvestment(inv)} className="px-2 py-1 bg-violet-600 text-white font-bold text-[10px] rounded cursor-pointer">Manage</button>}</td>
                   </tr>
@@ -210,7 +211,7 @@ export function Treasury() {
 
             {selectedInvestment && (
               <div className="border-t pt-3 space-y-3 bg-surface-2 p-3 rounded">
-                <div className="font-bold text-ink">{humanizeAssetClass(selectedInvestment.asset_class)} — KES {selectedInvestment.principal_amount}</div>
+                <div className="font-bold text-ink">{humanizeAssetClass(selectedInvestment.asset_class)} — {currencyCode()} {selectedInvestment.principal_amount}</div>
 
                 <div className="space-y-1">
                   <div className="font-semibold text-ink flex items-center gap-1.5">
@@ -259,14 +260,14 @@ export function Treasury() {
             {yieldReport && (
               <>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-surface-2 rounded p-3"><div className="text-ink-muted">Total principal</div><div className="font-bold text-ink">KES {Number(yieldReport.total_principal_amount ?? 0).toLocaleString()}</div></div>
+                  <div className="bg-surface-2 rounded p-3"><div className="text-ink-muted">Total principal</div><div className="font-bold text-ink">{currencyCode()} {Number(yieldReport.total_principal_amount ?? 0).toLocaleString()}</div></div>
                   <div className="bg-surface-2 rounded p-3"><div className="text-ink-muted">Overall return %</div><div className="font-bold text-ink">{yieldReport.overall_return_pct !== null ? `${yieldReport.overall_return_pct}%` : '—'}</div></div>
                 </div>
                 <table className="w-full text-left border-collapse">
                   <thead><tr className="border-b text-ink-muted bg-surface-2"><th className="py-2 px-3">Counterparty</th><th className="py-2 px-3">Class</th><th className="py-2 px-3">Principal</th><th className="py-2 px-3">Annualised yield</th></tr></thead>
                   <tbody className="divide-y">
                     {(yieldReport.investments ?? []).map((i: any) => (
-                      <tr key={i.investment_id}><td className="py-2 px-3">{i.counterparty_name}</td><td className="py-2 px-3">{humanizeAssetClass(i.asset_class)}</td><td className="py-2 px-3">KES {Number(i.principal_amount ?? 0).toLocaleString()}</td><td className="py-2 px-3">{i.annualised_yield_pct !== null ? `${i.annualised_yield_pct}%` : '—'}</td></tr>
+                      <tr key={i.investment_id}><td className="py-2 px-3">{i.counterparty_name}</td><td className="py-2 px-3">{humanizeAssetClass(i.asset_class)}</td><td className="py-2 px-3">{currencyCode()} {Number(i.principal_amount ?? 0).toLocaleString()}</td><td className="py-2 px-3">{i.annualised_yield_pct !== null ? `${i.annualised_yield_pct}%` : '—'}</td></tr>
                     ))}
                   </tbody>
                 </table>

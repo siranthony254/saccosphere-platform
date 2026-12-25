@@ -8,6 +8,7 @@ import { toast } from 'react-hot-toast'
 import { useSaccoAdminDashboard } from '../../hooks/useSaccoAdminDashboard'
 import { useDownloadReport } from '../../hooks/useReports'
 import { InfoTip } from '@saccosphere/ui'
+import { currencyCode } from '@saccosphere/config'
 
 export function Reports() {
   const sasra = useFeature('SASRA_RETURNS').enabled
@@ -26,7 +27,7 @@ export function Reports() {
   const figures=Object.entries(report.data?.data ?? {})
   const breakdown=figures.find(([,value])=>Array.isArray(value))?.[1] as Record<string,string|number>[] | undefined
   const fmt = (n: number) =>
-    n >= 1e9 ? `KES ${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `KES ${(n / 1e6).toFixed(1)}M` : `KES ${n.toLocaleString()}`
+    n >= 1e9 ? `${currencyCode()} ${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${currencyCode()} ${(n / 1e6).toFixed(1)}M` : `${currencyCode()} ${n.toLocaleString()}`
 
   const handleDownload = async () => {
     try {
@@ -85,7 +86,7 @@ export function Reports() {
             {reportType==='contributions' && <p>Completed deposits linked to M-Pesa savings transactions.</p>}
             {reportType==='members' && <p>Total members includes all currently approved memberships. Other counts cover applications created in the selected period.</p>}
             <dl className="grid gap-2 sm:grid-cols-3">{figures.filter(([,v])=>!Array.isArray(v)).map(([k,v])=>
-              <div key={k}><dt className="capitalize text-ink-muted">{k.replace(/_/g,' ')}</dt><dd>{k.includes('amount')?'KES ':''}{String(v)}</dd></div>)}</dl>
+              <div key={k}><dt className="capitalize text-ink-muted">{k.replace(/_/g,' ')}</dt><dd>{k.includes('amount')?`${currencyCode()} `:''}{String(v)}</dd></div>)}</dl>
             {breakdown?.length ? <div className="overflow-auto"><table className="w-full text-left text-xs">
               <thead><tr>{Object.keys(breakdown[0]).map(k=><th key={k} className="capitalize">{k.replace(/_/g,' ')}</th>)}</tr></thead>
               <tbody>{breakdown.map((row,i)=><tr key={i} className="border-t">{Object.entries(row).map(([k,v])=><td className="py-2" key={k}>{v}</td>)}</tr>)}</tbody>

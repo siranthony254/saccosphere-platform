@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, generateIdempotencyKey, nairobiToday } from '@saccosphere/api-client'
-import { formatKES } from '@saccosphere/config'
+import { formatKES, currencyCode } from '@saccosphere/config'
 import { usePermission } from '../../hooks/useCapabilities'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 
@@ -62,7 +62,7 @@ export function ManualJournals() {
             {chart.data?.map(a=><option key={a.id} value={a.id} disabled={!a.accepts_manual_journal}>{a.code} · {a.name} {a.manual_journal_blocked_reason}</option>)}
           </select>
           <select className={input} aria-label={'Side '+(i+1)} value={line.side} onChange={e=>update(i,{side:e.target.value})}><option value="debit">Debit</option><option value="credit">Credit</option></select>
-          <input className={input} aria-label={'KES amount '+(i+1)} placeholder="KES" type="number" min="0.01" step="0.01" required value={line.amount} onChange={e=>update(i,{amount:e.target.value})}/>
+          <input className={input} aria-label={`${currencyCode()} amount `+(i+1)} placeholder={`${currencyCode()}`} type="number" min="0.01" step="0.01" required value={line.amount} onChange={e=>update(i,{amount:e.target.value})}/>
           <button type="button" disabled={lines.length<=2} onClick={()=>setLines(lines.filter((_,n)=>n!==i))}>Remove</button>
         </div>)}
         <button type="button" disabled={lines.length>=100} onClick={()=>setLines([...lines,blank()])}>+ Add line</button>

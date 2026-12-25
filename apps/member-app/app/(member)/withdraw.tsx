@@ -10,6 +10,7 @@ import { useSaccoCapabilities, withdrawBlockedReason } from '../../hooks/useSacc
 import { useFeePreview, useWithdrawSavings, useWithdrawalStatus } from '../../hooks/usePayment'
 import { useCurrentUser } from '../../store/useAuthStore'
 import { useTheme } from '../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 // error_code values the withdrawal endpoint can return (payments/withdrawals.py)
 // that deserve a specific message instead of the generic server one.
@@ -103,7 +104,7 @@ export default function WithdrawScreen() {
       return
     }
     if (numericAmount < 10) {
-      Alert.alert('Amount too low', 'Enter an amount of at least KES 10.')
+      Alert.alert('Amount too low', `Enter an amount of at least ${currencyCode()} 10.`)
       return
     }
     if (numericAmount > (available ?? Number(selectedSaving?.amount ?? 0))) {
@@ -138,7 +139,7 @@ export default function WithdrawScreen() {
     const state = withdrawalState(result.kind, s?.status, statusQuery.isError)
     const stillWorking = !!result.transactionId && !['completed', 'failed', 'reversed'].includes(state)
     const [headline, body] = {
-      completed: ['Withdrawal complete', s?.net_amount == null ? 'Your withdrawal is complete.' : 'KES ' + s.net_amount.toLocaleString() + ' sent to your registered M-Pesa number.'],
+      completed: ['Withdrawal complete', s?.net_amount == null ? 'Your withdrawal is complete.' : currencyCode() + ' ' + s.net_amount.toLocaleString() + ' sent to your registered M-Pesa number.'],
       failed: ['Withdrawal failed', s?.failure_reason || 'Check your account activity before trying again.'],
       reversed: ['Withdrawal reversed', 'Review your account activity for the reversal.'],
       pending_approval: ['Awaiting SACCO approval', result.kind === 'pending_approval' ? result.detail : 'Your request is awaiting a decision.'],
@@ -208,7 +209,7 @@ export default function WithdrawScreen() {
                       style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: on ? c.success : c.border, backgroundColor: on ? 'rgba(16,185,129,0.12)' : c.surface }}
                     >
                       <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>{s.savings_type}</Text>
-                      <Text style={{ color: c.textMuted, fontSize: 13 }}>KES {Number(s.amount ?? 0).toLocaleString()}</Text>
+                      <Text style={{ color: c.textMuted, fontSize: 13 }}>{currencyCode()} {Number(s.amount ?? 0).toLocaleString()}</Text>
                     </TouchableOpacity>
                   )
                 })}
@@ -216,7 +217,7 @@ export default function WithdrawScreen() {
             </>
           ) : null}
 
-          <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Amount (KES)</Text>
+          <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Amount ({currencyCode()})</Text>
           <TextInput
             value={amount}
             onChangeText={setAmount}
@@ -225,7 +226,7 @@ export default function WithdrawScreen() {
             placeholderTextColor={c.textFaint}
             style={{ color: c.text, fontSize: 34, fontWeight: '800', borderBottomWidth: 2, borderBottomColor: c.accent, paddingBottom: 10, marginBottom: 8 }}
           />
-          <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 20 }}>{available === null ? 'Available balance will be checked by your SACCO.' : 'Available KES ' + available.toLocaleString()}</Text>
+          <Text style={{ color: c.textMuted, fontSize: 12, marginBottom: 20 }}>{available === null ? 'Available balance will be checked by your SACCO.' : `Available ${currencyCode()} ` + available.toLocaleString()}</Text>
 
           <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Registered M-Pesa number</Text>
           <Text style={{ color: c.text, marginBottom: 14 }}>{phone || 'Unavailable'}</Text>
@@ -241,10 +242,10 @@ export default function WithdrawScreen() {
           {numericAmount >= 10 && !quoteReady && <Text style={{ color: c.textMuted }}>{feeError ? 'Fee preview unavailable. Please try again later.' : 'Checking withdrawal fees…'}</Text>}
           {numericAmount >= 10 && quoteReady && fee ? (
             <View style={{ backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border, padding: 14, marginBottom: 20 }}>
-              <FeeRow label="Withdrawal amount" value={`KES ${numericAmount.toLocaleString()}`} />
-              <FeeRow label="Platform fee" value={`KES ${fee.platform_fee.toLocaleString()}`} />
-              {fee.safaricom_charge > 0 && <FeeRow label="M-Pesa charge" value={'KES ' + fee.safaricom_charge.toLocaleString()} />}
-              <FeeRow label="You receive" value={`KES ${fee.net_amount.toLocaleString()}`} bold />
+              <FeeRow label="Withdrawal amount" value={`${currencyCode()} ${numericAmount.toLocaleString()}`} />
+              <FeeRow label="Platform fee" value={`${currencyCode()} ${fee.platform_fee.toLocaleString()}`} />
+              {fee.safaricom_charge > 0 && <FeeRow label="M-Pesa charge" value={currencyCode() + ' ' + fee.safaricom_charge.toLocaleString()} />}
+              <FeeRow label="You receive" value={`${currencyCode()} ${fee.net_amount.toLocaleString()}`} bold />
             </View>
           ) : null}
 

@@ -5,6 +5,7 @@ import { InfoTip } from '@saccosphere/ui'
 import { useMembers } from '../../hooks/useMembers'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ModuleGate } from '../../components/ui/ModuleGate'
+import { currencyCode } from '@saccosphere/config'
 
 // The page itself is route-gated on technology.remote_employer_verification
 // (see router.tsx) - these two tabs are independently overridable P24
@@ -325,9 +326,9 @@ export function TechnologyPack() {
                 <tr key={a.id}>
                   <td className="py-2.5 px-3 font-mono font-bold text-violet-700">{a.identifier}</td>
                   <td className="py-2.5 px-3">{a.description}</td>
-                  <td className="py-2.5 px-3 font-bold">KES {Number(a.acquisition_value ?? 0).toLocaleString()}</td>
-                  <td className="py-2.5 px-3">KES {Number(a.current_value ?? 0).toLocaleString()}</td>
-                  <td className="py-2.5 px-3">KES {Number(a.pledged_value ?? 0).toLocaleString()}</td>
+                  <td className="py-2.5 px-3 font-bold">{currencyCode()} {Number(a.acquisition_value ?? 0).toLocaleString()}</td>
+                  <td className="py-2.5 px-3">{currencyCode()} {Number(a.current_value ?? 0).toLocaleString()}</td>
+                  <td className="py-2.5 px-3">{currencyCode()} {Number(a.pledged_value ?? 0).toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>

@@ -6,6 +6,7 @@ import { useMembers } from '../../hooks/useMembers'
 import { useSacco } from '../../hooks/useSacco'
 import { ModuleGate } from '../../components/ui/ModuleGate'
 import { InfoTip } from '@saccosphere/ui'
+import { currencyCode } from '@saccosphere/config'
 
 const CREW_MANAGEMENT_MODULE = 'transport.crew_management'
 const LEVY_COLLECTION_MODULE = 'transport.levy_collection'
@@ -307,7 +308,7 @@ export function TransportPack() {
               </div>
 
               <div>
-                <label className="text-ink-muted mb-1 block">Acquisition Value (KES)</label>
+                <label className="text-ink-muted mb-1 block">Acquisition Value ({currencyCode()})</label>
                 <input
                   type="number"
                   placeholder="e.g. 2500000"
@@ -351,7 +352,7 @@ export function TransportPack() {
                       <tr key={v.id}>
                         <td className="py-2.5 px-3 font-mono font-bold text-violet-700">{v.plate}</td>
                         <td className="py-2.5 px-3 uppercase">{v.vehicle_type || 'PSV'}</td>
-                        <td className="py-2.5 px-3 font-bold">KES {Number(v.acquisition_value ?? 0).toLocaleString()}</td>
+                        <td className="py-2.5 px-3 font-bold">{currencyCode()} {Number(v.acquisition_value ?? 0).toLocaleString()}</td>
                         <td className="py-2.5 px-3 font-bold">
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] ${
@@ -617,7 +618,7 @@ export function TransportPack() {
                         <tr key={row.vehicle_id}>
                           <td className="py-2 px-3 font-mono font-semibold text-ink">{row.plate}</td>
                           <td className="py-2 px-3 text-ink-muted">{row.route || 'Unassigned'}</td>
-                          <td className="py-2 px-3 text-right font-bold">KES {Number(row.total ?? 0).toLocaleString()}</td>
+                          <td className="py-2 px-3 text-right font-bold">{currencyCode()} {Number(row.total ?? 0).toLocaleString()}</td>
                         </tr>
                       ))
                     )}
@@ -630,7 +631,7 @@ export function TransportPack() {
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(levyReport.by_route).map(([route, total]: [string, any]) => (
                       <div key={route} className="bg-surface-2 rounded px-2 py-1">
-                        <span className="text-ink-muted">{route}:</span> <span className="font-bold text-ink">KES {Number(total).toLocaleString()}</span>
+                        <span className="text-ink-muted">{route}:</span> <span className="font-bold text-ink">{currencyCode()} {Number(total).toLocaleString()}</span>
                       </div>
                     ))}
                   </div>

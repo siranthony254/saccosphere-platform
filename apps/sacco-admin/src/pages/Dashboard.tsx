@@ -10,6 +10,7 @@ import { useKycQueue } from '../hooks/useKyc'
 import { InfoTip } from '@saccosphere/ui'
 import { Link } from 'react-router-dom'
 import { Decisions, SectorToday } from '../components/DashboardExtras'
+import { currencyCode } from '@saccosphere/config'
 
 function MetricCard({ label, value, delta, deltaColor = 'text-mint-600' }: { label: string; value: string; delta?: string; deltaColor?: string }) {
   return (
@@ -52,7 +53,7 @@ export function Dashboard() {
   )
 
   const d: Partial<NonNullable<typeof data>> = card('MEMBERS') ? data ?? {} : {}
-  const fmt = (n: number) => n >= 1e9 ? `KES ${(n/1e9).toFixed(1)}B` : n >= 1e6 ? `KES ${(n/1e6).toFixed(1)}M` : `KES ${n.toLocaleString()}`
+  const fmt = (n: number) => n >= 1e9 ? `${currencyCode()} ${(n/1e9).toFixed(1)}B` : n >= 1e6 ? `${currencyCode()} ${(n/1e6).toFixed(1)}M` : `${currencyCode()} ${n.toLocaleString()}`
 
   const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many)
   const pendingActions = [

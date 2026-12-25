@@ -3,13 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { dairy, milkRowErrors, type DairySettings, type MilkRecord, type MilkRow, type SupplyItem } from '@saccosphere/api-client'
 import { RedWarning } from '@saccosphere/ui'
 import { StepUpModal } from '../../components/auth/StepUpModal'
+import { currencyCode } from '@saccosphere/config'
 
 const input = 'rounded border p-2 text-sm'
 const button = 'rounded bg-violet-600 px-3 py-2 text-sm text-white disabled:opacity-50'
 const quiet = 'rounded border px-3 py-2 text-sm disabled:opacity-50'
 const needsCode = (e: unknown) => (e as { status?: number })?.status === 428
 const message = (e: unknown) => (e as Error | null)?.message ?? ''
-const kes = (v: string | null | undefined) => 'KES ' + Number(v ?? 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const kes = (v: string | null | undefined) => currencyCode() + ' ' + Number(v ?? 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const qty = (v: string) => Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Nairobi' })
 const label = (code: string) => ({ FEE: 'Cooperative fee', INSTALMENT: 'Loan instalments', SUPPLIES: 'Supplies on credit', ADVANCE: 'Advances', LEVY: 'Levies' } as Record<string, string>)[code] ?? code
@@ -259,12 +260,12 @@ function Price({ canChange, grades }: { canChange: boolean; grades: string[] }) 
       <h2 className="font-medium">Change the milk price</h2>
       <p className="text-sm text-ink-muted">A second admin must approve it. Milk already recorded keeps the price it was recorded at; farmers who delivered in the last 60 days are told of the new price.</p>
       <div className="flex flex-wrap items-end gap-2 text-sm">
-        <label className="grid gap-1">Price per litre (KES)<input className={input + ' w-32'} inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></label>
-        <label className="grid gap-1">Cooperative fee per litre (KES)<input className={input + ' w-32'} inputMode="decimal" value={fee} onChange={e => setFee(e.target.value)} /></label>
+        <label className="grid gap-1">Price per litre ({currencyCode()})<input className={input + ' w-32'} inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></label>
+        <label className="grid gap-1">Cooperative fee per litre ({currencyCode()})<input className={input + ' w-32'} inputMode="decimal" value={fee} onChange={e => setFee(e.target.value)} /></label>
         <label className="grid gap-1">From<input type="date" className={input} value={from} min={today()} onChange={e => setFrom(e.target.value)} /></label>
       </div>
       {grades.length > 0 && <div className="flex flex-wrap items-end gap-2 text-sm">
-        {grades.map(g => <label key={g} className="grid gap-1">Grade {g} adds (KES / L, may be negative)
+        {grades.map(g => <label key={g} className="grid gap-1">Grade {g} adds ({currencyCode()} / L, may be negative)
           <input className={input + ' w-28'} inputMode="decimal" value={adjust[g] ?? ''} onChange={e => setAdjust({ ...adjust, [g]: e.target.value })} /></label>)}
       </div>}
       <label className="grid gap-1 text-sm">Reason<input className={input} value={reason} onChange={e => setReason(e.target.value)} placeholder="For example, the buyer's new price from 1 February" /></label>
@@ -301,7 +302,7 @@ function Supplies({ canManage }: { canManage: boolean }) {
       <div className="flex flex-wrap items-end gap-2 text-sm">
         <label className="grid gap-1">Name<input className={input} value={item.name} onChange={e => setItem({ ...item, name: e.target.value })} placeholder="Dairy meal 70 kg" /></label>
         <label className="grid gap-1">Unit<input className={input + ' w-24'} value={item.unit} onChange={e => setItem({ ...item, unit: e.target.value })} placeholder="bag" /></label>
-        <label className="grid gap-1">Sale price (KES)<input className={input + ' w-28'} inputMode="decimal" value={item.sale_price} onChange={e => setItem({ ...item, sale_price: e.target.value })} /></label>
+        <label className="grid gap-1">Sale price ({currencyCode()})<input className={input + ' w-28'} inputMode="decimal" value={item.sale_price} onChange={e => setItem({ ...item, sale_price: e.target.value })} /></label>
         <label className="grid gap-1">Reorder at<input className={input + ' w-24'} inputMode="decimal" value={item.reorder_level} onChange={e => setItem({ ...item, reorder_level: e.target.value })} /></label>
         <button className={button} disabled={!item.name.trim() || !item.unit.trim() || !item.sale_price || add.isPending} onClick={() => add.mutate()}>Add</button>
       </div>

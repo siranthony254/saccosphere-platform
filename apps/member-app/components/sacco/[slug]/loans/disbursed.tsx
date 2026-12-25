@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Icon } from '../../../ui/Icon'
 import { useTheme } from '../../../../theme/ThemeProvider'
 import { hapticSuccess } from '../../../../lib/haptics'
+import { currencyCode } from '@saccosphere/config'
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window')
 const PADDING_H = Math.max(16, Math.min(24, SCREEN_WIDTH * 0.05))
@@ -62,7 +63,7 @@ export default function LoanDisbursed() {
           Amount received
         </Text>
         <Text style={{ color: '#fff', fontSize: 30, fontWeight: '700', marginBottom: 8 }}>
-          KES {amount ? Number(amount).toLocaleString() : '---'}
+          {currencyCode()} {amount ? Number(amount).toLocaleString() : '---'}
         </Text>
         <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13 }}>
           Sent to {phone ? maskPhone(phone) : '---'}

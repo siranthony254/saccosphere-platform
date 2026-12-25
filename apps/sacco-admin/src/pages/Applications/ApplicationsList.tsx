@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useApplications, useApplicationReview, useReviewApplication } from '../../hooks/useApplications'
 import { InfoTip } from '@saccosphere/ui'
 import { Badge } from '../../components/ui/Badge'
+import { currencyCode } from '@saccosphere/config'
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'error' | 'violet'> = {
   applied: 'warning',
@@ -169,7 +170,7 @@ export function ApplicationsList() {
                         </div>
                         <div>
                           <div className="text-ink-faint mb-0.5">Monthly income</div>
-                          <div className="font-medium text-ink-soft">{review.monthly_income != null ? `KES ${review.monthly_income.toLocaleString()}` : '—'}</div>
+                          <div className="font-medium text-ink-soft">{review.monthly_income != null ? `${currencyCode()} ${review.monthly_income.toLocaleString()}` : '—'}</div>
                         </div>
                         <div>
                           <div className="text-ink-faint mb-0.5">Registration fee</div>

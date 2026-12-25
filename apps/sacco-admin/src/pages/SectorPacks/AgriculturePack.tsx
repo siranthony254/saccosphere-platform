@@ -5,6 +5,7 @@ import { api } from '@saccosphere/api-client'
 import { InfoTip } from '@saccosphere/ui'
 import { useMembers } from '../../hooks/useMembers'
 import { ModuleGate } from '../../components/ui/ModuleGate'
+import { currencyCode } from '@saccosphere/config'
 
 type PickedMember = { id: string; memberNumber: string; label: string }
 
@@ -463,7 +464,7 @@ export function AgriculturePack() {
                   <input type="number" step="0.01" value={deliveryQty} onChange={(e) => setDeliveryQty(e.target.value)} className="w-full p-2 border rounded bg-white" required />
                 </div>
                 <div>
-                  <label className="text-ink-muted mb-1 block">Unit Price (KES)</label>
+                  <label className="text-ink-muted mb-1 block">Unit Price ({currencyCode()})</label>
                   <input type="number" step="0.01" value={deliveryUnitPrice} onChange={(e) => setDeliveryUnitPrice(e.target.value)} className="w-full p-2 border rounded bg-white" required />
                 </div>
               </div>
@@ -513,7 +514,7 @@ export function AgriculturePack() {
                         <td className="py-2 px-3 text-ink-muted">{d.date}</td>
                         <td className="py-2 px-3 font-semibold text-ink">{buyers.find((b: any) => b.id === d.buyer)?.name ?? '—'}</td>
                         <td className="py-2 px-3">{Number(d.quantity ?? 0).toLocaleString()}</td>
-                        <td className="py-2 px-3 font-bold">KES {Number(d.gross_value ?? 0).toLocaleString()}</td>
+                        <td className="py-2 px-3 font-bold">{currencyCode()} {Number(d.gross_value ?? 0).toLocaleString()}</td>
                         <td className="py-2 px-3">
                           {d.payout_line ? (
                             <span className="px-2 py-0.5 rounded text-[10px] bg-mint-50 text-mint-700 border border-mint-200">Paid</span>
@@ -547,15 +548,15 @@ export function AgriculturePack() {
 
             {advanceMember && (
               <div className="bg-surface-2 rounded p-2.5 space-y-1 border border-ink-faint">
-                <div className="flex justify-between"><span className="text-ink-muted">Trailing delivery value</span><span className="font-semibold">KES {Number(advanceLimit?.trailing_delivery_value ?? 0).toLocaleString()}</span></div>
-                <div className="flex justify-between"><span className="text-ink-muted">Limit ({advanceLimit?.limit_percent ?? 0}%)</span><span className="font-semibold">KES {Number(advanceLimit?.limit ?? 0).toLocaleString()}</span></div>
-                <div className="flex justify-between"><span className="text-ink-muted">Already drawn</span><span className="font-semibold">KES {Number(advanceLimit?.already_drawn ?? 0).toLocaleString()}</span></div>
-                <div className="flex justify-between border-t pt-1 mt-1"><span className="text-ink font-bold">Available</span><span className="font-bold text-mint-700">KES {Number(advanceLimit?.available ?? 0).toLocaleString()}</span></div>
+                <div className="flex justify-between"><span className="text-ink-muted">Trailing delivery value</span><span className="font-semibold">{currencyCode()} {Number(advanceLimit?.trailing_delivery_value ?? 0).toLocaleString()}</span></div>
+                <div className="flex justify-between"><span className="text-ink-muted">Limit ({advanceLimit?.limit_percent ?? 0}%)</span><span className="font-semibold">{currencyCode()} {Number(advanceLimit?.limit ?? 0).toLocaleString()}</span></div>
+                <div className="flex justify-between"><span className="text-ink-muted">Already drawn</span><span className="font-semibold">{currencyCode()} {Number(advanceLimit?.already_drawn ?? 0).toLocaleString()}</span></div>
+                <div className="flex justify-between border-t pt-1 mt-1"><span className="text-ink font-bold">Available</span><span className="font-bold text-mint-700">{currencyCode()} {Number(advanceLimit?.available ?? 0).toLocaleString()}</span></div>
               </div>
             )}
 
             <div>
-              <label className="text-ink-muted mb-1 block">Amount (KES)</label>
+              <label className="text-ink-muted mb-1 block">Amount ({currencyCode()})</label>
               <input type="number" step="0.01" value={advanceAmount} onChange={(e) => setAdvanceAmount(e.target.value)} className="w-full p-2 border rounded bg-white" required />
             </div>
             <div>
@@ -597,8 +598,8 @@ export function AgriculturePack() {
                     advances.map((a: any) => (
                       <tr key={a.id}>
                         <td className="py-2 px-3 font-mono text-ink-soft">{String(a.membership).slice(0, 8)}…</td>
-                        <td className="py-2 px-3 font-bold">KES {Number(a.principal ?? 0).toLocaleString()}</td>
-                        <td className="py-2 px-3">KES {Number(a.outstanding_balance ?? 0).toLocaleString()}</td>
+                        <td className="py-2 px-3 font-bold">{currencyCode()} {Number(a.principal ?? 0).toLocaleString()}</td>
+                        <td className="py-2 px-3">{currencyCode()} {Number(a.outstanding_balance ?? 0).toLocaleString()}</td>
                         <td className="py-2 px-3 text-violet-700 font-semibold">{a.disbursement_rail}</td>
                         <td className="py-2 px-3">
                           <span className={`px-2 py-0.5 rounded text-[10px] border ${

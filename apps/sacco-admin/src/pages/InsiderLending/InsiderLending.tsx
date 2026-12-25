@@ -5,6 +5,7 @@ import { InfoTip } from '@saccosphere/ui'
 import { MembershipPicker } from '../../components/ui/MembershipPicker'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card } from '../../components/ui/Card'
+import { currencyCode } from '@saccosphere/config'
 
 const CATEGORY_LABELS: Record<string, string> = {
   BOARD: 'Board member',
@@ -262,8 +263,8 @@ function PayslipsTab() {
                     .reduce((sum, k) => sum + Number(p[k] ?? 0), 0)
                   return (
                     <tr key={p.id}>
-                      <td className="py-2 px-3 font-bold">KES {p.gross_pay.toLocaleString()}<div className="text-ink-muted font-normal">{p.membership}</div></td>
-                      <td className="py-2 px-3">KES {totalDeductions.toLocaleString()}</td>
+                      <td className="py-2 px-3 font-bold">{currencyCode()} {p.gross_pay.toLocaleString()}<div className="text-ink-muted font-normal">{p.membership}</div></td>
+                      <td className="py-2 px-3">{currencyCode()} {totalDeductions.toLocaleString()}</td>
                       <td className="py-2 px-3 text-ink-muted">{p.source === 'MEMBER_SUBMITTED' ? 'Member submitted' : 'Officer entered'}</td>
                       <td className="py-2 px-3 text-ink-muted">{new Date(p.created_at).toLocaleDateString()}</td>
                     </tr>
@@ -310,7 +311,7 @@ function ReportTab() {
                 <tr key={loan.loan_id} className="hover:bg-surface-1">
                   <td className="py-2.5 px-3 font-semibold text-ink">{loan.member_name}<div className="text-ink-faint text-[10px]">{loan.member_number}</div></td>
                   <td className="py-2.5 px-3 text-ink-muted">{loan.loan_type_name ?? '—'}</td>
-                  <td className="py-2.5 px-3 text-right font-mono font-bold">KES {Number(loan.amount ?? 0).toLocaleString()}</td>
+                  <td className="py-2.5 px-3 text-right font-mono font-bold">{currencyCode()} {Number(loan.amount ?? 0).toLocaleString()}</td>
                   <td className="py-2.5 px-3 text-ink-muted">{loan.insider_categories.map((c) => CATEGORY_LABELS[c] ?? c).join(', ')}</td>
                   <td className="py-2.5 px-3">
                     {loan.appraisal_recommendation ? (

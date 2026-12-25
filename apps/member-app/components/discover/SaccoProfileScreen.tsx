@@ -8,6 +8,7 @@ import { useTheme } from '../../theme/ThemeProvider'
 import { CardBackdrop } from '../ui/CardBackdrop'
 import { usePreferencesStore } from '../../store/usePreferencesStore'
 import { useRecentlyViewedStore } from '../../store/useRecentlyViewedStore'
+import { currencyCode } from '@saccosphere/config'
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window')
 const PADDING_H = Math.max(16, Math.min(24, SCREEN_WIDTH * 0.05))
@@ -61,7 +62,7 @@ export default function SaccoProfileScreen() {
     )
   }
 
-  const formatKes = (value: number) => `KES ${value.toLocaleString()}`
+  const formatKes = (value: number) => `${currencyCode()} ${value.toLocaleString()}`
   const isOpen = sacco.membership_type === 'open'
 
   return (

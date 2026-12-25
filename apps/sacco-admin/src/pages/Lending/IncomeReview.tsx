@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { field } from '../../components/ui/WorkflowForm'
+import { currencyCode } from '@saccosphere/config'
 
 const lending = api.lending
 type Verification = Awaited<ReturnType<typeof lending.getIncomeVerifications>>[number]
@@ -93,7 +94,7 @@ function Review({ item, refresh }: { item: Verification; refresh: () => Promise<
       >
         {item.months.map((row) => (
           <label key={row.month}>
-            {row.month.slice(0, 7)} · declared KES {row.net_income} · reviewed KES{' '}
+            {row.month.slice(0, 7)} · declared {currencyCode()} {row.net_income} · reviewed KES{' '}
             <input
               type="number"
               name={row.month}
@@ -105,7 +106,7 @@ function Review({ item, refresh }: { item: Verification; refresh: () => Promise<
           </label>
         ))}
         <label>
-          Monthly obligations (KES){' '}
+          Monthly obligations ({currencyCode()}){' '}
           <input
             type="number"
             name="obligations"

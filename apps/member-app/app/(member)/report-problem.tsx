@@ -8,6 +8,7 @@ import { useMemberships } from '../../hooks/useMembership'
 import { useOpenSupportRequest } from '../../hooks/useSupport'
 import { APP_TOPICS, MAX_MESSAGE, MIN_MESSAGE, SACCO_TOPICS, supportError } from '../../lib/supportTopics'
 import { useTheme } from '../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 const APP = 'app'
 
@@ -97,7 +98,7 @@ function ReportForm({ saccoId, transactionId, loanId, about }: Params) {
               multiline
               maxLength={MAX_MESSAGE}
               accessibilityLabel="What happened?"
-              placeholder="For example: I paid KES 500 on Monday and it does not show."
+              placeholder={`For example: I paid ${currencyCode()} 500 on Monday and it does not show.`}
               placeholderTextColor={c.textMuted}
               style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 12, color: c.text, fontSize: 14, minHeight: 120, textAlignVertical: 'top' }}
             />

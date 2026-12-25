@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatKES } from '@saccosphere/config'
+import { formatKES, currencyCode } from '@saccosphere/config'
 import {
   useCollectionsQueue,
   usePAR,
@@ -194,7 +194,7 @@ function LoanDetailModal({ loanId, borrowerName, onClose }: { loanId: string; bo
                 <input type="date" value={promisedOn} onChange={e => setPromisedOn(e.target.value)} className="w-full p-2 border border-[#e5ede9] rounded-lg text-xs" />
               </div>
               <div>
-                <label className="text-[10px] text-ink-muted block mb-1">Amount (KES)</label>
+                <label className="text-[10px] text-ink-muted block mb-1">Amount ({currencyCode()})</label>
                 <input type="number" value={amount} onChange={e => setAmount(e.target.value)} className="w-full p-2 border border-[#e5ede9] rounded-lg text-xs" />
               </div>
               <button
@@ -231,7 +231,7 @@ function LoanDetailModal({ loanId, borrowerName, onClose }: { loanId: string; bo
               type="number"
               value={recoveryAmount}
               onChange={e => setRecoveryAmount(e.target.value)}
-              placeholder="Amount to recover (KES)"
+              placeholder={`Amount to recover (${currencyCode()})`}
               className="flex-1 p-2 border border-[#e5ede9] rounded-lg text-xs"
             />
             <button

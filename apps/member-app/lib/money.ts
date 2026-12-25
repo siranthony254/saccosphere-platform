@@ -1,8 +1,10 @@
 /**
  * Money formatting + the "hide balance" mask.
  *
- * `formatMoney` is the single canonical KES formatter — prefer it over inline
- * `KES ${x.toLocaleString()}` in new code.
+ * `formatMoney` is the single canonical money formatter — prefer it over
+ * inline `KES ${x.toLocaleString()}` in new code. F-22: it writes the active
+ * SACCO's currency (KES unless the SACCO's country uses another; see
+ * hooks/useCurrencySync).
  *
  * `useMoney()` returns a formatter that renders `KES ••••••` whenever the user
  * has hidden their balances (or the preference hasn't hydrated yet). Screens
@@ -10,16 +12,24 @@
  * toggle covers every amount, not just the headline balance.
  */
 
+import { useSyncExternalStore } from 'react'
+import { activeCurrency, currencyCode, onCurrencyChange } from '@saccosphere/config'
 import { usePreferencesStore } from '../store/usePreferencesStore'
 
 export const MONEY_MASK = '••••••'
 
 export function formatMoney(value?: number | null): string {
-  return `KES ${Number(value ?? 0).toLocaleString('en-KE')}`
+  const { code, minorUnits } = activeCurrency()
+  return `${code} ${Number(value ?? 0).toLocaleString('en-KE', { maximumFractionDigits: Math.max(minorUnits, code === 'KES' ? 3 : 0) })}`
 }
 
 export function maskedMoney(): string {
-  return `KES ${MONEY_MASK}`
+  return `${currencyCode()} ${MONEY_MASK}`
+}
+
+/** The active currency code; re-renders the caller when it changes. */
+export function useCurrencyCode(): string {
+  return useSyncExternalStore(onCurrencyChange, currencyCode, currencyCode)
 }
 
 /** Subscribe to the hide-balance preference. */
@@ -30,6 +40,7 @@ export function useBalanceHidden(): boolean {
 /** A KES formatter that respects the hide-balance preference. */
 export function useMoney(): (value?: number | null) => string {
   const hidden = useBalanceHidden()
+  useCurrencyCode()
   return (value) => (hidden ? maskedMoney() : value == null ? '—' : formatMoney(value))
 }
 

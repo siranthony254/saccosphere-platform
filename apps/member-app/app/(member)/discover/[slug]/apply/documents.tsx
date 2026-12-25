@@ -11,6 +11,7 @@ import type { RequiredDocument } from '@saccosphere/schemas'
 import { DeepSpaceBackground } from '../../../../../components/DeepSpaceBackground'
 import { Icon } from '../../../../../components/ui/Icon'
 import { useTheme } from '../../../../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 const ACCEPTED_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png'] as const
 const ACCEPTED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png'] as const
@@ -328,7 +329,7 @@ export default function ApplyDocumentsScreen() {
         {/* Registration fee notice */}
         <View className="mx-4 mb-4 mt-2">
           <Text className="text-xs font-medium mb-1" style={{ color: c.textMuted }}>
-            Registration fee · {registrationFee == null ? 'Confirm with SACCO' : 'KES ' + registrationFee.toLocaleString()}
+            Registration fee · {registrationFee == null ? 'Confirm with SACCO' : currencyCode() + ' ' + registrationFee.toLocaleString()}
           </Text>
           <View className="rounded-xl p-3 border" style={{ borderColor: c.border, backgroundColor: c.surface }}>
             <Text className="text-xs leading-[19px]" style={{ color: c.textMuted }}>

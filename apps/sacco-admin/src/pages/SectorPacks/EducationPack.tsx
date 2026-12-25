@@ -7,6 +7,7 @@ import { useMembers } from '../../hooks/useMembers'
 import { useSacco } from '../../hooks/useSacco'
 import { ModuleGate } from '../../components/ui/ModuleGate'
 import { InfoTip } from '@saccosphere/ui'
+import { currencyCode } from '@saccosphere/config'
 
 const TERM_FEE_LOANS_MODULE = 'education.term_fee_loans'
 const BURSARY_FUND_MODULE = 'education.bursary_fund'
@@ -85,7 +86,7 @@ function LoanPicker({ selected, setSelected }: { selected: PickedLoan | null; se
               onClick={() => setSelected({ id: l.id, label: `${l.ref} — ${l.member_name}` })}
               className="w-full text-left px-2 py-1 bg-surface-2 hover:bg-surface-1 rounded"
             >
-              {l.ref} — {l.member_name} · KES {Number(l.amount_requested ?? 0).toLocaleString()}
+              {l.ref} — {l.member_name} · {currencyCode()} {Number(l.amount_requested ?? 0).toLocaleString()}
             </button>
           ))}
         </div>
@@ -680,7 +681,7 @@ export function EducationPack() {
                         feeTerms.disbursements.map((d: any) => (
                           <tr key={d.id}>
                             <td className="py-2 px-3">{d.academic_term ? (academicTerms.find((t: any) => t.id === d.academic_term)?.term_number ? `Term ${academicTerms.find((t: any) => t.id === d.academic_term)?.term_number}` : '—') : 'Lump sum'}</td>
-                            <td className="py-2 px-3 font-bold">KES {Number(d.amount ?? 0).toLocaleString()}</td>
+                            <td className="py-2 px-3 font-bold">{currencyCode()} {Number(d.amount ?? 0).toLocaleString()}</td>
                             <td className="py-2 px-3 font-semibold text-violet-700">{d.status}</td>
                             <td className="py-2 px-3 text-ink-muted">{d.disbursed_at ? new Date(d.disbursed_at).toLocaleDateString() : '—'}</td>
                           </tr>
@@ -707,9 +708,9 @@ export function EducationPack() {
           <label>Dependant<input name="name" maxLength={200} required/></label>
           <label>Relationship<input name="relationship" maxLength={100} required/></label>
           <label>Institution<input name="school" maxLength={200}/></label>
-          <label>Monthly household income (KES)<input name="income" type="number" step="0.01" min="0" required/></label>
+          <label>Monthly household income ({currencyCode()})<input name="income" type="number" step="0.01" min="0" required/></label>
           <label>Dependants in school<input name="count" type="number" min="0" max="32767" required/></label>
-          <label>Requested (KES)<input name="amount" type="number" step="0.01" min="0.01" required/></label>
+          <label>Requested ({currencyCode()})<input name="amount" type="number" step="0.01" min="0.01" required/></label>
         </WorkflowForm>
         {bursaryApps.length===500 && <p>Only the first 500 applications are available.</p>}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
@@ -719,7 +720,7 @@ export function EducationPack() {
               <InfoTip text="An empty criteria set means every application passes the means test automatically — set these once your SACCO's bursary by-laws are finalized." label="How the means test works" />
             </div>
             <div>
-              <label className="text-ink-muted mb-1 block">Max Household Income (KES/month)</label>
+              <label className="text-ink-muted mb-1 block">Max Household Income ({currencyCode()}/month)</label>
               <input
                 type="number"
                 placeholder={bursaryConfig?.eligibility_criteria?.max_household_income_monthly ?? 'Not set'}
@@ -748,7 +749,7 @@ export function EducationPack() {
 
             <div className="border-t pt-3 space-y-2">
               <div className="font-bold text-ink">Contribute to Fund</div>
-              <input type="number" placeholder="Amount (KES)" value={contributeAmount} onChange={(e) => setContributeAmount(e.target.value)} className="w-full p-2 border rounded bg-white" />
+              <input type="number" placeholder={`Amount (${currencyCode()})`} value={contributeAmount} onChange={(e) => setContributeAmount(e.target.value)} className="w-full p-2 border rounded bg-white" />
               <input type="text" placeholder="Reference (optional)" value={contributeReference} onChange={(e) => setContributeReference(e.target.value)} className="w-full p-2 border rounded bg-white" />
               <button
                 onClick={() => contributeAmount && contributeMutation.mutate()}
@@ -781,7 +782,7 @@ export function EducationPack() {
                     bursaryApps.map((b: any) => (
                       <tr key={b.id}>
                         <td className="py-2 px-3 font-semibold text-ink">{b.dependant_name}</td>
-                        <td className="py-2 px-3 font-bold">KES {Number(b.requested_amount ?? 0).toLocaleString()}</td>
+                        <td className="py-2 px-3 font-bold">{currencyCode()} {Number(b.requested_amount ?? 0).toLocaleString()}</td>
                         <td className="py-2 px-3 font-bold text-violet-700">{b.status}</td>
                         <td className="py-2 px-3 text-right">
                           <button disabled={!['SUBMITTED','UNDER_REVIEW'].includes(b.status) || reviewBursaryMutation.isPending || awardBursaryMutation.isPending} onClick={() => { setOverrideReason(''); setSelectedBursaryApp(b); setReviewNotes(b.review_notes ?? ''); setReviewAwardAmount(b.award_amount ? String(b.award_amount) : '') }} className="px-2 py-1 bg-violet-600 text-white rounded text-[10px] font-bold">
@@ -798,13 +799,13 @@ export function EducationPack() {
             {selectedBursaryApp && (
               <div className="border-t pt-3 space-y-2 bg-surface-2 p-3 rounded">
                 <div className="font-bold text-ink">Reviewing: {selectedBursaryApp.dependant_name} ({selectedBursaryApp.dependant_relationship})</div>
-                <div className="text-ink-muted">Household income: KES {Number(selectedBursaryApp.household_income_monthly ?? 0).toLocaleString()}/month · {selectedBursaryApp.dependents_in_school} dependent(s) in school</div>
+                <div className="text-ink-muted">Household income: {currencyCode()} {Number(selectedBursaryApp.household_income_monthly ?? 0).toLocaleString()}/month · {selectedBursaryApp.dependents_in_school} dependent(s) in school</div>
                 {selectedBursaryApp.eligibility_result && (
                   <div className="text-ink-muted">Means-test result: {JSON.stringify(selectedBursaryApp.eligibility_result)}</div>
                 )}
                 <textarea rows={2} placeholder="Review notes" value={reviewNotes} onChange={(e) => setReviewNotes(e.target.value)} className="w-full p-2 border rounded bg-white" />
                 <input className="w-full p-2 border rounded" placeholder="Override reason, if applicable" value={overrideReason} onChange={e=>setOverrideReason(e.target.value)}/>
-                <input type="number" min="0.01" step="0.01" placeholder="Award amount (KES)" value={reviewAwardAmount} onChange={(e) => setReviewAwardAmount(e.target.value)} className="w-full p-2 border rounded bg-white" />
+                <input type="number" min="0.01" step="0.01" placeholder={`Award amount (${currencyCode()})`} value={reviewAwardAmount} onChange={(e) => setReviewAwardAmount(e.target.value)} className="w-full p-2 border rounded bg-white" />
                 <div className="flex gap-2">
                   <button onClick={() => reviewBursaryMutation.mutate()} disabled={selectedBursaryApp.status!=='SUBMITTED' || reviewBursaryMutation.isPending || awardBursaryMutation.isPending} className="flex-1 py-2 bg-blue-600 text-white font-bold rounded">
                     Save Review
@@ -846,7 +847,7 @@ export function EducationPack() {
                     deviceAssets.map((d: any) => (
                       <tr key={d.id}>
                         <td className="py-2 px-3 font-mono font-bold text-ink">{d.identifier}</td>
-                        <td className="py-2 px-3 font-bold">KES {Number(d.acquisition_value ?? 0).toLocaleString()}</td>
+                        <td className="py-2 px-3 font-bold">{currencyCode()} {Number(d.acquisition_value ?? 0).toLocaleString()}</td>
                         <td className="py-2 px-3 font-semibold text-violet-700">{d.status}</td>
                       </tr>
                     ))

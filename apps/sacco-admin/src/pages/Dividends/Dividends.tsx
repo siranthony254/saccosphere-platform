@@ -16,6 +16,7 @@ import {
 import { useSacco } from '../../hooks/useSacco'
 import type { DividendDeclaration, DividendPayout } from '@saccosphere/schemas'
 import { InfoTip } from '@saccosphere/ui'
+import { currencyCode } from '@saccosphere/config'
 
 const CALCULATION_METHODS = [
   { value: 'AVERAGE_MONTH_END', label: 'Average month-end balance (dividend)' },
@@ -250,7 +251,7 @@ export function Dividends() {
                       <td className="px-3 py-3 font-semibold text-ink">FY {dec.financial_year}</td>
                       <td className="px-3 py-3 font-mono text-mint-700 font-medium">{dec.rate_pct}% p.a.</td>
                       <td className="px-3 py-3 font-semibold text-ink">
-                        KES {dec.total_dividend_pool.toLocaleString()}
+                        {currencyCode()} {dec.total_dividend_pool.toLocaleString()}
                       </td>
                       <td className="px-3 py-3">
                         <span className={`${style.bg} ${style.color} px-2 py-0.5 rounded-full text-[11px] font-semibold`}>
@@ -377,8 +378,8 @@ export function Dividends() {
                       {p.member_email ? <span className="block text-[10px] text-ink-muted font-normal">{p.member_email}</span> : null}
                     </td>
                     <td className="px-3 py-2.5 text-xs text-ink-muted">{p.financial_year || '—'}</td>
-                    <td className="px-3 py-2.5">KES {p.average_balance.toLocaleString()}</td>
-                    <td className="px-3 py-2.5 font-bold text-mint-700">KES {p.dividend_amount.toLocaleString()}</td>
+                    <td className="px-3 py-2.5">{currencyCode()} {p.average_balance.toLocaleString()}</td>
+                    <td className="px-3 py-2.5 font-bold text-mint-700">{currencyCode()} {p.dividend_amount.toLocaleString()}</td>
                     <td className="px-3 py-2.5">
                       <span className="bg-mint-50 text-mint-700 px-2 py-0.5 rounded-full text-[11px] font-semibold">
                         {p.status}
@@ -656,13 +657,13 @@ function DividendSimulatorPanel({ savingsTypes }: { savingsTypes: Array<{ id: st
           <div className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-surface-2 rounded p-3"><div className="text-ink-muted">Eligible members</div><div className="font-bold text-ink">{result.eligible_member_count}</div></div>
-              <div className="bg-surface-2 rounded p-3"><div className="text-ink-muted">Gross payout</div><div className="font-bold text-ink">KES {Number(result.gross_payout ?? 0).toLocaleString()}</div></div>
+              <div className="bg-surface-2 rounded p-3"><div className="text-ink-muted">Gross payout</div><div className="font-bold text-ink">{currencyCode()} {Number(result.gross_payout ?? 0).toLocaleString()}</div></div>
               <div className="bg-surface-2 rounded p-3">
                 <div className="text-ink-muted">Withholding tax</div>
-                <div className="font-bold text-ink">KES {Number(result.withholding_tax ?? 0).toLocaleString()}</div>
+                <div className="font-bold text-ink">{currencyCode()} {Number(result.withholding_tax ?? 0).toLocaleString()}</div>
                 {!result.withholding_tax_configured && <div className="text-amber-600 text-[10px] mt-0.5">No WHT rate configured</div>}
               </div>
-              <div className="bg-surface-2 rounded p-3"><div className="text-ink-muted">Net payout</div><div className="font-bold text-mint-700">KES {Number(result.net_payout ?? 0).toLocaleString()}</div></div>
+              <div className="bg-surface-2 rounded p-3"><div className="text-ink-muted">Net payout</div><div className="font-bold text-mint-700">{currencyCode()} {Number(result.net_payout ?? 0).toLocaleString()}</div></div>
             </div>
 
             <div>

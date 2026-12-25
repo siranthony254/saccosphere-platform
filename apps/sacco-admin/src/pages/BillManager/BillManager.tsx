@@ -5,6 +5,7 @@ import { InfoTip } from '@saccosphere/ui'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card } from '../../components/ui/Card'
 import { Badge } from '../../components/ui/Badge'
+import { currencyCode } from '@saccosphere/config'
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'error' | 'violet'> = {
   PENDING: 'warning',
@@ -112,7 +113,7 @@ export function BillManager() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-ink-muted mb-1 block">Amount (KES)</label>
+                <label className="text-ink-muted mb-1 block">Amount ({currencyCode()})</label>
                 <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full p-2 border border-ink-faint rounded bg-white" />
               </div>
               <div>
@@ -201,7 +202,7 @@ export function BillManager() {
                 invoices.map((inv) => (
                   <tr key={inv.id} className="hover:bg-surface-1">
                     <td className="py-2.5 px-3 font-mono font-bold text-violet-700">{inv.invoice_number}</td>
-                    <td className="py-2.5 px-3 text-right font-mono">KES {Number(inv.amount ?? 0).toLocaleString()}</td>
+                    <td className="py-2.5 px-3 text-right font-mono">{currencyCode()} {Number(inv.amount ?? 0).toLocaleString()}</td>
                     <td className="py-2.5 px-3 text-ink-muted">{inv.due_date}</td>
                     <td className="py-2.5 px-3">
                       <Badge variant={STATUS_VARIANT[inv.status] ?? 'neutral'}>{inv.status}</Badge>

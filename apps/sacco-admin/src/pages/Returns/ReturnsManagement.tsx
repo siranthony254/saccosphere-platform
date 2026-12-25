@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { InfoTip } from '@saccosphere/ui'
 import { Badge } from '../../components/ui/Badge'
+import { currencyCode } from '@saccosphere/config'
 
 const RETURN_STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Draft',
@@ -1031,7 +1032,7 @@ export function ReturnsManagement() {
                   <input type="number" value={txnCount} onChange={(e) => setTxnCount(Number(e.target.value))} className="w-full p-2 border border-ink-faint rounded text-xs bg-white" required />
                 </div>
                 <div>
-                  <label className="text-xs text-ink-muted mb-1 block">Volume (KES)</label>
+                  <label className="text-xs text-ink-muted mb-1 block">Volume ({currencyCode()})</label>
                   <input type="number" step="0.01" value={txnVolume} onChange={(e) => setTxnVolume(Number(e.target.value))} className="w-full p-2 border border-ink-faint rounded text-xs bg-white" required />
                 </div>
               </div>
@@ -1072,7 +1073,7 @@ export function ReturnsManagement() {
                         <td className="py-2.5 px-3 text-ink-muted">{t.period_start} – {t.period_end}</td>
                         <td className="py-2.5 px-3 text-ink">{AGENCY_TRANSACTION_TYPES.find((o) => o.value === t.transaction_type)?.label ?? t.transaction_type}</td>
                         <td className="py-2.5 px-3 text-right font-mono">{Number(t.count ?? 0).toLocaleString()}</td>
-                        <td className="py-2.5 px-3 text-right font-mono font-bold">KES {Number(t.volume_amount ?? 0).toLocaleString()}</td>
+                        <td className="py-2.5 px-3 text-right font-mono font-bold">{currencyCode()} {Number(t.volume_amount ?? 0).toLocaleString()}</td>
                       </tr>
                     ))
                   )}

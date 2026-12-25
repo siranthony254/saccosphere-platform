@@ -11,6 +11,7 @@ import { DeepSpaceBackground } from '../../../../../components/DeepSpaceBackgrou
 import { useTheme } from '../../../../../theme/ThemeProvider'
 import { usePreferencesStore } from '../../../../../store/usePreferencesStore'
 import { PersonalDetailsToggle } from '../../../../../components/ui/PersonalDetailsToggle'
+import { currencyCode } from '@saccosphere/config'
 
 export default function ApplyStep1Screen() {
   const { slug } = useLocalSearchParams<{ slug: string }>()
@@ -205,7 +206,7 @@ export default function ApplyStep1Screen() {
         </View>
 
         <View className="mx-4 mb-4">
-          <Text className="text-xs font-medium mb-1" style={{ color: c.textMuted }}>Gross monthly income (KES)</Text>
+          <Text className="text-xs font-medium mb-1" style={{ color: c.textMuted }}>Gross monthly income ({currencyCode()})</Text>
           <TextInput
             className="border rounded-xl p-2.5 text-xs"
             style={{ backgroundColor: c.surface, borderColor: c.border, color: c.text }}
@@ -284,7 +285,7 @@ export default function ApplyStep1Screen() {
 
         <View className="mx-4 mb-4">
           <Text className="text-xs font-medium mb-1" style={{ color: c.textMuted }}>
-            Monthly contribution {minContribution == null ? '' : '(min KES ' + minContribution.toLocaleString() + ')'}
+            Monthly contribution {minContribution == null ? '' : `(min ${currencyCode()} ` + minContribution.toLocaleString() + ')'}
           </Text>
           <TextInput
             className="border rounded-xl p-2.5 text-xs"

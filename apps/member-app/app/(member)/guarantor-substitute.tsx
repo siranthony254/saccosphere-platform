@@ -7,6 +7,7 @@ import { Dimensions } from 'react-native'
 import { Icon } from '../../components/ui/Icon'
 import { useSearchGuarantor, useRequestGuarantorSubstitution } from '../../hooks/useGuarantors'
 import { useTheme } from '../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window')
 const PADDING_H = Math.max(16, Math.min(24, SCREEN_WIDTH * 0.05))
@@ -109,7 +110,7 @@ export default function GuarantorSubstitute() {
           <View style={{ marginTop: 12, backgroundColor: c.surface, borderWidth: 1, borderColor: found.can_guarantee ? c.success : c.danger, borderRadius: 10, padding: 12 }}>
             <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>{found.user.full_name}</Text>
             <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 2 }}>Member {found.member_number}</Text>
-            <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 6 }}>Available guarantee capacity: KES {Number(found.available_capacity).toLocaleString()}</Text>
+            <Text style={{ color: c.textMuted, fontSize: 12, marginTop: 6 }}>Available guarantee capacity: {currencyCode()} {Number(found.available_capacity).toLocaleString()}</Text>
             {!found.can_guarantee && (
               <Text style={{ color: c.danger, fontSize: 12, marginTop: 6 }}>This member has no guarantee capacity left right now.</Text>
             )}
@@ -119,7 +120,7 @@ export default function GuarantorSubstitute() {
 
       {found?.can_guarantee && (
         <View style={{ backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 16, marginBottom: 16 }}>
-          <Text style={{ color: c.text, fontSize: 13, fontWeight: '700', marginBottom: 10 }}>Guarantee Amount (KES)</Text>
+          <Text style={{ color: c.text, fontSize: 13, fontWeight: '700', marginBottom: 10 }}>Guarantee Amount ({currencyCode()})</Text>
           <TextInput
             value={amount}
             onChangeText={setAmount}

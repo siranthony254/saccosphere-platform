@@ -7,6 +7,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { Card } from '../../components/ui/Card'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { Badge } from '../../components/ui/Badge'
+import { currencyCode } from '@saccosphere/config'
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'violet'> = {
   UNMATCHED: 'warning',
@@ -167,7 +168,7 @@ export function SuspenseAccount() {
                   items.map((item: any) => (
                     <tr key={item.id} className="hover:bg-surface-1">
                       <td className="py-2.5 px-3 font-mono text-ink">{item.bill_ref_number || '—'}</td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold">KES {Number(item.amount ?? 0).toLocaleString()}</td>
+                      <td className="py-2.5 px-3 text-right font-mono font-bold">{currencyCode()} {Number(item.amount ?? 0).toLocaleString()}</td>
                       <td className="py-2.5 px-3 text-ink-muted">{item.age_days}d</td>
                       <td className="py-2.5 px-3"><Badge variant={STATUS_VARIANT[item.status] ?? 'warning'}>{item.status}</Badge></td>
                       <td className="py-2.5 px-3 text-right space-x-1">
@@ -191,7 +192,7 @@ export function SuspenseAccount() {
             <div className="text-xs text-ink-muted p-2">Select an unmatched item to clear it to a member or refund it.</div>
           ) : mode === 'clear' ? (
             <div className="space-y-3 text-xs">
-              <div className="font-bold text-ink">Clear KES {Number(selectedItem.amount).toLocaleString()} to Member</div>
+              <div className="font-bold text-ink">Clear {currencyCode()} {Number(selectedItem.amount).toLocaleString()} to Member</div>
               <MemberPicker selected={clearMember} setSelected={setClearMember} />
               <div>
                 <label className="text-ink-muted mb-1 block flex items-center gap-1.5">
@@ -213,7 +214,7 @@ export function SuspenseAccount() {
             </div>
           ) : (
             <div className="space-y-3 text-xs">
-              <div className="font-bold text-ink">Refund KES {Number(selectedItem.amount).toLocaleString()} via B2C</div>
+              <div className="font-bold text-ink">Refund {currencyCode()} {Number(selectedItem.amount).toLocaleString()} via B2C</div>
               <div>
                 <label className="text-ink-muted mb-1 block">Phone Number</label>
                 <input type="text" placeholder="254712345678" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} className="w-full p-2 border border-ink-faint rounded bg-white" />

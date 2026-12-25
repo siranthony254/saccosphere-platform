@@ -11,6 +11,7 @@ import { useUserRoles } from '../../hooks/useRoles'
 import { useSavingsTypesList } from '../../hooks/useSavingsTypes'
 import { useCapabilities, useFeature } from '../../hooks/useCapabilities'
 import { StepUpModal } from '../../components/auth/StepUpModal'
+import { currencyCode } from '@saccosphere/config'
 
 export function MemberDetail() {
   const { id } = useParams<{ id: string }>()
@@ -275,17 +276,17 @@ export function MemberDetail() {
       <div className="grid grid-cols-3 gap-3.5 mb-4">
         {[
           { title: 'Savings', stats: [
-            { label: 'BOSA savings',  val: member.bosa_balance == null ? '—' : `KES ${member.bosa_balance.toLocaleString()}` },
-            { label: 'FOSA savings',  val: member.fosa_balance == null ? '—' : `KES ${member.fosa_balance.toLocaleString()}` },
-            { label: 'Share capital', val: member.share_capital == null ? '—' : `KES ${member.share_capital.toLocaleString()}` },
+            { label: 'BOSA savings',  val: member.bosa_balance == null ? '—' : `${currencyCode()} ${member.bosa_balance.toLocaleString()}` },
+            { label: 'FOSA savings',  val: member.fosa_balance == null ? '—' : `${currencyCode()} ${member.fosa_balance.toLocaleString()}` },
+            { label: 'Share capital', val: member.share_capital == null ? '—' : `${currencyCode()} ${member.share_capital.toLocaleString()}` },
           ]},
           { title: 'Loans', stats: [
             { label: 'Active loans',   val: member.active_loans_count?.toString() ?? '—' },
-            { label: 'Outstanding',    val: member.active_loans_kes == null ? '—' : `KES ${member.active_loans_kes.toLocaleString()}` },
+            { label: 'Outstanding',    val: member.active_loans_kes == null ? '—' : `${currencyCode()} ${member.active_loans_kes.toLocaleString()}` },
             { label: 'Repayment rate', val: member.repayment_rate_pct == null ? '—' : `${member.repayment_rate_pct}%` },
           ]},
           { title: 'Contributions', stats: [
-            { label: 'Deposits (30 days)', val: member.monthly_contribution == null ? '—' : `KES ${member.monthly_contribution.toLocaleString()}` },
+            { label: 'Deposits (30 days)', val: member.monthly_contribution == null ? '—' : `${currencyCode()} ${member.monthly_contribution.toLocaleString()}` },
             { label: 'KYC status',     val: member.kyc_status },
             { label: 'Last active',    val: member.last_active ? new Date(member.last_active).toLocaleDateString() : '—' },
           ]},
@@ -363,11 +364,11 @@ export function MemberDetail() {
                   <div>
                     <div className="text-xs font-bold text-ink">{s.savings_type || 'General'}</div>
                     <div className="text-[10px] text-ink-muted">
-                      +KES {s.total_contributions.toLocaleString()} contributed · -KES {s.total_withdrawals.toLocaleString()} withdrawn
+                      +{currencyCode()} {s.total_contributions.toLocaleString()} contributed · -{currencyCode()} {s.total_withdrawals.toLocaleString()} withdrawn
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-xs font-bold text-ink">KES {s.amount.toLocaleString()}</div>
+                    <div className="text-xs font-bold text-ink">{currencyCode()} {s.amount.toLocaleString()}</div>
                     <div className="text-[10px] font-semibold text-violet-700 capitalize">
                       {s.status || 'Active'} · {s.dividend_eligible !== false ? 'Dividend Eligible' : 'Ineligible for Dividend'}
                     </div>
@@ -421,12 +422,12 @@ export function MemberDetail() {
                 <div>
                   <div className="text-xs font-medium text-ink">{loan.loan_type || 'Loan'}</div>
                   <div className="text-[10px] text-ink-muted">
-                    KES {loan.amount.toLocaleString()} at {loan.interest_rate}%{loan.term_months ? ` · ${loan.term_months} months` : ''}
+                    {currencyCode()} {loan.amount.toLocaleString()} at {loan.interest_rate}%{loan.term_months ? ` · ${loan.term_months} months` : ''}
                   </div>
                 </div>
                 <div className="text-right flex items-center gap-3">
                   <div>
-                    <div className="text-xs font-semibold text-ink">KES {loan.outstanding_balance.toLocaleString()} owed</div>
+                    <div className="text-xs font-semibold text-ink">{currencyCode()} {loan.outstanding_balance.toLocaleString()} owed</div>
                     {loan.status && <div className="text-[10px] text-ink-muted">{loan.status}</div>}
                   </div>
                   {canRestructure && <button
@@ -462,7 +463,7 @@ export function MemberDetail() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xs font-semibold text-ink">KES {t.amount.toLocaleString()}</div>
+                  <div className="text-xs font-semibold text-ink">{currencyCode()} {t.amount.toLocaleString()}</div>
                   {t.status && <div className="text-[10px] text-ink-muted">{t.status}</div>}
                 </div>
               </div>
@@ -594,7 +595,7 @@ export function MemberDetail() {
               Reversing entry on <span className="font-bold text-ink">{reversalModalSaving.type}</span> account. Reversals require step-up verification.
             </div>
             <div>
-              <label className="text-xs text-ink-muted mb-1 block">Reversal Amount (KES)</label>
+              <label className="text-xs text-ink-muted mb-1 block">Reversal Amount ({currencyCode()})</label>
               <input
                 type="number"
                 placeholder="Amount to reverse"
@@ -675,7 +676,7 @@ export function MemberDetail() {
             {restructureError && <div className="p-2 bg-red-50 text-red-700 text-xs rounded font-semibold">{restructureError}</div>}
 
             <div className="text-[11px] text-ink-muted bg-surface-2 p-2.5 rounded-lg">
-              Outstanding KES {restructureModalLoan.outstanding_balance.toLocaleString()} · {restructureModalLoan.interest_rate}% ·{' '}
+              Outstanding {currencyCode()} {restructureModalLoan.outstanding_balance.toLocaleString()} · {restructureModalLoan.interest_rate}% ·{' '}
               {restructureModalLoan.term_months} months remaining. Always goes through the maker-checker queue —
               a type that raises the loan's exposure above what its guarantors already consented to also needs
               their fresh re-consent before it applies.
@@ -700,7 +701,7 @@ export function MemberDetail() {
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="text-[11px] text-ink-muted mb-1 block">
-                    {restructureType === 'TOP_UP' ? 'New balance (KES)' : 'After amount (KES)'}
+                    {restructureType === 'TOP_UP' ? `New balance (${currencyCode()})` : `After amount (${currencyCode()})`}
                   </label>
                   <input
                     type="number"

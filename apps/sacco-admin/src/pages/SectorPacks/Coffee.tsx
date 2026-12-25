@@ -3,13 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { coffee, milkRowErrors, type CoffeeSeason, type CoffeeSettings, type RoundPreview, type Weighing, type WeighingRow } from '@saccosphere/api-client'
 import { RedWarning } from '@saccosphere/ui'
 import { StepUpModal } from '../../components/auth/StepUpModal'
+import { currencyCode } from '@saccosphere/config'
 
 const input = 'rounded border p-2 text-sm'
 const button = 'rounded bg-violet-600 px-3 py-2 text-sm text-white disabled:opacity-50'
 const quiet = 'rounded border px-3 py-2 text-sm disabled:opacity-50'
 const needsCode = (e: unknown) => (e as { status?: number })?.status === 428
 const message = (e: unknown) => (e as Error | null)?.message ?? ''
-const kes = (v: string | null | undefined) => 'KES ' + Number(v ?? 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const kes = (v: string | null | undefined) => currencyCode() + ' ' + Number(v ?? 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const kg = (v: string) => Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 }) + ' kg'
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Nairobi' })
 
@@ -260,8 +261,8 @@ function Sales({ season: s, warning }: { season: CoffeeSeason; warning: string }
     <div className="mt-2 grid gap-2">
       <RedWarning>{warning}</RedWarning>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="grid gap-1">Sale proceeds (KES)<input className={input + ' w-36'} inputMode="decimal" value={proceeds} onChange={e => setProceeds(e.target.value)} /></label>
-        <label className="grid gap-1">Costs taken off (KES)<input className={input + ' w-36'} inputMode="decimal" value={costs} onChange={e => setCosts(e.target.value)} /></label>
+        <label className="grid gap-1">Sale proceeds ({currencyCode()})<input className={input + ' w-36'} inputMode="decimal" value={proceeds} onChange={e => setProceeds(e.target.value)} /></label>
+        <label className="grid gap-1">Costs taken off ({currencyCode()})<input className={input + ' w-36'} inputMode="decimal" value={costs} onChange={e => setCosts(e.target.value)} /></label>
         <label className="grid flex-1 gap-1">Source or reason<input className={input} value={reason} onChange={e => setReason(e.target.value)} placeholder="Marketing agent's statement of 12 March" /></label>
         <button className={button} disabled={!proceeds || !reason.trim() || save.isPending} onClick={() => save.mutate()}>Save</button>
       </div>
@@ -290,7 +291,7 @@ function AskRound({ season: s, grades, shareWarning, onDone }: { season: CoffeeS
     <RedWarning>{shareWarning}</RedWarning>
     <div className="flex flex-wrap items-end gap-2">
       <label className="grid gap-1">Grade<select className={input} value={grade} onChange={e => { setGrade(e.target.value); reset() }}>{grades.map(g => <option key={g}>{g}</option>)}</select></label>
-      <label className="grid gap-1">Rate per kg (KES)<input className={input + ' w-28'} inputMode="decimal" value={rate} onChange={e => { setRate(e.target.value); reset() }} /></label>
+      <label className="grid gap-1">Rate per kg ({currencyCode()})<input className={input + ' w-28'} inputMode="decimal" value={rate} onChange={e => { setRate(e.target.value); reset() }} /></label>
       <label className="flex items-center gap-2 pb-2"><input type="checkbox" checked={isFinal} onChange={e => { setIsFinal(e.target.checked); reset() }} /> Final payment for this grade</label>
       <button className={quiet} disabled={!rate || check.isPending} onClick={() => check.mutate()}>Check</button>
     </div>

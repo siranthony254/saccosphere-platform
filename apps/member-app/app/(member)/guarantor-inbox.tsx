@@ -5,6 +5,7 @@ import { useGuarantorStatement, usePendingConsents } from '../../hooks/useGuaran
 import { Icon } from '../../components/ui/Icon'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { useTheme } from '../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 type Pledge = {
   id: string
@@ -73,15 +74,15 @@ export default function GuarantorInbox() {
                   <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 }}>Your guarantee capacity</Text>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     <Text style={{ color: c.textMuted, fontSize: 13 }}>Total savings</Text>
-                    <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>KES {data.total_savings.toLocaleString()}</Text>
+                    <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{currencyCode()} {data.total_savings.toLocaleString()}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     <Text style={{ color: c.textMuted, fontSize: 13 }}>Currently guaranteeing</Text>
-                    <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>KES {data.active_guarantees.toLocaleString()}</Text>
+                    <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{currencyCode()} {data.active_guarantees.toLocaleString()}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     <Text style={{ color: c.textMuted, fontSize: 13 }}>Available capacity</Text>
-                    <Text style={{ color: c.success, fontSize: 13, fontWeight: '700' }}>KES {data.available_capacity.toLocaleString()}</Text>
+                    <Text style={{ color: c.success, fontSize: 13, fontWeight: '700' }}>{currencyCode()} {data.available_capacity.toLocaleString()}</Text>
                   </View>
                 </View>
               ) : null}
@@ -91,9 +92,9 @@ export default function GuarantorInbox() {
               {changes.map(row => (
                 <View key={row.id} style={{padding:16,borderRadius:16,marginBottom:12,backgroundColor:c.surface,gap:8}}>
                   <Text style={{color:c.text,fontWeight:'700'}}>Changed loan · {row.borrower_name}</Text>
-                  <Text style={{color:c.text}}>{row.sacco_name} · Guarantee KES {row.guarantee_amount.toLocaleString()}</Text>
-                  <Text style={{color:c.textMuted}}>Before · KES {row.before.amount.toLocaleString()} · {row.before.interest_rate}% · {row.before.term_months} months</Text>
-                  <Text style={{color:c.text}}>Proposed · KES {row.after.amount.toLocaleString()} · {row.after.interest_rate}% · {row.after.term_months} months</Text>
+                  <Text style={{color:c.text}}>{row.sacco_name} · Guarantee {currencyCode()} {row.guarantee_amount.toLocaleString()}</Text>
+                  <Text style={{color:c.textMuted}}>Before · {currencyCode()} {row.before.amount.toLocaleString()} · {row.before.interest_rate}% · {row.before.term_months} months</Text>
+                  <Text style={{color:c.text}}>Proposed · {currencyCode()} {row.after.amount.toLocaleString()} · {row.after.interest_rate}% · {row.after.term_months} months</Text>
                   <TouchableOpacity accessibilityRole="button" onPress={() => router.push({
                     pathname:'/(member)/guarantor-reconsent',
                     params:{restructureId:row.restructure_id,guarantorId:row.guarantor_id,borrowerName:row.borrower_name,saccoName:row.sacco_name},
@@ -111,8 +112,8 @@ export default function GuarantorInbox() {
                         </View>
                         <View style={{ flex: 1 }}>
                           <Text style={{ color: c.text, fontSize: 15, fontWeight: '700', marginBottom: 2 }}>{p.borrower_name}</Text>
-                          <Text style={{ color: c.textMuted, fontSize: 13 }}>{p.sacco_name} · Guarantee KES {p.guarantee_amount.toLocaleString()}</Text>
-                          <Text style={{color:c.textMuted}}>Loan KES {p.loan_amount.toLocaleString()} · {p.interest_rate}% · {p.term_months} months</Text>
+                          <Text style={{ color: c.textMuted, fontSize: 13 }}>{p.sacco_name} · Guarantee {currencyCode()} {p.guarantee_amount.toLocaleString()}</Text>
+                          <Text style={{color:c.textMuted}}>Loan {currencyCode()} {p.loan_amount.toLocaleString()} · {p.interest_rate}% · {p.term_months} months</Text>
                         </View>
                       </View>
                       <TouchableOpacity
@@ -138,7 +139,7 @@ export default function GuarantorInbox() {
                           <Text style={{ color: c.textMuted, fontSize: 12 }}>{p.sacco_name}</Text>
                         </View>
                         <View style={{ alignItems: 'flex-end' }}>
-                          <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>KES {p.current_exposure.toLocaleString()}</Text>
+                          <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>{currencyCode()} {p.current_exposure.toLocaleString()}</Text>
                           <View style={{ backgroundColor: style.bg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginTop: 4 }}>
                             <Text style={{ fontSize: 12, fontWeight: '700', color: c.text }}>{style.label}</Text>
                           </View>

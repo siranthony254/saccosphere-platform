@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { DeepSpaceBackground } from '../../../../DeepSpaceBackground'
 import { useTheme } from '../../../../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 export default function LoanReview() {
   const { slug } = useLocalSearchParams<{ slug: string }>()
@@ -70,12 +71,12 @@ export default function LoanReview() {
           <Text className="text-sm font-bold mb-3" style={{ color: c.text }}>Loan Summary</Text>
           {[
             { label: 'Loan type', value: selectedProduct?.label ?? step1.loan_product_key },
-            { label: 'Amount', value: `KES ${step1.amount_requested.toLocaleString()}` },
+            { label: 'Amount', value: `${currencyCode()} ${step1.amount_requested.toLocaleString()}` },
             { label: 'Period', value: `${step1.period_months} months` },
             { label: `Interest rate`, value: `${interestRate}% p.a.` },
-            { label: 'Monthly payment', value: `KES ${instalment.toLocaleString('en-KE', { maximumFractionDigits: 0 })}`, highlight: true },
-            { label: 'Total repayable', value: `KES ${(instalment * n).toLocaleString('en-KE', { maximumFractionDigits: 0 })}` },
-            { label: 'Processing fee', value: processingFee > 0 ? `KES ${processingFeeAmount.toLocaleString('en-KE', { maximumFractionDigits: 0 })}` : 'Waived' },
+            { label: 'Monthly payment', value: `${currencyCode()} ${instalment.toLocaleString('en-KE', { maximumFractionDigits: 0 })}`, highlight: true },
+            { label: 'Total repayable', value: `${currencyCode()} ${(instalment * n).toLocaleString('en-KE', { maximumFractionDigits: 0 })}` },
+            { label: 'Processing fee', value: processingFee > 0 ? `${currencyCode()} ${processingFeeAmount.toLocaleString('en-KE', { maximumFractionDigits: 0 })}` : 'Waived' },
             { label: 'Disbursement to', value: step1.disbursement_method === 'mpesa' ? 'M-Pesa' : step1.disbursement_method },
           ].map((row, i, arr) => (
             <View

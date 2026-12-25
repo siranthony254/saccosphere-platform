@@ -1,6 +1,7 @@
 import { useMultipleBranches } from '../../hooks/useCapabilities'
 import { useContributionsDashboard } from '../../hooks/useSaccoAdminDashboard'
 import { InfoTip } from '@saccosphere/ui'
+import { currencyCode } from '@saccosphere/config'
 
 export function ContributionsFeed() {
   const multiple = useMultipleBranches()
@@ -37,10 +38,10 @@ export function ContributionsFeed() {
       {/* Summary metrics */}
       <div className="grid grid-cols-4 gap-3 mb-5">
         {[
-          { label: 'Received today', value: `KES ${dashboard.received_today.total_amount.toLocaleString()}`, delta: `${dashboard.received_today.count} transactions` },
-          { label: 'Expected this month', value: `KES ${dashboard.expected_this_month.total_amount.toLocaleString()}`, delta: `${dashboard.expected_this_month.count} members` },
-          { label: 'Received so far', value: `KES ${dashboard.received_so_far_this_month.total_amount.toLocaleString()}`, delta: `${dashboard.received_so_far_this_month.count} transactions` },
-          { label: 'Missed/overdue', value: `KES ${dashboard.missed_overdue.total_amount.toLocaleString()}`, delta: `${dashboard.missed_overdue.count} members`, alert: true },
+          { label: 'Received today', value: `${currencyCode()} ${dashboard.received_today.total_amount.toLocaleString()}`, delta: `${dashboard.received_today.count} transactions` },
+          { label: 'Expected this month', value: `${currencyCode()} ${dashboard.expected_this_month.total_amount.toLocaleString()}`, delta: `${dashboard.expected_this_month.count} members` },
+          { label: 'Received so far', value: `${currencyCode()} ${dashboard.received_so_far_this_month.total_amount.toLocaleString()}`, delta: `${dashboard.received_so_far_this_month.count} transactions` },
+          { label: 'Missed/overdue', value: `${currencyCode()} ${dashboard.missed_overdue.total_amount.toLocaleString()}`, delta: `${dashboard.missed_overdue.count} members`, alert: true },
         ].map(m => (
           <div key={m.label} className={`bg-white border rounded-[10px] p-[14px_16px] ${m.alert ? 'border-red-200' : 'border-[#e5ede9]'}`}>
             <div className="text-[10px] text-ink-muted mb-1.5 uppercase tracking-widest font-medium">{m.label}</div>
@@ -81,7 +82,7 @@ export function ContributionsFeed() {
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-surface-2">
-              {['Date', 'Member', ...(multiple ? ['Branch'] : []), 'Amount (KES)', 'Savings type'].map(h => (
+              {['Date', 'Member', ...(multiple ? ['Branch'] : []), `Amount (${currencyCode()})`, 'Savings type'].map(h => (
                 <th key={h} className="text-left px-3 py-2 text-[11px] text-ink-muted font-medium border-b border-[#e5ede9]">{h}</th>
               ))}
             </tr>

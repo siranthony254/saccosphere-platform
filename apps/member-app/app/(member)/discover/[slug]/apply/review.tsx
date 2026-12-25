@@ -12,6 +12,7 @@ import { useProfile } from '../../../../../hooks/useProfile'
 import { DeepSpaceBackground } from '../../../../../components/DeepSpaceBackground'
 import { useTheme } from '../../../../../theme/ThemeProvider'
 import { hapticSuccess } from '../../../../../lib/haptics'
+import { currencyCode } from '@saccosphere/config'
 
 export default function ApplyReviewScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>()
@@ -50,7 +51,7 @@ export default function ApplyReviewScreen() {
   const applicantName =
     `${userProfile?.first_name ?? ''} ${userProfile?.last_name ?? ''}`.trim() || 'Applicant'
   const employment = `${formData.employer ?? 'Employer'} · ${formData.employmentType ?? 'Employment'}`
-  const contributionString = `KES ${monthlyContribution.toLocaleString()}`
+  const contributionString = `${currencyCode()} ${monthlyContribution.toLocaleString()}`
   const registrationFee = config?.membership.registration_fee_kes
   const shareCapital = config?.membership.min_share_capital_kes
   const minContribution = config?.membership.min_monthly_contribution_kes
@@ -123,8 +124,8 @@ export default function ApplyReviewScreen() {
             { label: 'Applicant', value: applicantName },
             { label: 'Employment', value: employment },
             { label: 'Monthly contribution', value: contributionString },
-            { label: 'Registration fee', value: registrationFee == null ? 'Confirm with SACCO' : `KES ${registrationFee.toLocaleString()} · Due after approval` },
-            { label: 'Minimum share capital', value: shareCapital == null ? 'Confirm with SACCO' : `KES ${shareCapital.toLocaleString()}` },
+            { label: 'Registration fee', value: registrationFee == null ? 'Confirm with SACCO' : `${currencyCode()} ${registrationFee.toLocaleString()} · Due after approval` },
+            { label: 'Minimum share capital', value: shareCapital == null ? 'Confirm with SACCO' : `${currencyCode()} ${shareCapital.toLocaleString()}` },
           ].map((row) => (
             <View
               key={row.label}

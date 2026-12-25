@@ -1,6 +1,9 @@
 /**
  * Shared config constants that do not depend on a runtime environment API.
  */
+import { formatMoney } from './currency'
+
+export * from './currency'
 
 // Was reimplemented independently 6 times across sacco-admin/super-admin
 // (ApprovalsList x2, Checkoff, Collections, ExitsAndClaims, LedgerManagement),
@@ -8,9 +11,11 @@
 // with floating-point residue could render 3 decimal places instead of 2),
 // each with its own null-placeholder text. One implementation for money
 // display, since a rounding fix here now only needs to land once.
+//
+// F-22: now shows the active SACCO's currency (see ./currency). The name is
+// kept so existing screens keep working; prefer `formatMoney` in new code.
 export function formatKES(value: number | null | undefined, placeholder = '—'): string {
-  if (value == null) return placeholder
-  return `KES ${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  return formatMoney(value, placeholder)
 }
 
 // Top-level `error_code` values the backend actually emits

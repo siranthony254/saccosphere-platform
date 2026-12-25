@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLoanComparison } from '../../../hooks/useLoans'
 import { DeepSpaceBackground } from '../../DeepSpaceBackground'
 import { useTheme } from '../../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 export default function LoanCompareScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>()
@@ -37,7 +38,7 @@ export default function LoanCompareScreen() {
         {best && (
           <View className="bg-violet-500/10 border border-violet-500/20 rounded-2xl p-4 mb-6">
             <Text className="text-violet-200 text-xs leading-[20px]">
-              <Text className="font-semibold" style={{ color: c.text }}>Smart suggestion:</Text> For KES {parseFloat(amount).toLocaleString()} over {months} months,{' '}
+              <Text className="font-semibold" style={{ color: c.text }}>Smart suggestion:</Text> For {currencyCode()} {parseFloat(amount).toLocaleString()} over {months} months,{' '}
               <Text className="font-bold" style={{ color: c.accent }}>{best.sacco_name}</Text> saves you the most in interest.
             </Text>
           </View>
@@ -45,7 +46,7 @@ export default function LoanCompareScreen() {
 
         <View className="flex-row gap-3 mb-6">
           <View className="flex-1">
-            <Text className="text-[12px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Amount (KES)</Text>
+            <Text className="text-[12px] font-bold uppercase mb-2 ml-1" style={{ color: c.textMuted }}>Amount ({currencyCode()})</Text>
             <TextInput
               className="border rounded-2xl p-4 text-base"
               style={{ borderColor: c.border, backgroundColor: c.surface, color: c.text }}
@@ -101,8 +102,8 @@ export default function LoanCompareScreen() {
               <View className="flex-row justify-around rounded-xl p-3 mb-4" style={{ backgroundColor: c.surfaceAlt }}>
                 {[
                   { label: 'Rate p.a.', value: `${item.interest_rate_pct}%` },
-                  { label: 'Monthly', value: `KES ${item.monthly_instalment.toLocaleString('en-KE', { maximumFractionDigits: 0 })}` },
-                  { label: 'Total cost', value: `KES ${item.total_repayable.toLocaleString('en-KE', { maximumFractionDigits: 0 })}` },
+                  { label: 'Monthly', value: `${currencyCode()} ${item.monthly_instalment.toLocaleString('en-KE', { maximumFractionDigits: 0 })}` },
+                  { label: 'Total cost', value: `${currencyCode()} ${item.total_repayable.toLocaleString('en-KE', { maximumFractionDigits: 0 })}` },
                 ].map(s => (
                   <View key={s.label} className="items-center">
                     <Text className="text-xs font-bold" style={{ color: c.text }}>{s.value}</Text>

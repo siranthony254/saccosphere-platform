@@ -7,6 +7,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { useMembershipBySacco } from '../../hooks/useMembership'
 import { useTheme } from '../../theme/ThemeProvider'
+import { currencyCode } from '@saccosphere/config'
 
 const kinds = [
   'BANK_STATEMENT',
@@ -61,7 +62,7 @@ function Submission({ membershipId, saccoId }: { membershipId: string; saccoId: 
     mutationFn: async () => {
       if (!pending) {
         if (!amount.test(obligations) || rows.some((r) => !amount.test(r.net_income)))
-          throw new Error('Enter non-negative KES amounts with up to two decimal places.')
+          throw new Error(`Enter non-negative ${currencyCode()} amounts with up to two decimal places.`)
         if (
           rows.some((r) => !/^\d{4}-(0[1-9]|1[0-2])$/.test(r.month)) ||
           new Set(rows.map((r) => r.month)).size !== rows.length
@@ -154,7 +155,7 @@ function Submission({ membershipId, saccoId }: { membershipId: string; saccoId: 
               {input('Month (YYYY-MM)', row.month, (month) =>
                 setRows(rows.map((r, j) => (i === j ? { ...r, month } : r)))
               )}
-              {input('Net income (KES)', row.net_income, (net_income) =>
+              {input(`Net income (${currencyCode()})`, row.net_income, (net_income) =>
                 setRows(rows.map((r, j) => (i === j ? { ...r, net_income } : r)))
               )}
               {rows.length > 1 && (
@@ -167,7 +168,7 @@ function Submission({ membershipId, saccoId }: { membershipId: string; saccoId: 
             </View>
           ))}
           <Button title="Add month" disabled={save.isPending} onPress={() => setRows([...rows, empty])} />
-          {input('Monthly obligations (KES)', obligations, setObligations)}
+          {input(`Monthly obligations (${currencyCode()})`, obligations, setObligations)}
         </>
       )}
       <Button
@@ -186,11 +187,11 @@ function Submission({ membershipId, saccoId }: { membershipId: string; saccoId: 
       {history.data?.map((item) => (
         <View key={item.id} style={{ borderTopWidth: 1, borderColor: c.border, paddingTop: 10 }}>
           <Text style={{ color: c.text, fontWeight: '700' }}>
-            {item.status} · Declared obligations KES {item.declared_monthly_obligations}
+            {item.status} · Declared obligations {currencyCode()} {item.declared_monthly_obligations}
           </Text>
           {item.months.map((m) => (
             <Text key={m.month} style={{ color: c.text }}>
-              {m.month.slice(0, 7)} · KES {m.net_income}
+              {m.month.slice(0, 7)} · {currencyCode()} {m.net_income}
             </Text>
           ))}
           {item.evidence.map((e) => (
