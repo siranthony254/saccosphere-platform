@@ -68,6 +68,7 @@ export function AppShell() {
     { path: '/dividends', label: 'Dividends', icon: 'gem', badge: null, description: 'Calculate and pay out each year\'s profit share to members based on their savings and share capital.' },
     { path: '/sms', label: 'Bulk SMS', icon: 'message', badge: null, description: 'Send a text message to many members at once — announcements, reminders, or alerts.' },
     { path: '/reports', label: 'Reports', icon: 'bar-chart', badge: null, description: "Summaries of this SACCO's performance — growth, loans, savings and more." },
+    { path: '/reports/archive', label: 'Past reports', icon: 'file-text', badge: null, description: 'Reports your SACCO made before SaccoSphere, or outside it — regulator returns, audited accounts, AGM reports — kept in one place.' },
     { path: '/returns', label: 'Statutory Returns', icon: 'landmark', badge: null, description: 'The official reports this SACCO must file with the regulator (SASRA) on a schedule.' },
     { path: '/dormancy', label: 'Dormant Accounts & UFAA', icon: 'alert-triangle', badge: null, description: 'Savings that have gone quiet, outreach to reactivate them, and surrendering unclaimed funds to UFAA when required.' },
     { path: '/bill-manager', label: 'Bill Manager', icon: 'receipt', badge: null, description: "Send M-Pesa invoices for a member's loan repayment or savings target, with automatic payment notifications." },

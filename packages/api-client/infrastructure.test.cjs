@@ -1595,3 +1595,30 @@ test('members leaving list and finalize use the exit routes',async()=>{
   handle=({url,method})=>{assert.equal(url,'/services/exits/'+id+'/finalize/');assert.equal(method,'post');return [200,{id}]}
   await client.exits.finalize(id)
 })
+
+test('F19 past reports: upload sends a form, removal carries a reason and code, figures are parsed',async()=>{
+  const report={id,kind:{id,code:'AUDITED_ACCOUNTS',name:'Audited financial statements'},title:'Audited accounts 2025',
+    period_start:'2025-01-01',period_end:'2025-12-31',original_name:'a.pdf',size_bytes:1200,sha256:'a'.repeat(64),
+    figures:[{key:'members',label:'Members',value:'812.00'}],note:'',replaces_id:null,uploaded_by:'Jane',uploaded_at:'2026-12-25T10:00:00Z',
+    status:'ACTIVE',status_label:'Kept',removal_reason:'',removal_approval_id:null,removed_at:null,has_file:true}
+  handle=({url,method,data})=>{
+    assert.equal(url,'/report-archive/reports/');assert.equal(method,'post')
+    assert.equal(data.get('kind_id'),id);assert.equal(data.get('period_end'),'2025-12-31')
+    assert.deepEqual(JSON.parse(data.get('figures')),{members:'812'})
+    assert.equal(data.get('note'),null)
+    return [201,report]
+  }
+  const file=new Blob(['%PDF-1.4'],{type:'application/pdf'})
+  const kept=await client.reportArchive.upload({file,kind_id:id,title:' Audited accounts 2025 ',period_start:'2025-01-01',period_end:'2025-12-31',figures:{members:'812',total_assets:' '}})
+  assert.equal(kept.figures[0].value,'812.00')
+  await assert.rejects(client.reportArchive.upload({file,kind_id:id,title:'x',period_start:'2025',period_end:'2025-12-31'}))
+  handle=({url,data})=>{
+    assert.equal(url,'/report-archive/reports/'+id+'/remove/')
+    assert.deepEqual(JSON.parse(data),{reason:'Draft',code:'123456'})
+    return [202,{...report,status:'REMOVAL_PENDING',error_code:'APPROVAL_REQUIRED'}]
+  }
+  assert.equal((await client.reportArchive.remove(id,'Draft','123456')).status,'REMOVAL_PENDING')
+  await assert.rejects(client.reportArchive.remove(id,'  '))
+  handle=({url})=>{assert.equal(url,'/report-archive/platform/summary/');return [200,{saccos:[{sacco_id:id,sacco_name:'Umoja',reports:2,size_bytes:5,latest_period_end:'2025-12-31',by_kind:{Other:2}}]}]}
+  assert.equal((await client.reportArchive.platform.summary()).saccos[0].reports,2)
+})

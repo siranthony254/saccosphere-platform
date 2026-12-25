@@ -5,6 +5,7 @@ import { PilotOutreach } from './pages/Leads/PilotOutreach'
 import { Countries } from './pages/Countries/Countries'
 import { CommercialTerms } from './pages/Commercial/CommercialTerms'
 import { Contracts } from './pages/Commercial/Contracts'
+import { ReportKinds } from './pages/Reports/ReportKinds'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppShell } from './components/layout/AppShell'
 import { RequireAuth } from './components/auth/RequireAuth'
@@ -71,6 +72,7 @@ export const router = createBrowserRouter([
       { path: 'countries', element: <Countries /> },
       { path: 'commercial-terms', element: <CommercialTerms /> },
       { path: 'contracts', element: <Contracts /> },
+      { path: 'report-kinds', element: availableApis.reportArchive ? <ReportKinds /> : <Navigate to="/overview" replace /> },
       { path: 'demo-requests', element: <DemoRequests /> },
       { path: 'member-requests', element: <MemberRequests /> },
       { path: 'sacco-support', element: <SaccoSupport /> },

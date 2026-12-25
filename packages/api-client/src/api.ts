@@ -418,6 +418,11 @@ export const APPROVAL_ACTION_TYPE_LABELS: Record<string, string> = {
   COUNTRY_SETTINGS_CHANGE: 'Country settings or status change',
   SACCO_COUNTRY_CHANGE: 'Move a SACCO to another country',
   COMMERCIAL_TERMS_CHANGE: 'Commercial terms change',
+  TRANCHE_DRAWDOWN: 'Staged-loan tranche drawdown',
+  AI_LIMIT_RAISE: 'Monthly AI limit raise',
+  SACCO_REPORT_REMOVAL: 'Remove a kept past report',
+  DAIRY_PRICE_CHANGE: 'Dairy milk price change',
+  COFFEE_PAY_ROUND: 'Coffee pay round',
 }
 
 // Matches approvals.serializers.ApprovalRequestSerializer exactly -

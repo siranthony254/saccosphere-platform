@@ -443,3 +443,77 @@ export const exits={
   list:(status?:string)=>rows('/services/exits/',exitRow,status?{status}:undefined),
   finalize:(key:string)=>apiCall<Record<string,unknown>>('POST','/services/exits/'+id(key)+'/finalize/',undefined,{idempotent:true}),
 }
+
+// F-19: past reports a SACCO keeps from before (and outside) SaccoSphere.
+// Super admins keep the shared kinds and see counts only, never files.
+const figureSpec=z.object({key:z.string(),label:z.string()})
+const reportKind=z.object({
+  id:uid,code:z.string(),name:z.string(),description:z.string(),recipient:z.string(),
+  organisation_types:z.array(z.string()),sectors:z.array(z.string()),figures:z.array(figureSpec),
+  active:z.boolean(),sort_order:z.number().int(),own:z.boolean(),updated_at:z.string(),sacco_name:z.string().optional(),
+})
+export type ReportKind=z.infer<typeof reportKind>
+const archivedReport=z.object({
+  id:uid,kind:z.object({id:uid,code:z.string(),name:z.string()}),title:z.string(),
+  period_start:z.string(),period_end:z.string(),original_name:z.string(),size_bytes:z.number(),sha256:z.string(),
+  figures:z.array(z.object({key:z.string(),label:z.string(),value:z.string()})),note:z.string(),replaces_id:uid.nullable(),
+  uploaded_by:z.string().nullable(),uploaded_at:z.string(),status:z.enum(['ACTIVE','REMOVAL_PENDING','REMOVED']),
+  status_label:z.string(),removal_reason:z.string(),removal_approval_id:uid.nullable(),removed_at:z.string().nullable(),
+  has_file:z.boolean(),
+})
+export type ArchivedReport=z.infer<typeof archivedReport>
+const archiveList=z.object({
+  reports:z.array(archivedReport),years:z.array(z.number()),can_manage:z.boolean(),
+  max_mb:z.number(),accepted_types:z.array(z.string()),warnings:z.array(z.string()),
+})
+const choice=z.object({code:z.string(),label:z.string()})
+const archiveSummary=z.object({saccos:z.array(z.object({
+  sacco_id:uid,sacco_name:z.string(),reports:z.number(),size_bytes:z.number(),
+  latest_period_end:z.string().nullable(),by_kind:z.record(z.string(),z.number()),
+}))})
+export type KindInput={
+  name?:string;code?:string;description?:string;recipient?:string;figures?:{key?:string;label:string}[];
+  active?:boolean;sort_order?:number;organisation_types?:string[];sectors?:string[]
+}
+export type ReportUpload={
+  file:File;kind_id:string;title:string;period_start:string;period_end:string;
+  figures?:Record<string,string>;note?:string;replaces_id?:string
+}
+export type ReportEdit={title?:string;note?:string;period_start?:string;period_end?:string;kind_id?:string;figures?:Record<string,string>}
+const day=z.string().regex(/^\d{4}-\d{2}-\d{2}$/,'Use a full date.')
+export const reportArchive={
+  kinds:async()=>z.object({kinds:z.array(reportKind),can_manage:z.boolean()}).parse(await apiCall('GET','/report-archive/kinds/')),
+  addKind:async(body:KindInput)=>reportKind.parse(await apiCall('POST','/report-archive/kinds/',body)),
+  changeKind:async(key:string,body:KindInput)=>reportKind.parse(await apiCall('PATCH','/report-archive/kinds/'+id(key)+'/',body)),
+  list:async(params:{kind?:string;year?:string;status?:string}={})=>archiveList.parse(await apiCall('GET','/report-archive/reports/',undefined,{params})),
+  upload:async(u:ReportUpload)=>{
+    const form=new FormData()
+    form.append('file',u.file)
+    form.append('kind_id',id(u.kind_id))
+    form.append('title',u.title.trim())
+    form.append('period_start',day.parse(u.period_start))
+    form.append('period_end',day.parse(u.period_end))
+    const figures=Object.fromEntries(Object.entries(u.figures??{}).filter(([,v])=>v.trim()!==''))
+    if(Object.keys(figures).length) form.append('figures',JSON.stringify(figures))
+    if(u.note?.trim()) form.append('note',u.note.trim())
+    if(u.replaces_id) form.append('replaces_id',id(u.replaces_id))
+    return archivedReport.parse(await apiCall('POST','/report-archive/reports/',form))
+  },
+  change:async(key:string,body:ReportEdit)=>archivedReport.parse(await apiCall('PATCH','/report-archive/reports/'+id(key)+'/',body)),
+  download:async(key:string)=>{
+    const response=await axiosInstance.get('/report-archive/reports/'+id(key)+'/file/',{responseType:'blob'})
+    const name=String(response.headers?.['content-disposition']??'').match(/filename="?([^";]+)"?/i)?.[1]??'report'
+    return {blob:response.data as Blob,filename:name}
+  },
+  remove:async(key:string,reason:string,code?:string)=>archivedReport.extend({error_code:z.string().optional()}).parse(
+    await apiCall('POST','/report-archive/reports/'+id(key)+'/remove/',{reason:why(reason),...(code?{code}:{})})),
+  platform:{
+    kinds:async()=>z.object({
+      kinds:z.array(reportKind),sacco_kinds:z.array(reportKind),
+      organisation_types:z.array(choice),sectors:z.array(choice),warnings:z.array(z.string()),
+    }).parse(await apiCall('GET','/report-archive/platform/kinds/')),
+    addKind:async(body:KindInput)=>reportKind.parse(await apiCall('POST','/report-archive/platform/kinds/',body)),
+    changeKind:async(key:string,body:KindInput)=>reportKind.parse(await apiCall('PATCH','/report-archive/platform/kinds/'+id(key)+'/',body)),
+    summary:async()=>archiveSummary.parse(await apiCall('GET','/report-archive/platform/summary/')),
+  },
+}

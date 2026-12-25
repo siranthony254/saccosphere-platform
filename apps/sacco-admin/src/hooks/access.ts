@@ -39,6 +39,7 @@ const pages: Record<string, string[]> = {
   '/credit-bureau':['CREDIT_SCORE_EXPLANATION_RESOLVE','CRB_SUBMISSION_BATCH_LIST','CRB_LISTING_DISPUTE_LIST','REPAYMENT_PASSPORT_VERIFY'],
   '/lending':['LENDING_ASSET_VIEW','INCOME_VERIFICATION_VIEW','LOAN_TRANCHE_VIEW','LENDING_DATA_TAPE_EXPORT'],
   '/branches':['BRANCH_VIEW'], '/agents':['AGENT_VIEW'], '/ai-settings':['AI_SETTINGS_VIEW'], '/settings/rules':['RULEBOOK_VIEW'],
+  '/reports/archive':['REPORT_ARCHIVE_VIEW'],
 }
 const sectors = ['agriculture','transport','education','healthcare','government','technology','finance','retail','treasury','welfare']
 
@@ -48,6 +49,7 @@ export function canOpen(path:string, permissions?:string[]) {
   if (key === '/agents' && !availableApis.agents) return false
   if (key === '/ai-settings' && !availableApis.aiSettings) return false
   if (key === '/settings/rules' && !availableApis.rulebook) return false
+  if (key === '/reports/archive' && !availableApis.reportArchive) return false
   if (!permissions?.length) return false
   if (!key || key === '/dashboard') return true
   if (key.startsWith('/members/') && key !== '/members/add') return permissions.includes('MEMBER_DETAIL_VIEW')

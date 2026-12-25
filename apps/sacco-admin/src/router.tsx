@@ -28,6 +28,7 @@ import { Roles } from './pages/Roles/Roles'
 import { Import } from './pages/Import/Import'
 import { ExternalGuarantors } from './pages/ExternalGuarantors'
 import { SASRAReturns } from './pages/Reports/SASRAReturns'
+import { PastReports } from './pages/Reports/PastReports'
 import { LiquidityNPLDashboard } from './pages/Analytics/LiquidityNPLDashboard'
 import { LedgerManagement } from './pages/Ledger/LedgerManagement'
 import { BulkSMS } from './pages/BulkSMS/BulkSMS'
@@ -103,6 +104,7 @@ export const router = createBrowserRouter([
       { path: 'billing/terms', element: <BillingTerms /> },
       { path: 'reports', element: <Reports /> },
       { path: 'reports/sasra', element: <SASRAReturns /> },
+      { path: 'reports/archive', element: <PastReports /> },
       { path: 'analytics/liquidity-npl', element: <LiquidityNPLDashboard /> },
       { path: 'settings', element: <Settings /> },
       { path: 'settings/rules', element: <RuleBook /> },
