@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { countries, type CountryDetail, type CountrySettings } from '@saccosphere/api-client'
 import { RedWarning } from '@saccosphere/ui'
@@ -84,7 +85,8 @@ function Status({ c }: { c: CountryDetail }) {
     <h3 className="font-semibold">Status: {c.status_label}</h3>
     {c.readiness.length > 0 && <RedWarning>
       <p className="font-semibold">Not ready to open:</p>
-      <ul className="list-disc pl-5">{c.readiness.map(r => <li key={r.code}>{r.text}</li>)}</ul>
+      <ul className="list-disc pl-5">{c.readiness.map(r => <li key={r.code}>{r.text}{r.code === 'NO_COUNTRY_RULES' &&
+        <> <Link className="underline" to={`/rules?country=${c.code}`}>Open {c.name}&apos;s rule book</Link></>}</li>)}</ul>
     </RedWarning>}
     {c.next_statuses.length > 0 && <div className="flex flex-wrap items-center gap-2">
       <input className={field} placeholder="Reason" value={reason} onChange={e => setReason(e.target.value)} />

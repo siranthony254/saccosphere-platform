@@ -1178,6 +1178,32 @@ test('F15 rule book sends clean changes and refuses a missing reason or a non-nu
   await client.rulebook.change('COMPLAINT_SLA_DAYS',{action:'USE_COUNTRY_VALUE',value:'99',reason:'Back'})
 })
 
+test('F22 country rule book: each call names its country, and a draft starts from another country',async()=>{
+  const summary={code:'UG',name:'Uganda',status:'DRAFT',status_label:'Draft',saccos:0,
+    missing_legal_values:[{code:'LENDER_NPL_DAYS_LONG',label:'NPL days'}],can_copy_into:true}
+  handle=c=>{
+    assert.equal(c.url,'/rulebook/country/rules/');assert.equal(c.params.country,'UG')
+    return [200,{as_of:'2027-01-02',country:summary,groups:[]}]
+  }
+  assert.equal((await client.rulebook.country.rules('ug')).country.missing_legal_values.length,1)
+  handle=({url,data})=>{
+    assert.equal(url,'/rulebook/country/rules/COMPLAINT_SLA_DAYS/change/')
+    assert.deepEqual(JSON.parse(data),{action:'SET',value:'7',reason:'Local law',country:'UG'})
+    return [200,{id,rule_code:'COMPLAINT_SLA_DAYS',label:'Complaint deadline',scope:'COUNTRY',sacco_id:null,sacco_name:null,
+      country:'UG',country_name:'Uganda',action:'SET',old_value:'14',new_value:'7',effective_from:'2027-01-02',reason:'Local law',
+      status:'APPLIED',failure_reason:null,requested_by:'Super',approval_request_id:null,created_at:'2027-01-02T08:00:00Z',applied_at:null}]
+  }
+  assert.equal((await client.rulebook.country.change('COMPLAINT_SLA_DAYS',{action:'SET',value:'7',reason:'Local law'},'UG')).country,'UG')
+  handle=({url,data})=>{
+    assert.equal(url,'/rulebook/country/rules/copy/')
+    assert.deepEqual(JSON.parse(data),{from:'KE',to:'UG',reason:'Start'})
+    return [200,{copied:11,country:{...summary,missing_legal_values:[]}}]
+  }
+  assert.equal((await client.rulebook.country.copy('ke','ug','Start')).copied,11)
+  await assert.rejects(client.rulebook.country.copy('KE','UG',' '))
+  await assert.rejects(client.rulebook.country.rules('Uganda'))
+})
+
 test('F14 lender terms and unavailable savings do not disable lending',async()=>{
   const {featureState}=require('@saccosphere/schemas')
   handle=()=>[200,{organisation:{type:'MICROFINANCE',type_label:'Microfinance'},terms:{organisation:'lender',organisations:'lenders',member:'borrower',members:'borrowers'},features:{SAVINGS:{enabled:false,reason:'ORGANISATION_TYPE'},LOANS:{enabled:true,reason:null}}}]

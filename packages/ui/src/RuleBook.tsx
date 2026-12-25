@@ -12,6 +12,7 @@ export type RuleBookRule = {
   default_value: string | null; country_value: string | null; can_edit: boolean
   sacco_value?: string | null; effective_value?: string | null; value_source?: string; sacco_value_ignored?: boolean
   saccos_with_own_value?: number
+  country?: string | null; country_has_own_value?: boolean
   upcoming: { value: string | null; effective_from: string } | null
   pending_change: { id: string; action: string; new_value: string | null; effective_from: string; approval_request_id: string | null } | null
 }
@@ -19,7 +20,7 @@ export type RuleBookGroup = { group: string; label: string; rules: RuleBookRule[
 export type RuleChangeBody = { action: 'SET' | 'USE_COUNTRY_VALUE'; value?: string; effective_from?: string; reason: string }
 export type RuleChangeResult = { status: string; error_code?: string; new_value: string | null; effective_from: string }
 export type RuleChangeRow = {
-  id: string; label: string; scope: string; sacco_name: string | null; action: string
+  id: string; label: string; scope: string; sacco_name: string | null; country_name?: string | null; action: string
   old_value: string | null; new_value: string | null; effective_from: string; reason: string; status: string
   failure_reason: string | null; requested_by: string | null; created_at: string
 }
@@ -192,7 +193,7 @@ export function RuleChangeHistory({ rows, showSacco }: { rows: RuleChangeRow[]; 
       </tr></thead>
       <tbody>{rows.map(row => <tr key={row.id} className="border-b align-top">
         <td className="p-2">{row.label}</td>
-        {showSacco && <td className="p-2">{row.scope === 'COUNTRY' ? 'Country' : row.sacco_name}</td>}
+        {showSacco && <td className="p-2">{row.scope === 'COUNTRY' ? (row.country_name ?? 'Country') : row.sacco_name}</td>}
         <td className="p-2">{row.old_value ?? '—'}</td>
         <td className="p-2">{row.action === 'USE_COUNTRY_VALUE' ? 'Country value' : row.new_value}</td>
         <td className="p-2">{row.effective_from}</td>

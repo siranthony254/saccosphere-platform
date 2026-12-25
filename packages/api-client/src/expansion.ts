@@ -204,13 +204,21 @@ const ruleRow=z.object({
   sacco_value:z.string().nullable().optional(),effective_value:z.string().nullable().optional(),
   value_source:z.string().optional(),sacco_value_ignored:z.boolean().optional(),
   saccos_with_own_value:z.number().int().optional(),
+  // F-22: whose country value this row shows, and (super admin) whether that country set its own.
+  country:z.string().nullish(),country_has_own_value:z.boolean().optional(),
   upcoming:z.object({value:z.string().nullable(),effective_from:z.string()}).nullable(),
   pending_change:z.object({id:uid,action:z.string(),new_value:z.string().nullable(),effective_from:z.string(),approval_request_id:uid.nullable()}).nullable(),
 })
 export type RuleRow=z.infer<typeof ruleRow>
-const ruleBook=z.object({as_of:z.string(),groups:z.array(z.object({group:z.string(),label:z.string(),rules:z.array(ruleRow)}))})
+const ruleCountry=z.object({
+  code:z.string(),name:z.string(),status:z.string(),status_label:z.string(),saccos:z.number().int(),
+  missing_legal_values:z.array(z.object({code:z.string(),label:z.string()})),can_copy_into:z.boolean(),
+})
+export type RuleCountry=z.infer<typeof ruleCountry>
+const ruleBook=z.object({as_of:z.string(),country:ruleCountry.optional(),groups:z.array(z.object({group:z.string(),label:z.string(),rules:z.array(ruleRow)}))})
 const ruleChange=z.object({
   id:uid,rule_code:z.string(),label:z.string(),scope:z.enum(['COUNTRY','SACCO']),sacco_id:uid.nullable(),sacco_name:z.string().nullable(),
+  country:z.string().nullish(),country_name:z.string().nullish(),
   action:z.enum(['SET','USE_COUNTRY_VALUE']),old_value:z.string().nullable(),new_value:z.string().nullable(),effective_from:z.string(),
   reason:z.string(),status:z.string(),failure_reason:z.string().nullable(),requested_by:z.string().nullable(),
   approval_request_id:uid.nullable(),created_at:z.string(),applied_at:z.string().nullable(),
@@ -228,13 +236,19 @@ export const rulebook={
   rules:async()=>ruleBook.parse(await apiCall('GET','/rulebook/rules/')),
   change:async(code:string,body:RuleChangeInput)=>changeResult.parse(await apiCall('POST','/rulebook/rules/'+ruleCode(code)+'/change/',changeBody(body),{idempotent:true})),
   history:()=>rows('/rulebook/changes/',ruleChange),
+  // F-22: each call is for one country (two-letter code); the server uses Kenya when it is left out.
   country:{
-    rules:async()=>ruleBook.parse(await apiCall('GET','/rulebook/country/rules/')),
-    change:async(code:string,body:RuleChangeInput)=>changeResult.parse(await apiCall('POST','/rulebook/country/rules/'+ruleCode(code)+'/change/',changeBody(body),{idempotent:true})),
-    saccos:async(code:string)=>z.object({code:z.string(),country_value:z.string().nullable(),saccos:z.array(z.object({
+    rules:async(country?:string)=>ruleBook.parse(await apiCall('GET','/rulebook/country/rules/',undefined,{params:country?{country:countryCode(country)}:{}})),
+    change:async(code:string,body:RuleChangeInput,country?:string)=>changeResult.parse(await apiCall('POST','/rulebook/country/rules/'+ruleCode(code)+'/change/',
+      {...changeBody(body),...(country?{country:countryCode(country)}:{})},{idempotent:true})),
+    saccos:async(code:string,country?:string)=>z.object({code:z.string(),country_value:z.string().nullable(),saccos:z.array(z.object({
       sacco_id:uid,sacco_name:z.string(),value:z.string().nullable(),effective_from:z.string(),ignored:z.boolean(),
-    }))}).parse(await apiCall('GET','/rulebook/country/rules/'+ruleCode(code)+'/saccos/')),
-    history:(params:{sacco?:string;scope?:'COUNTRY'|'SACCO'}={})=>rows('/rulebook/country/changes/',ruleChange,params),
+    }))}).parse(await apiCall('GET','/rulebook/country/rules/'+ruleCode(code)+'/saccos/',undefined,{params:country?{country:countryCode(country)}:{}})),
+    history:(params:{sacco?:string;scope?:'COUNTRY'|'SACCO';country?:string}={})=>
+      rows('/rulebook/country/changes/',ruleChange,{...params,...(params.country?{country:countryCode(params.country)}:{})}),
+    // Start a draft country (no SACCOs yet) from another country's values.
+    copy:async(from:string,to:string,reason:string)=>z.object({copied:z.number().int(),country:ruleCountry}).parse(
+      await apiCall('POST','/rulebook/country/rules/copy/',{from:countryCode(from),to:countryCode(to),reason:z.string().trim().min(1,'Give a reason.').max(1000).parse(reason)},{idempotent:true})),
   },
 }
 
