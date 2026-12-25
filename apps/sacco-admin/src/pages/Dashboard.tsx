@@ -8,6 +8,8 @@ import { useLiquidityStatus, useNPLDashboard } from '../hooks/useLiquidityNpl'
 import { useSacco } from '../hooks/useSacco'
 import { useKycQueue } from '../hooks/useKyc'
 import { InfoTip } from '@saccosphere/ui'
+import { Link } from 'react-router-dom'
+import { Decisions, SectorToday } from '../components/DashboardExtras'
 
 function MetricCard({ label, value, delta, deltaColor = 'text-mint-600' }: { label: string; value: string; delta?: string; deltaColor?: string }) {
   return (
@@ -52,12 +54,13 @@ export function Dashboard() {
   const d: Partial<NonNullable<typeof data>> = card('MEMBERS') ? data ?? {} : {}
   const fmt = (n: number) => n >= 1e9 ? `KES ${(n/1e9).toFixed(1)}B` : n >= 1e6 ? `KES ${(n/1e6).toFixed(1)}M` : `KES ${n.toLocaleString()}`
 
+  const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many)
   const pendingActions = [
-    { bg: 'bg-amber-50', text: `${d.pending_applications} membership applications awaiting review`, borderColor: 'border-l-amber-500', textColor: 'text-amber-700', path: '/applications' },
-    { bg: 'bg-amber-50', text: `${d.pending_loan_approvals} loans in the application process`, borderColor: 'border-l-amber-500', textColor: 'text-amber-700', path: '/loans' },
-    { bg: 'bg-red-50', text: `${d.members_in_arrears} defaulted loans`, borderColor: 'border-l-red-500', textColor: 'text-red-700', path: '/collections' },
-    { bg: 'bg-blue-50', text: `${pendingKyc} KYC documents pending verification`, borderColor: 'border-l-blue-500', textColor: 'text-blue-700', path: '/kyc' },
-  ].filter(a => !a.text.startsWith('undefined') && canOpen(a.path, permissions))
+    { count: d.pending_applications, text: (n: number) => plural(n, 'membership application', 'membership applications') + ' to review', tone: 'bg-amber-50 border-l-amber-500 text-amber-700', path: '/applications' },
+    { count: d.pending_loan_approvals, text: (n: number) => plural(n, 'loan', 'loans') + ' in the application process', tone: 'bg-amber-50 border-l-amber-500 text-amber-700', path: '/loans' },
+    { count: d.members_in_arrears, text: (n: number) => plural(n, 'defaulted loan', 'defaulted loans'), tone: 'bg-red-50 border-l-red-500 text-red-700', path: '/collections' },
+    { count: typeof pendingKyc === 'number' ? pendingKyc : undefined, text: (n: number) => plural(n, 'KYC document', 'KYC documents') + ' to verify', tone: 'bg-blue-50 border-l-blue-500 text-blue-700', path: '/kyc' },
+  ].filter(a => typeof a.count === 'number' && a.count > 0 && canOpen(a.path, permissions))
 
   return (
     <div className="p-5">
@@ -81,15 +84,17 @@ export function Dashboard() {
       {availableApis.agents && <Leadership />}
       {!card('MEMBERS') && <p className="mb-4 text-sm text-ink-muted">Your role has limited dashboard access. Open an available service from the menu.</p>}
       {/* Primary Metrics */}
-      <div className="grid grid-cols-4 gap-3 mb-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         {card('MEMBERS') && d.total_members != null && <MetricCard label={'Total ' + terms.members} value={d.total_members.toLocaleString()} />}
         {savings && card('SAVINGS') && d.total_savings_kes != null && <MetricCard label="Total savings" value={fmt(d.total_savings_kes)} />}
         {card('LOANS') && d.active_loans_count != null && d.active_loans_kes != null && <MetricCard label="Active loans" value={d.active_loans_count.toLocaleString()} delta={`${fmt(d.active_loans_kes)} outstanding`} deltaColor="text-amber-600" />}
         {card('ARREARS') && d.default_rate_pct != null && <MetricCard label="Default rate" value={`${d.default_rate_pct}%`} deltaColor="text-red-700" />}
       </div>
 
+      <SectorToday />
+
       {/* Liquidity & NPL Analytics Widgets */}
-      <div className="grid grid-cols-2 gap-4 mb-5">
+      <div className="grid md:grid-cols-2 gap-4 mb-5">
         {/* Liquidity Status Card */}
         {card('LIQUIDITY') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="flex justify-between items-center mb-3">
@@ -150,7 +155,7 @@ export function Dashboard() {
       </div>
 
       {/* Disbursements & Contributions */}
-      <div className="grid grid-cols-2 gap-4 mb-5">
+      <div className="grid md:grid-cols-2 gap-4 mb-5">
         {card('FINANCIALS') && card('LOANS') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="font-semibold text-sm text-ink mb-3">Disbursements</div>
           {disbursements ? (
@@ -202,13 +207,17 @@ export function Dashboard() {
       </div>
 
       {card('APPROVALS') && (
-      <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
-        <div className="font-semibold text-sm text-ink mb-3">Pending actions</div>
-        {pendingActions.map((a, i) => (
-          <div key={i} className={`${a.bg} rounded-lg px-3 py-2 mb-2 text-sm ${a.textColor} ${a.borderColor} border-l-4`}>
-            {a.text}
-          </div>
-        ))}
+      <div className="grid md:grid-cols-2 gap-4">
+        <Decisions />
+        <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
+          <div className="font-semibold text-sm text-ink mb-3">Pending actions</div>
+          {pendingActions.length === 0 && <p className="text-xs text-ink-muted">Nothing needs your attention.</p>}
+          {pendingActions.map(a => (
+            <Link key={a.path} to={a.path} className={`${a.tone} block rounded-lg px-3 py-2 mb-2 text-sm border-l-4 hover:brightness-95`}>
+              {a.text(a.count as number)}
+            </Link>
+          ))}
+        </div>
       </div>)}
     </div>
   )

@@ -63,4 +63,6 @@ export const availableApis = {
   bankQueue: true,
   rulebook: true,
   reportArchive: true,
+  dairy: true,
+  coffee: true,
 } as const

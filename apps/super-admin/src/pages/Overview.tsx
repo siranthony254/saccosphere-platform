@@ -15,6 +15,7 @@ import { DataTable } from '../components/ui/DataTable'
 import { Badge } from '../components/ui/Badge'
 import { SaccoAvatar } from '../components/saccos/SaccoAvatar'
 import { HealthDot } from '../components/ui/HealthDot'
+import { PlatformDecisions } from '../components/PlatformDecisions'
 import type { TopSaccos, PlatformAlert } from '@saccosphere/schemas'
 
 function formatKes(value: number): string {
@@ -74,7 +75,7 @@ export function Overview() {
             }
           />
 
-          <div className="grid grid-cols-4 gap-3 mb-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
             <MetricCard
               label="Platform transaction volume"
               value={formatKes(overview.transaction_volume_mtd_kes)}
@@ -100,8 +101,9 @@ export function Overview() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid md:grid-cols-2 gap-4">
             <div className="space-y-4">
+              <PlatformDecisions />
               <Card
                 title="Paid invoices by billing month"
               >

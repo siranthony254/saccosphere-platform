@@ -29,6 +29,7 @@ import { Import } from './pages/Import/Import'
 import { ExternalGuarantors } from './pages/ExternalGuarantors'
 import { SASRAReturns } from './pages/Reports/SASRAReturns'
 import { PastReports } from './pages/Reports/PastReports'
+import { availableApis } from '@saccosphere/schemas'
 import { LiquidityNPLDashboard } from './pages/Analytics/LiquidityNPLDashboard'
 import { LedgerManagement } from './pages/Ledger/LedgerManagement'
 import { BulkSMS } from './pages/BulkSMS/BulkSMS'
@@ -55,6 +56,8 @@ import { CreditBureau } from './pages/CreditBureau/CreditBureau'
 // was the direct driver of this app's 1.24MB main chunk.
 const GovernanceManagement = lazy(() => import('./pages/Governance/GovernanceManagement').then((m) => ({ default: m.GovernanceManagement })))
 const SharedLendingPrimitives = lazy(() => import('./pages/Lending/SharedLendingPrimitives').then((m) => ({ default: m.SharedLendingPrimitives })))
+const Coffee = lazy(() => import('./pages/SectorPacks/Coffee').then((m) => ({ default: m.Coffee })))
+const Dairy = lazy(() => import('./pages/SectorPacks/Dairy').then((m) => ({ default: m.Dairy })))
 const AgriculturePack = lazy(() => import('./pages/SectorPacks/AgriculturePack').then((m) => ({ default: m.AgriculturePack })))
 const TransportPack = lazy(() => import('./pages/SectorPacks/TransportPack').then((m) => ({ default: m.TransportPack })))
 const EducationPack = lazy(() => import('./pages/SectorPacks/EducationPack').then((m) => ({ default: m.EducationPack })))
@@ -127,6 +130,8 @@ export const router = createBrowserRouter([
       { path: 'aml', element: <AmlDashboard /> },
       { path: 'governance', element: <LazyRoute><GovernanceManagement /></LazyRoute> },
       { path: 'lending', element: <RequireSectorModule module="lending.assets"><LazyRoute><SharedLendingPrimitives /></LazyRoute></RequireSectorModule> },
+      ...(availableApis.coffee ? [{ path: 'agriculture/coffee', element: <RequireSectorModule module="agriculture.coffee"><LazyRoute><Coffee /></LazyRoute></RequireSectorModule> }] : []),
+      ...(availableApis.dairy ? [{ path: 'agriculture/dairy', element: <RequireSectorModule module="agriculture.dairy"><LazyRoute><Dairy /></LazyRoute></RequireSectorModule> }] : []),
       { path: 'agriculture', element: <RequireSectorModule module="agriculture.produce_tracking"><LazyRoute><AgriculturePack /></LazyRoute></RequireSectorModule> },
       { path: 'transport', element: <RequireSectorModule module="transport.vehicle_compliance"><LazyRoute><TransportPack /></LazyRoute></RequireSectorModule> },
       { path: 'education', element: <RequireSectorModule module="education.institution_registry"><LazyRoute><EducationPack /></LazyRoute></RequireSectorModule> },

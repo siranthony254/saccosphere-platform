@@ -1622,3 +1622,50 @@ test('F19 past reports: upload sends a form, removal carries a reason and code, 
   handle=({url})=>{assert.equal(url,'/report-archive/platform/summary/');return [200,{saccos:[{sacco_id:id,sacco_name:'Umoja',reports:2,size_bytes:5,latest_period_end:'2025-12-31',by_kind:{Other:2}}]}]}
   assert.equal((await client.reportArchive.platform.summary()).saccos[0].reports,2)
 })
+
+test('F20 dairy: a session sheet is sent whole, row errors are readable, price changes carry a reason and code',async()=>{
+  handle=({url,data})=>{
+    assert.equal(url,'/dairy/collections/')
+    const sent=JSON.parse(data);assert.equal(sent.session,'MORNING');assert.equal(sent.rows.length,2)
+    return [400,{detail:'Some rows need fixing; nothing was saved.',error_code:'ROWS_INVALID',
+      errors:[{row:1,member_number:'NOPE',detail:'No approved member with that number.',error_code:'UNKNOWN_MEMBER'}]}]
+  }
+  const failed=await client.dairy.recordSession({centre_id:id,date:'2026-12-25',session:'MORNING',
+    rows:[{member_number:'M1',accepted_litres:'10'},{member_number:'NOPE',accepted_litres:'3'}]}).catch(e=>e)
+  assert.equal(failed.code,'ROWS_INVALID')
+  assert.equal(client.milkRowErrors(failed)[0].error_code,'UNKNOWN_MEMBER')
+  await assert.rejects(client.dairy.recordSession({centre_id:id,date:'25/12/2026',session:'MORNING',rows:[]}))
+  const price={id,effective_from:'2026-12-25',price_per_litre:'50.00',fee_per_litre:'4.00',grade_adjustments:{},reason:'Board',
+    status:'PENDING_APPROVAL',status_label:'Waiting for approval',failure_reason:'',requested_by:'Jane',approval_request_id:id,applied_at:null}
+  handle=({url,data})=>{
+    assert.equal(url,'/dairy/prices/')
+    assert.deepEqual(JSON.parse(data),{price_per_litre:'50',fee_per_litre:'4',reason:'Board',code:'123456'})
+    return [202,{...price,error_code:'APPROVAL_REQUIRED'}]
+  }
+  assert.equal((await client.dairy.changePrice({price_per_litre:'50',fee_per_litre:'4',reason:'Board'},'123456')).status,'PENDING_APPROVAL')
+  await assert.rejects(client.dairy.changePrice({price_per_litre:'50',reason:' '}))
+})
+
+test('F21 coffee: weighings, round preview and a round sent for approval',async()=>{
+  handle=({url,data})=>{
+    assert.equal(url,'/coffee/weighings/')
+    assert.equal(JSON.parse(data).rows[0].kg,'20')
+    return [201,{recorded:1}]
+  }
+  assert.equal((await client.coffee.weigh({factory_id:id,date:'2026-12-25',rows:[{member_number:'M1',grade:'CHERRY',kg:'20'}]})).recorded,1)
+  handle=({url})=>{
+    assert.equal(url,'/coffee/seasons/'+id+'/rounds/preview/')
+    return [200,{season:'2026/27',grade:'CHERRY',rate_per_kg:'40.00',farmers:2,total_kg:'170.50',total_value:'6820.00',paid_before:'0',
+      paid_after:'6820.00',rate_paid_before:'0',next_round:1,is_final:false,sale_proceeds:null,farmer_share_after:null,
+      problems:[{error_code:'SEASON_OPEN',detail:'Close the season first.'}]}]
+  }
+  assert.equal((await client.coffee.preview(id,{grade:'CHERRY',rate_per_kg:'40'})).problems[0].error_code,'SEASON_OPEN')
+  handle=({url,data})=>{
+    assert.equal(url,'/coffee/seasons/'+id+'/rounds/')
+    assert.deepEqual(JSON.parse(data),{grade:'CHERRY',rate_per_kg:'40',is_final:true,reason:'Board'})
+    return [202,{id,season_id:id,grade:'CHERRY',number:1,rate_per_kg:'40.00',is_final:true,total_kg:'170.50',total_value:'6820.00',
+      farmers:2,reason:'Board',status:'PENDING_APPROVAL',status_label:'Waiting for approval',failure_reason:'',requested_by:'Jane',
+      approval_request_id:id,applied_at:null,error_code:'APPROVAL_REQUIRED'}]
+  }
+  assert.equal((await client.coffee.askRound(id,{grade:'CHERRY',rate_per_kg:'40',is_final:true,reason:'Board'})).number,1)
+})

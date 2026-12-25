@@ -517,3 +517,166 @@ export const reportArchive={
     summary:async()=>archiveSummary.parse(await apiCall('GET','/report-archive/platform/summary/')),
   },
 }
+
+// F-20: dairy (milk collection, milk price, farm supplies on credit).
+const litres=z.string()
+const dairyPrice=z.object({
+  id:uid,effective_from:z.string(),price_per_litre:z.string(),fee_per_litre:z.string(),
+  grade_adjustments:z.record(z.string(),z.union([z.string(),z.number()])),reason:z.string(),
+  status:z.enum(['PENDING_APPROVAL','APPLIED','REJECTED','FAILED']),status_label:z.string(),
+  failure_reason:z.string().nullish(),requested_by:z.string().nullable(),
+  approval_request_id:z.string().nullable(),applied_at:z.string().nullable(),
+})
+const dairySettings=z.object({
+  set_up:z.boolean(),buyers:z.array(named),
+  settings:z.object({
+    buyer:named,sessions:z.array(z.string()),grades:z.array(z.string()),rejection_reasons:z.array(z.string()),
+    supply_credit_limit_percent:z.string(),recovery_order:z.array(z.string()),late_entry_days:z.number(),
+  }).nullable(),
+  warnings:z.record(z.string(),z.string()),
+  can:z.object({record:z.boolean(),price:z.boolean(),settings:z.boolean(),supplies:z.boolean()}).optional(),
+})
+const centre=z.object({id:uid,name:z.string(),location:z.string(),is_active:z.boolean()})
+const milkRecord=z.object({
+  id:uid,membership_id:uid,member_number:z.string(),farmer:z.string(),centre:named,date:z.string(),session:z.string(),
+  accepted_litres:litres,rejected_litres:litres,rejection_reason:z.string(),grade:z.string(),
+  butterfat_percent:z.string().nullable(),density:z.string().nullable(),
+  unit_price:z.string(),value:z.string(),fee_amount:z.string(),paid:z.boolean(),
+})
+const supplyItem=z.object({
+  id:uid,name:z.string(),unit:z.string(),sale_price:z.string(),stock_on_hand:z.string(),reorder_level:z.string(),
+  is_active:z.boolean(),low:z.boolean(),
+})
+const supplyCredit=z.object({id:uid,item:z.string(),quantity:z.string(),amount:z.string(),outstanding:z.string(),status:z.string(),date:z.string()})
+const movement=z.object({
+  id:uid,kind:z.string(),kind_label:z.string(),quantity_change:z.string(),stock_after:z.string(),
+  unit_price:z.string().nullable(),member_number:z.string().nullable(),note:z.string(),by:z.string().nullable(),at:z.string(),
+})
+const dairySummary=z.object({
+  date:z.string(),
+  today:z.object({accepted_litres:litres,rejected_litres:litres,farmers:z.number(),
+    by_centre:z.record(z.string(),z.record(z.string(),z.object({accepted:z.string(),rejected:z.string()})))}),
+  month:z.object({from:z.string(),accepted_litres:litres,rejected_litres:litres,rejected_percent:z.string(),
+    milk_value:z.string(),fees:z.string(),farmers:z.number()}),
+  price:dairyPrice.nullable(),pending_price:dairyPrice.nullable(),supplies_owed:z.string(),
+  low_stock:z.array(z.object({id:uid,name:z.string(),unit:z.string(),stock_on_hand:z.string(),reorder_level:z.string()})),
+})
+export type DairySettings=z.infer<typeof dairySettings>
+export type DairyPrice=z.infer<typeof dairyPrice>
+export type MilkRecord=z.infer<typeof milkRecord>
+export type SupplyItem=z.infer<typeof supplyItem>
+export type DairySummary=z.infer<typeof dairySummary>
+export type MilkRow={member_number:string;accepted_litres:string;rejected_litres?:string;rejection_reason?:string;grade?:string;butterfat_percent?:string;density?:string}
+export type DairySettingsChange=Partial<{buyer_id:string;sessions:string[];grades:string[];rejection_reasons:string[];supply_credit_limit_percent:string;recovery_order:string[];late_entry_days:number}>
+export type MilkRowError={row:number|null;member_number?:string|null;detail:string;error_code:string}
+/** Row problems from a refused session sheet (error_code ROWS_INVALID). */
+export const milkRowErrors=(error:unknown):MilkRowError[]=>{
+  const found=(error as {details?:{errors?:unknown}})?.details?.errors
+  return Array.isArray(found)?found as MilkRowError[]:[]
+}
+const dairyBase='/dairy/'
+export const dairy={
+  setup:async()=>dairySettings.parse(await apiCall('GET',dairyBase+'setup/')),
+  start:async(body:{buyer_id?:string;buyer_name?:string})=>dairySettings.parse(await apiCall('POST',dairyBase+'setup/',body)),
+  changeSettings:async(body:DairySettingsChange)=>dairySettings.parse(await apiCall('PATCH',dairyBase+'settings/',body)),
+  centres:async()=>z.object({centres:z.array(centre)}).parse(await apiCall('GET',dairyBase+'centres/')).centres,
+  addCentre:async(body:{name:string;location?:string})=>centre.parse(await apiCall('POST',dairyBase+'centres/',{...body,name:required(body.name)})),
+  changeCentre:async(key:string,body:{name?:string;location?:string;is_active?:boolean})=>centre.parse(await apiCall('PATCH',dairyBase+'centres/'+id(key)+'/',body)),
+  prices:async()=>z.object({current:dairyPrice.nullable(),history:z.array(dairyPrice),warning:z.string()}).parse(await apiCall('GET',dairyBase+'prices/')),
+  changePrice:async(body:{price_per_litre:string;fee_per_litre?:string;grade_adjustments?:Record<string,string>;effective_from?:string;reason:string},code?:string)=>
+    dairyPrice.extend({error_code:z.string().optional()}).parse(await apiCall('POST',dairyBase+'prices/',{...body,reason:why(body.reason),...(code?{code}:{})})),
+  collections:async(params:{date?:string;from?:string;to?:string;centre?:string;session?:string;member?:string}={})=>
+    z.object({collections:z.array(milkRecord)}).parse(await apiCall('GET',dairyBase+'collections/',undefined,{params})).collections,
+  recordSession:async(body:{centre_id:string;date:string;session:string;rows:MilkRow[]})=>
+    z.object({recorded:z.number(),collections:z.array(milkRecord)}).parse(await apiCall('POST',dairyBase+'collections/',{...body,centre_id:id(body.centre_id),date:day.parse(body.date)})),
+  correct:async(key:string,body:Partial<MilkRow>&{reason:string})=>milkRecord.parse(await apiCall('PATCH',dairyBase+'collections/'+id(key)+'/',{...body,reason:why(body.reason)})),
+  removeRecord:async(key:string,reason:string)=>{await apiCall('POST',dairyBase+'collections/'+id(key)+'/remove/',reasoned(reason))},
+  supplies:async()=>z.object({items:z.array(supplyItem),warnings:z.record(z.string(),z.string())}).parse(await apiCall('GET',dairyBase+'supplies/')),
+  addItem:async(body:{name:string;unit:string;sale_price:string;reorder_level?:string})=>supplyItem.parse(await apiCall('POST',dairyBase+'supplies/',body)),
+  changeItem:async(key:string,body:Partial<{name:string;unit:string;sale_price:string;reorder_level:string;is_active:boolean}>)=>supplyItem.parse(await apiCall('PATCH',dairyBase+'supplies/'+id(key)+'/',body)),
+  receive:async(key:string,quantity:string,note='')=>supplyItem.parse(await apiCall('POST',dairyBase+'supplies/'+id(key)+'/receive/',{quantity,note})),
+  count:async(key:string,counted:string,reason:string)=>supplyItem.parse(await apiCall('POST',dairyBase+'supplies/'+id(key)+'/count/',{counted,reason:why(reason)})),
+  sellOnCredit:async(key:string,member_number:string,quantity:string)=>supplyCredit.parse(await apiCall('POST',dairyBase+'supplies/'+id(key)+'/sell/',{kind:'CREDIT',member_number:required(member_number),quantity})),
+  sellForCash:async(key:string,quantity:string,note='')=>supplyItem.parse(await apiCall('POST',dairyBase+'supplies/'+id(key)+'/sell/',{kind:'CASH',quantity,note})),
+  movements:async(key:string)=>z.object({movements:z.array(movement)}).parse(await apiCall('GET',dairyBase+'supplies/'+id(key)+'/movements/')).movements,
+  farmer:async(membership:string)=>z.object({
+    membership_id:uid,member_number:z.string(),name:z.string(),milk_value_30_days:z.string(),supplies_owed:z.string(),
+    credit_limit:z.string().nullable(),credit_room:z.string().nullable(),credits:z.array(supplyCredit),
+  }).parse(await apiCall('GET',dairyBase+'farmers/'+id(membership)+'/')),
+  summary:async(date?:string)=>dairySummary.parse(await apiCall('GET',dairyBase+'summary/',undefined,{params:date?{date}:{}})),
+  mine:async(month?:string)=>z.object({
+    month:z.string(),records:z.array(milkRecord),
+    totals:z.object({accepted:z.string(),rejected:z.string(),value:z.string(),fees:z.string()}),
+    price:dairyPrice.nullable(),supplies_owed:z.string(),credits:z.array(supplyCredit),
+  }).parse(await apiCall('GET',dairyBase+'mine/',undefined,{params:month?{month:period(month)}:{}})),
+}
+
+// F-21: coffee (cherry weighed through a season, paid per kg in rounds).
+const coffeeSettings=z.object({
+  set_up:z.boolean(),buyers:z.array(named),
+  settings:z.object({buyer:named,grades:z.array(z.string()),min_farmer_share_percent:z.string().nullable(),late_entry_days:z.number()}).nullable(),
+  warnings:z.record(z.string(),z.string()),
+  can:z.object({record:z.boolean(),rate:z.boolean(),settings:z.boolean()}).optional(),
+})
+const coffeeSeason=z.object({
+  id:uid,name:z.string(),starts_on:z.string(),status:z.enum(['OPEN','CLOSED']),status_label:z.string(),closed_on:z.string().nullable(),
+  sale_proceeds:z.string().nullable(),costs:z.string().nullable(),paid_to_farmers:z.string(),farmer_share_percent:z.string().nullable(),
+  kg:z.string(),farmers:z.number(),by_grade:z.record(z.string(),z.object({kg:z.string(),farmers:z.number()})),
+})
+const payRound=z.object({
+  id:uid,season_id:uid,grade:z.string(),number:z.number(),rate_per_kg:z.string(),is_final:z.boolean(),total_kg:z.string(),
+  total_value:z.string(),farmers:z.number(),reason:z.string(),status:z.enum(['PENDING_APPROVAL','APPLIED','REJECTED','FAILED']),
+  status_label:z.string(),failure_reason:z.string(),requested_by:z.string().nullable(),approval_request_id:z.string().nullable(),applied_at:z.string().nullable(),
+})
+const roundPreview=z.object({
+  season:z.string(),grade:z.string(),rate_per_kg:z.string(),farmers:z.number(),total_kg:z.string(),total_value:z.string(),
+  paid_before:z.string(),paid_after:z.string(),rate_paid_before:z.string(),next_round:z.number(),is_final:z.boolean(),
+  sale_proceeds:z.string().nullable(),farmer_share_after:z.string().nullable(),
+  problems:z.array(z.object({error_code:z.string(),detail:z.string()})),
+})
+const weighing=z.object({
+  id:uid,season:z.string(),factory:named,membership_id:uid,member_number:z.string(),farmer:z.string(),date:z.string(),
+  grade:z.string(),kg:z.string(),note:z.string(),
+})
+const coffeeSummary=z.object({
+  date:z.string(),today:z.object({kg:z.string(),farmers:z.number(),by_factory:z.array(z.object({factory:z.string(),kg:z.string(),farmers:z.number()}))}),
+  season:coffeeSeason.nullable(),pending_round:payRound.nullable(),warnings:z.record(z.string(),z.string()),
+})
+export type CoffeeSettings=z.infer<typeof coffeeSettings>
+export type CoffeeSeason=z.infer<typeof coffeeSeason>
+export type PayRound=z.infer<typeof payRound>
+export type RoundPreview=z.infer<typeof roundPreview>
+export type Weighing=z.infer<typeof weighing>
+export type WeighingRow={member_number:string;grade:string;kg:string;note?:string}
+const coffeeBase='/coffee/'
+type RoundAsk={grade:string;rate_per_kg:string;is_final?:boolean}
+export const coffee={
+  setup:async()=>coffeeSettings.parse(await apiCall('GET',coffeeBase+'setup/')),
+  start:async(body:{buyer_id?:string;buyer_name?:string})=>coffeeSettings.parse(await apiCall('POST',coffeeBase+'setup/',body)),
+  changeSettings:async(body:Partial<{buyer_id:string;grades:string[];min_farmer_share_percent:string|null;late_entry_days:number}>)=>
+    coffeeSettings.parse(await apiCall('PATCH',coffeeBase+'settings/',body)),
+  factories:async()=>z.object({factories:z.array(centre)}).parse(await apiCall('GET',coffeeBase+'factories/')).factories,
+  addFactory:async(body:{name:string;location?:string})=>centre.parse(await apiCall('POST',coffeeBase+'factories/',{...body,name:required(body.name)})),
+  changeFactory:async(key:string,body:{name?:string;location?:string;is_active?:boolean})=>centre.parse(await apiCall('PATCH',coffeeBase+'factories/'+id(key)+'/',body)),
+  seasons:async()=>z.object({seasons:z.array(coffeeSeason)}).parse(await apiCall('GET',coffeeBase+'seasons/')).seasons,
+  openSeason:async(name:string,starts_on:string)=>coffeeSeason.parse(await apiCall('POST',coffeeBase+'seasons/',{name:required(name),starts_on:day.parse(starts_on)})),
+  closeSeason:async(key:string)=>coffeeSeason.parse(await apiCall('POST',coffeeBase+'seasons/'+id(key)+'/close/')),
+  recordSales:async(key:string,body:{sale_proceeds:string;costs?:string;reason:string})=>
+    coffeeSeason.parse(await apiCall('POST',coffeeBase+'seasons/'+id(key)+'/sales/',{...body,reason:why(body.reason)})),
+  rounds:async(key:string)=>z.object({rounds:z.array(payRound),warning:z.string()}).parse(await apiCall('GET',coffeeBase+'seasons/'+id(key)+'/rounds/')),
+  preview:async(key:string,body:RoundAsk)=>roundPreview.parse(await apiCall('POST',coffeeBase+'seasons/'+id(key)+'/rounds/preview/',body)),
+  askRound:async(key:string,body:RoundAsk&{reason:string},code?:string)=>payRound.extend({error_code:z.string().optional()}).parse(
+    await apiCall('POST',coffeeBase+'seasons/'+id(key)+'/rounds/',{...body,reason:why(body.reason),...(code?{code}:{})})),
+  weighings:async(params:{season?:string;date?:string;factory?:string;member?:string}={})=>
+    z.object({weighings:z.array(weighing)}).parse(await apiCall('GET',coffeeBase+'weighings/',undefined,{params})).weighings,
+  weigh:async(body:{factory_id:string;date:string;rows:WeighingRow[]})=>
+    z.object({recorded:z.number()}).parse(await apiCall('POST',coffeeBase+'weighings/',{...body,factory_id:id(body.factory_id),date:day.parse(body.date)})),
+  correct:async(key:string,body:{kg?:string;grade?:string;note?:string;reason:string})=>weighing.parse(await apiCall('PATCH',coffeeBase+'weighings/'+id(key)+'/',{...body,reason:why(body.reason)})),
+  removeWeighing:async(key:string,reason:string)=>{await apiCall('POST',coffeeBase+'weighings/'+id(key)+'/remove/',reasoned(reason))},
+  summary:async(date?:string)=>coffeeSummary.parse(await apiCall('GET',coffeeBase+'summary/',undefined,{params:date?{date}:{}})),
+  mine:async()=>z.object({seasons:z.array(z.object({
+    id:uid,name:z.string(),status:z.string(),kg_by_grade:z.record(z.string(),z.string()),
+    payments:z.array(z.object({grade:z.string(),round:z.number(),is_final:z.boolean(),rate_per_kg:z.string(),amount:z.string(),paid_on:z.string().nullable()})),
+    weighings:z.array(z.object({date:z.string(),factory:z.string(),grade:z.string(),kg:z.string()})),
+  }))}).parse(await apiCall('GET',coffeeBase+'mine/')),
+}
