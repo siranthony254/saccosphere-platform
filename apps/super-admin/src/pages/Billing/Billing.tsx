@@ -337,7 +337,7 @@ export function Billing() {
                 </div>
               </div>
 
-              <InvoiceCharges totals={selectedInvoice.by_type} lines={selectedInvoice.line_items} />
+              <InvoiceCharges totals={selectedInvoice.by_type} lines={selectedInvoice.line_items} vat={selectedInvoice} />
               {selectedInvoice.status !== 'paid' && (
                 <div className="mt-4 pt-4 border-t border-surface-2 space-y-2">
                   <div className="text-xs font-semibold text-ink">Record payment</div>

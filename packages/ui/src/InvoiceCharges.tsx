@@ -35,7 +35,8 @@ type Line = {
   platform_fee: number
   created_at: string
 }
-export function InvoiceCharges({ totals, lines }: { totals: Breakdown; lines?: Line[] }) {
+type Vat = { vat_amount?: number; vat_rate?: number; total_amount?: number; amount?: number; prices_include_vat?: boolean }
+export function InvoiceCharges({ totals, lines, vat }: { totals: Breakdown; lines?: Line[]; vat?: Vat }) {
   const rows = Object.entries(totals).filter(([, row]) => row.count > 0)
   if (!rows.length) return <p className="my-3 text-xs text-ink-muted">No charges recorded.</p>
   return (
@@ -53,6 +54,16 @@ export function InvoiceCharges({ totals, lines }: { totals: Breakdown; lines?: L
             <dd className="whitespace-nowrap font-medium tabular-nums">{money(row.total_fee)}</dd>
           </div>
         ))}
+        {vat?.vat_amount ? <>
+          <div className="flex justify-between gap-3 border-t border-surface-3 py-2">
+            <dt>VAT at {vat.vat_rate}%{vat.prices_include_vat ? ' (included in the prices above)' : ''}</dt>
+            <dd className="whitespace-nowrap font-medium tabular-nums">{money(vat.vat_amount)}</dd>
+          </div>
+          <div className="flex justify-between gap-3 border-t border-surface-3 py-2 font-semibold">
+            <dt>Total due</dt>
+            <dd className="whitespace-nowrap tabular-nums">{money(vat.total_amount ?? vat.amount ?? 0)}</dd>
+          </div>
+        </> : null}
       </dl>
       {lines && (
         <details className="mt-2">

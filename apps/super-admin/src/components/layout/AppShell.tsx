@@ -30,6 +30,7 @@ const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | 
   { path: '/disbursement-disputes', label: 'Disbursement Disputes', icon: 'alert-triangle', badge: null, description: 'Cases where a payout to a member went wrong or is being disputed.' },
   { path: '/audit-logs',   label: 'Audit Logs',         icon: 'clipboard-list',   badge: null, description: 'A permanent record of who did what, and when, across the platform.' },
   { path: '/billing',      label: 'Billing & Invoices', icon: 'receipt',          badge: null, description: "Review pricing quotes, onboarding invoices, monthly charges and group headcounts." },
+  { path: '/commercial-terms', label: 'Commercial terms', icon: 'receipt', badge: null, description: 'Our terms with SACCOs: VAT, contract length, renewal and notice, yearly price, packages and who may accept an offer.' },
   { path: '/revenue',     label: 'Revenue',            icon: 'activity',         badge: null, description: 'Compare invoiced and paid amounts by billing month and SACCO.' },
   { path: '/compliance',   label: 'Compliance',         icon: 'shield-check',     badge: null, description: 'Platform-wide regulatory flags and compliance checks across every SACCO.' },
   { path: '/system',       label: 'System & API health', icon: 'activity',        badge: null, description: 'Is everything running normally? Server status, uptime and error rates.' },

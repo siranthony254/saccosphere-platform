@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
 import { api, formatBillingMonth, formatBusinessDate } from '@saccosphere/api-client'
 import { useInvoices, useInvoice, useCurrentMonthBilling, useDownloadInvoice } from '../../hooks/useBilling'
@@ -59,6 +60,7 @@ export function Billing() {
             />
           </div>
           <div className="text-xs text-ink-muted">
+            <Link to="/billing/terms" className="mr-2 text-violet-600 underline">Our terms with SaccoSphere</Link>
             Onboarding, monthly subscriptions, Connect services, transaction fees and one-off charges
           </div>
         </div>
@@ -113,7 +115,7 @@ export function Billing() {
                 {detail.data.invoice_number} ·{' '}
                 {invoiceTypeLabel(detail.data.invoice_type)}
               </h2>
-              <InvoiceCharges totals={detail.data.by_type} lines={detail.data.line_items} />
+              <InvoiceCharges totals={detail.data.by_type} lines={detail.data.line_items} vat={detail.data} />
               <p className="font-semibold">
                 Total KES {detail.data.amount.toLocaleString('en-KE', { minimumFractionDigits: 2 })}
               </p>

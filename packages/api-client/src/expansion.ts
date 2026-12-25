@@ -354,6 +354,36 @@ export const countries={
   providers:async()=>z.record(z.string(),z.array(provider)).parse(await apiCall('GET','/countries/providers/')),
 }
 
+// F-17 commercial terms: dated versions; sensitive terms wait for a second super admin (202).
+const termField=z.object({
+  key:z.string(),section:z.string(),label:z.string(),kind:z.enum(['bool','int','decimal','choice','list','text']),
+  default:z.unknown().optional(),sensitive:z.boolean(),effect:z.enum(['live','recorded']),warning:z.string(),
+  min:z.string().or(z.number()).nullable(),max:z.string().or(z.number()).nullable(),choices:z.array(z.string()).nullable(),help:z.string(),
+})
+export type TermField=z.infer<typeof termField>
+const termChange=z.object({key:z.string(),label:z.string(),old:z.unknown(),new:z.unknown()})
+const termsVersion=z.object({
+  id:uid,number:z.number().int().nullable(),status:z.string(),status_label:z.string(),effective_from:z.string(),
+  changes:z.array(termChange),based_on:z.number().int().nullable(),reason:z.string(),failure_reason:z.string(),
+  requested_by:z.string().nullable(),approval_request_id:uid.nullable(),approved_at:z.string().nullable(),created_at:z.string().nullable(),
+})
+export type TermsVersion=z.infer<typeof termsVersion>
+const versionSummary=z.object({number:z.number().int().nullable(),effective_from:z.string().nullable(),starting_values:z.boolean()})
+const termsView=z.object({
+  version:versionSummary,terms:z.record(z.string(),z.unknown()),
+  scheduled:z.array(versionSummary.extend({changes:z.array(termChange)})),
+  sections:z.array(z.object({key:z.string(),label:z.string()})),fields:z.array(termField),notices:z.array(z.string()),
+  pending:termsVersion.nullable().optional(),recommended:z.record(z.string(),z.unknown()).optional(),
+})
+export type CommercialTermsView=z.infer<typeof termsView>
+export const commercialTerms={
+  get:async()=>termsView.parse(await apiCall('GET','/commercial/terms/')),
+  public:async()=>termsView.parse(await apiCall('GET','/commercial/terms/public/')),
+  history:()=>rows('/commercial/terms/history/',termsVersion),
+  change:async(changes:Record<string,unknown>,reason:string,effectiveFrom?:string)=>termsVersion.extend({error_code:z.string().optional()}).parse(
+    await apiCall('POST','/commercial/terms/',{changes,reason:why(reason),...(effectiveFrom?{effective_from:effectiveFrom}:{})})),
+}
+
 // Members leaving: admins finalize each exit once its notice period is over.
 const exitRow=z.object({
   id:uid,status:z.string(),member_name:z.string(),member_number:z.string().nullable(),reason:z.string().nullable(),

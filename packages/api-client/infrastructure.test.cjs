@@ -804,6 +804,15 @@ const billingInvoice = {id,sacco_id:id,sacco_name:'Alpha',invoice_number:'SS-202
   total_amount:'0.30',line_items_count:2,status:'draft',sent_at:null,paid_at:null,due_date:'2027-01-08',days_overdue:0,pdf_url:''}
 const feeRow = (transaction_type,fee)=>({transaction_type,gross_amount:fee,net_amount:fee,platform_fee:fee,fee_model:'usage',rate_applied:'2 SMS @ KES 0.10',created_at:'2026-12-01T00:00:00Z',transaction_ref:null})
 const feeSummary=fee=>({count:1,total_fee:fee,total_gross_amount:fee})
+test('F17 VAT on an invoice is not mistaken for a missing charge',async()=>{
+ const one={...billingInvoice,invoice_type:'ONBOARDING',line_items_count:1,line_items:[feeRow('onboarding_fee','100.00')],by_type:{onboarding_fee:feeSummary('100.00')}}
+ handle=()=>[200,{...one,subtotal_amount:'100.00',vat_rate:'16.00',vat_amount:'16.00',total_amount:'116.00',prices_include_vat:false,terms_version:2}]
+ assert.equal((await api.saccoAdmin.getInvoice(id)).vat_amount,16)
+ handle=()=>[200,{...one,subtotal_amount:'86.21',vat_rate:'16.00',vat_amount:'13.79',total_amount:'100.00',prices_include_vat:true}]
+ assert.equal((await api.saccoAdmin.getInvoice(id)).prices_include_vat,true)
+ handle=()=>[200,{...one,vat_amount:'16.00',total_amount:'120.00'}]
+ await assert.rejects(api.saccoAdmin.getInvoice(id),/totals/)
+})
 test('onboarding invoices stay separate from monthly subscriptions and Connect charges',async()=>{
  const monthly={...billingInvoice,line_items:[feeRow('subscription_fee','0.10'),feeRow('connect_sms_usage','0.20')],
  by_type:{subscription_fee:feeSummary(0.1),connect_sms_usage:feeSummary('0.20')}}
@@ -1526,6 +1535,24 @@ test('F16 country changes send a reason and keep the second-person answer',async
   assert.equal((await client.countries.update('ke',{timezone:'Africa/Kampala'},'Move')).error_code,'APPROVAL_REQUIRED')
   await assert.rejects(client.countries.update('KE',{timezone:'Africa/Kampala'},' '))
   await assert.rejects(client.countries.get('KEN'))
+})
+
+test('F17 commercial terms send the changes, a reason and the date',async()=>{
+  const version={id,number:null,status:'PENDING_APPROVAL',status_label:'Waiting',effective_from:'2027-02-01',
+    changes:[{key:'tax.vat_registered',label:'VAT',old:false,new:true}],based_on:null,reason:'Registered with KRA',failure_reason:'',
+    requested_by:'A',approval_request_id:id,approved_at:null,created_at:'2027-01-01T00:00:00Z'}
+  handle=({url,method,data})=>{
+    assert.equal(url,'/commercial/terms/');assert.equal(method,'post')
+    assert.deepEqual(JSON.parse(data),{changes:{'tax.vat_registered':true},reason:'Registered with KRA',effective_from:'2027-02-01'})
+    return [202,{...version,error_code:'APPROVAL_REQUIRED'}]
+  }
+  assert.equal((await client.commercialTerms.change({'tax.vat_registered':true},'Registered with KRA','2027-02-01')).error_code,'APPROVAL_REQUIRED')
+  await assert.rejects(client.commercialTerms.change({'tax.vat_registered':true},' '))
+  const view={version:{number:null,effective_from:null,starting_values:true},terms:{'tax.vat_registered':false},scheduled:[],
+    sections:[{key:'tax',label:'Tax'}],fields:[{key:'tax.vat_registered',section:'tax',label:'VAT',kind:'bool',sensitive:true,effect:'live',
+    warning:'eTIMS',min:null,max:null,choices:null,help:''}],notices:['n']}
+  handle=({url})=>{assert.equal(url,'/commercial/terms/public/');return [200,view]}
+  assert.equal((await client.commercialTerms.public()).fields[0].effect,'live')
 })
 
 test('pilot screens read prospects and only record sending',async()=>{

@@ -17,6 +17,7 @@ import { DisbursementsList } from './pages/Disbursements/DisbursementsList'
 import { ContributionsFeed } from './pages/Contributions/ContributionsFeed'
 import { Dividends } from './pages/Dividends/Dividends'
 import { Billing } from './pages/Billing/Billing'
+import { BillingTerms } from './pages/Billing/BillingTerms'
 import { Reports } from './pages/Reports/Reports'
 import { Settings } from './pages/Settings/Settings'
 import { RuleBook } from './pages/Settings/RuleBook'
@@ -99,6 +100,7 @@ export const router = createBrowserRouter([
       { path: 'dividends', element: <Dividends /> },
       { path: 'sms', element: <BulkSMS /> },
       { path: 'billing', element: <Billing /> },
+      { path: 'billing/terms', element: <BillingTerms /> },
       { path: 'reports', element: <Reports /> },
       { path: 'reports/sasra', element: <SASRAReturns /> },
       { path: 'analytics/liquidity-npl', element: <LiquidityNPLDashboard /> },

@@ -338,6 +338,10 @@ const invoiceSchema = z.object({
   status:z.enum(['draft','sent','paid','overdue','suspended']),
   due_date:z.string().date(), sent_at:z.string().nullable(), paid_at:z.string().nullable(),
   line_items_count:z.number().int().nonnegative(), days_overdue:z.number().int().nonnegative(), pdf_url:z.string(),
+  // F-17 VAT. Older servers send none of these: no VAT.
+  subtotal_amount:billingAmount.nullish(), vat_rate:billingAmount.optional().default(0),
+  vat_amount:billingAmount.optional().default(0), prices_include_vat:z.boolean().optional().default(false),
+  terms_version:z.number().int().nullish(),
 })
 // Each one-time invoice type holds only its own kind of line; monthly invoices hold none of them.
 const oneTimeLine:Record<string,string> = {
@@ -412,6 +416,7 @@ export const APPROVAL_ACTION_TYPE_LABELS: Record<string, string> = {
   SACCO_RULE_CHANGE: 'SACCO rule change',
   COUNTRY_SETTINGS_CHANGE: 'Country settings or status change',
   SACCO_COUNTRY_CHANGE: 'Move a SACCO to another country',
+  COMMERCIAL_TERMS_CHANGE: 'Commercial terms change',
 }
 
 // Matches approvals.serializers.ApprovalRequestSerializer exactly -
@@ -3885,7 +3890,8 @@ export const api = {
       }), await apiCall('GET', `/billing/invoices/${id}/`))
       if (getSaccoId() && data.sacco_id !== getSaccoId()) throw new Error('Invoice SACCO mismatch.')
       const {line_items,by_type}=data
-      checkFeeTotals(by_type,data.line_items_count,data.total_amount)
+      // Line items carry fees before VAT; VAT added on top is not a line.
+      checkFeeTotals(by_type,data.line_items_count,data.prices_include_vat?data.total_amount:data.total_amount-data.vat_amount)
       const remaining=new Map(Object.entries(by_type).map(([type,row])=>[type,{
         count:row.count,fee:Math.round(row.total_fee*100),gross:Math.round(row.total_gross_amount*100),
       }]))
