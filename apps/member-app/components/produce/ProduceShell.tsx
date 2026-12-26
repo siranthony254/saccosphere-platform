@@ -15,7 +15,7 @@ export function useSlugMembership() {
   return { membership, loading: memberships.isLoading }
 }
 
-/** Shared page frame for the member's own produce screens (milk, coffee). */
+/** Shared page frame for the member's own screens in one SACCO (milk, coffee, overdraft). */
 export function ProduceShell({ title, subtitle, loading, error, refreshing, onRefresh, children }: {
   title: string; subtitle?: string; loading: boolean; error?: string | null
   refreshing: boolean; onRefresh: () => void; children?: ReactNode

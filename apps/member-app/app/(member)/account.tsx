@@ -1,4 +1,4 @@
-import { availableApis, moduleOn } from '@saccosphere/schemas'
+import { availableApis, featureState, moduleOn } from '@saccosphere/schemas'
 import { useMemberFeatures, useSaccoCapabilities } from '../../hooks/useSaccoCapabilities'
 import { MoveBranch } from '../../components/MoveBranch'
 /**
@@ -197,7 +197,7 @@ export default function AccountScreen() {
   )
 }
 
-/** "My milk" / "My coffee", shown only when this SACCO has that pack switched on. */
+/** "My milk" / "My coffee" / "My overdraft", shown only when this SACCO has them switched on. */
 function ProduceActions({ sacco, slug }: { sacco: string; slug: string }) {
   const { data } = useSaccoCapabilities(sacco)
   return (
@@ -206,6 +206,8 @@ function ProduceActions({ sacco, slug }: { sacco: string; slug: string }) {
         <SaccoAction label="My milk" onPress={() => router.push({ pathname: '/sacco/[slug]/milk', params: { slug } })} />}
       {availableApis.coffee && moduleOn(data, 'agriculture.coffee') &&
         <SaccoAction label="My coffee" onPress={() => router.push({ pathname: '/sacco/[slug]/coffee', params: { slug } })} />}
+      {availableApis.overdrafts && featureState(data, 'OVERDRAFTS').enabled &&
+        <SaccoAction label="My overdraft" onPress={() => router.push({ pathname: '/sacco/[slug]/overdraft', params: { slug } })} />}
     </>
   )
 }

@@ -72,6 +72,8 @@ export const availableApis = {
   reportArchive: true,
   dairy: true,
   coffee: true,
+  // F-30: the member's own overdraft on their FOSA account.
+  overdrafts: true,
   // F-26: the branch cash counter (/teller/ routes).
   teller: true,
   // F-27: salary processing (/salary/ routes).

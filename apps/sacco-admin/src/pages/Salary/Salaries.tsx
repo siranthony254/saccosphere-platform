@@ -6,6 +6,7 @@ import { currencyCode, formatMoney } from '@saccosphere/config'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { errorMessage as message, needsStepUp as needsCode } from '../../hooks/apiErrors'
 import { StatTile } from '../../components/ui/StatTile'
+import { Overdrafts } from './Overdrafts'
 
 const input = 'rounded border p-2 text-sm'
 const button = 'rounded bg-violet-600 px-3 py-2 text-sm text-white disabled:opacity-50'
@@ -19,7 +20,7 @@ const thisMonth = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Afri
 export function Salaries() {
   const list = useQuery({ queryKey: ['salary', 'runs'], queryFn: salary.runs })
   const [openRun, setOpenRun] = useState<string | null>(null)
-  const [tab, setTab] = useState<'runs' | 'standing'>('runs')
+  const [tab, setTab] = useState<'runs' | 'standing' | 'overdrafts'>('runs')
   return <section className="grid gap-5 p-6">
     <header className="grid gap-1">
       <h1 className="text-xl font-semibold">Salaries into FOSA</h1>
@@ -29,14 +30,17 @@ export function Salaries() {
     {list.error && <p className="text-sm text-red-700">{message(list.error)}</p>}
     {list.data && <>
       <div className="grid gap-2">{Object.entries(list.data.warnings).filter(([k]) => list.data.sweep_available || k !== 'sweep').map(([k, w]) => <RedWarning key={k}>{w}</RedWarning>)}</div>
-      {list.data.sweep_available && !openRun && <div className="flex gap-2 text-sm">
+      {(list.data.sweep_available || list.data.overdrafts_available) && !openRun && <div className="flex gap-2 text-sm">
         <button className={tab === 'runs' ? button : quiet} onClick={() => setTab('runs')}>Salary runs</button>
-        <button className={tab === 'standing' ? button : quiet} onClick={() => setTab('standing')}>Standing deductions</button>
+        {list.data.sweep_available && <button className={tab === 'standing' ? button : quiet} onClick={() => setTab('standing')}>Standing deductions</button>}
+        {list.data.overdrafts_available && <button className={tab === 'overdrafts' ? button : quiet} onClick={() => setTab('overdrafts')}>Overdrafts</button>}
       </div>}
       {openRun
         ? <RunDetail id={openRun} canPrepare={list.data.can_prepare} onBack={() => setOpenRun(null)} />
         : tab === 'standing' && list.data.sweep_available
           ? <Standing canManage={list.data.can_manage_sweep} />
+          : tab === 'overdrafts' && list.data.overdrafts_available
+          ? <Overdrafts canManage={list.data.can_manage_overdraft} />
           : <>
             {list.data.can_prepare && <Upload employers={list.data.employers} sweepAvailable={list.data.sweep_available}
               keepPercent={list.data.keep_percent} onDone={run => setOpenRun(run.id)} />}

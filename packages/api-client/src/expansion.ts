@@ -795,10 +795,23 @@ export type SalaryRun=z.infer<typeof salaryRun>
 export type SalaryLine=z.infer<typeof salaryLine>
 export type SweepPreview=z.infer<typeof sweepPreview>
 export type SweepInstruction=z.infer<typeof sweepInstruction>
+// F-30: an overdraft facility approved once; each draw is a short loan paid into FOSA.
+const overdraftStatuses=['PENDING_APPROVAL','ACTIVE','REJECTED','CANCELLED','ENDED'] as const
+export type OverdraftStatus=typeof overdraftStatuses[number]
+const overdraftFacility=z.object({
+  id:uid,member_number:z.string(),member_name:z.string(),loan_type:named,limit:money2,owed:money2,available:money2,
+  expires_on:z.string(),consent_reference:z.string(),status:z.enum(overdraftStatuses),status_label:z.string(),
+  approval_request_id:uid.nullable(),created_at:z.string(),approved_at:z.string().nullable(),end_reason:z.string(),
+  draws:z.array(z.object({id:uid,amount:money2,channel:z.enum(['STAFF','MEMBER']),created_at:z.string(),loan_id:uid,
+    loan_status:z.string(),outstanding:money2})).optional(),
+})
+const overdraftDrawn=z.object({draw_id:uid,amount:money2,facility:overdraftFacility})
+export type OverdraftFacility=z.infer<typeof overdraftFacility>
 const salaryBase='/salary/runs/'
 export const salary={
   runs:async()=>z.object({runs:z.array(salaryRun),employers:z.array(named),can_prepare:z.boolean(),warnings:z.record(z.string(),z.string()),
-    can_manage_sweep:z.boolean().default(false),sweep_available:z.boolean().default(false),keep_percent:money2.optional()})
+    can_manage_sweep:z.boolean().default(false),sweep_available:z.boolean().default(false),keep_percent:money2.optional(),
+    overdrafts_available:z.boolean().default(false),can_manage_overdraft:z.boolean().default(false)})
     .parse(await apiCall('GET',salaryBase)),
   run:async(key:string)=>salaryRun.parse(await apiCall('GET',salaryBase+id(key)+'/')),
   upload:async(body:{employer_id:string;period:string;bank_reference:string;amount_received:string;file:File;sweep?:boolean})=>{
@@ -825,4 +838,22 @@ export const salary={
       destination:body.destination,amount:cashAmount(body.amount),consent_reference:required(body.consent_reference)})),
   endInstruction:async(key:string,reason:string)=>
     sweepInstruction.parse(await apiCall('POST','/salary/sweep/instructions/'+id(key)+'/end/',{reason:required(reason)})),
+  // F-30: overdrafts on FOSA accounts.
+  overdrafts:async(status?:OverdraftStatus)=>z.object({facilities:z.array(overdraftFacility),warning:z.string()})
+    .parse(await apiCall('GET','/salary/overdrafts/'+(status?'?status='+status:''))),
+  overdraft:async(key:string)=>overdraftFacility.parse(await apiCall('GET','/salary/overdrafts/'+id(key)+'/')),
+  askOverdraft:async(body:{member_number:string;loan_type_id:string;limit:string;expires_on:string;consent_reference:string},code?:string)=>
+    overdraftFacility.parse(await apiCall('POST','/salary/overdrafts/',{member_number:required(body.member_number),
+      loan_type_id:id(body.loan_type_id),limit:cashAmount(body.limit),expires_on:required(body.expires_on),
+      consent_reference:required(body.consent_reference),...(code?{verification_code:code}:{})})),
+  endOverdraft:async(key:string,reason:string)=>
+    overdraftFacility.parse(await apiCall('POST','/salary/overdrafts/'+id(key)+'/end/',{reason:required(reason)})),
+  /** One key per user action, reused on retry (generateIdempotencyKey). */
+  drawOverdraft:async(key:string,amount:string,idempotencyKey:string)=>
+    overdraftDrawn.parse(await apiCall('POST','/salary/overdrafts/'+id(key)+'/draw/',{amount:cashAmount(amount)},{idempotencyKey})),
+  /** Member app: the member's own overdraft in one SACCO. */
+  myOverdraft:async(sacco:string)=>z.object({enabled:z.boolean(),facility:overdraftFacility.nullable()})
+    .parse(await apiCall('GET','/salary/overdraft/mine/',undefined,{saccoId:id(sacco)})),
+  drawMyOverdraft:async(sacco:string,amount:string,idempotencyKey:string)=>
+    overdraftDrawn.parse(await apiCall('POST','/salary/overdraft/mine/draw/',{amount:cashAmount(amount)},{saccoId:id(sacco),idempotencyKey})),
 }
