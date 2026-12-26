@@ -5673,6 +5673,10 @@ export const api = {
       }) }),
     confirmWithdrawInvestmentSubscription: (id: string) =>
       apiCall('POST', `/finance/investment-subscriptions/${uuid(id)}/confirm-withdrawal/`, undefined, {responseSchema:z.object({id:z.literal(id),status:z.literal('CLOSED')})}),
+    // F-31: what happens when the term ends (the member's instruction).
+    setInvestmentMaturity: (id: string, on_maturity: 'HOLD' | 'ROLL_OVER' | 'PAY_TO_FOSA') =>
+      apiCall('POST', `/finance/investment-subscriptions/${uuid(id)}/maturity/`, { on_maturity }, {
+        responseSchema: z.object({ id: z.literal(id), on_maturity: z.literal(on_maturity) }) }),
 
     getGroupSubaccounts: () => listRows('/finance/group-subaccounts/'),
     createGroupSubaccount: (data: { name: string; signer_membership_ids: string[]; required_signatures: number }) =>

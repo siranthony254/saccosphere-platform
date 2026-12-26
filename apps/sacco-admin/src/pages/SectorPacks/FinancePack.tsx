@@ -76,6 +76,16 @@ export function FinancePack() {
     onError: (err: any) => notify(err?.message || 'Failed to confirm this withdrawal.'),
   })
 
+  // F-31: what happens when the term ends.
+  const maturityMutation = useMutation({
+    mutationFn: ({ id, choice }: { id: string; choice: 'HOLD' | 'ROLL_OVER' | 'PAY_TO_FOSA' }) => api.finance.setInvestmentMaturity(id, choice),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance-investment-subscriptions', subMembershipId] })
+      notify('Saved. It is applied on the morning after the term ends.')
+    },
+    onError: (err: any) => notify(err?.message || 'Could not save the instruction.'),
+  })
+
   // Group subaccounts
   const [groupName, setGroupName] = useState('')
   const [signerIds, setSignerIds] = useState<string[]>([])
@@ -259,6 +269,15 @@ export function FinancePack() {
                         <div>
                           <div className="font-bold text-ink">{products.find(p=>p.id===s.investment_product)?.name || s.investment_product} · Saving {s.saving} · locked until {s.locked_until}</div>
                           <div className="text-ink-muted">{s.was_early_withdrawal ? `Early withdrawal — penalty ${currencyCode()} ${s.penalty_charged}` : null}</div>
+                          {s.status === 'ACTIVE' && <label className="mt-1 flex items-center gap-1 text-ink-muted">At the end of the term
+                            <select className="rounded border bg-white p-1" value={s.on_maturity ?? 'HOLD'} disabled={maturityMutation.isPending}
+                              onChange={e => maturityMutation.mutate({ id: s.id, choice: e.target.value as 'HOLD' | 'ROLL_OVER' | 'PAY_TO_FOSA' })}>
+                              <option value="HOLD">Keep it until the member asks</option>
+                              <option value="ROLL_OVER">Start a new term</option>
+                              <option value="PAY_TO_FOSA">Pay it into FOSA</option>
+                            </select>
+                            {s.rollovers > 0 && <span>· renewed {s.rollovers}×</span>}
+                          </label>}
                         </div>
                         <div className="flex items-center gap-2">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${s.status === 'ACTIVE' ? 'bg-mint-50 text-mint-700 border border-mint-200' : s.status === 'CLOSED' ? 'bg-gray-100 text-ink-muted' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
