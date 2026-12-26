@@ -75,6 +75,17 @@ export const gateway={
   platform:(month:string)=>rows('/aigateway/super/usage/',z.object({sacco_id:z.string().uuid(),sacco_name:z.string(),cost:kes,calls:z.number(),failure_rate:z.union([z.string(),z.number()])}),{month:period(month)}),
 }
 
+// F-39: the admin AI assistant (a paid add-on, sold like an Intelligence
+// module). Answers come only from the SACCO's own figures and name them.
+const askSource=z.object({key:z.string(),label:z.string(),value:z.string(),unit:z.string(),link:z.string(),as_of:z.string().nullable(),
+  origin:z.enum(['LIVE','PAST_REPORT','REPORT_FILE']),warning:z.string()})
+const askAnswer=z.object({answer:z.string(),sources:z.array(askSource),checked:z.boolean(),scope:z.string(),figures_date:z.string().nullable()})
+export type AdminAskAnswer=z.infer<typeof askAnswer>
+export const adminAsk={
+  ask:async(question:string)=>askAnswer.parse(await apiCall('POST','/aigateway/admin-ask/',
+    {question:z.string().trim().min(3).max(500).parse(question)},{idempotent:true})),
+}
+
 const transferRef = z.union([z.string(),z.object({name:z.string()})])
 const transfer = z.object({
   id:z.string().uuid(),member:transferRef,from_branch:transferRef,to_branch:transferRef,
@@ -391,6 +402,38 @@ const termsView=z.object({
   pending:termsVersion.nullable().optional(),recommended:z.record(z.string(),z.unknown()).optional(),
 })
 export type CommercialTermsView=z.infer<typeof termsView>
+// Prices & services: everything SaccoSphere charges. A change waits for a second super admin, then becomes a
+// new dated row that billing, payments and the public price list use from its start date.
+export const PRICE_KINDS=['PLAN','CONNECT','INTELLIGENCE','TRANSACTION_FEES','SACCO_PLAN','SACCO_CONNECT'] as const
+export type PriceKind=typeof PRICE_KINDS[number]
+const priceValue=z.union([z.string(),z.number(),z.boolean(),z.null(),z.array(z.tuple([z.number().nullable(),z.string()]))])
+const priceValues=z.record(z.string(),priceValue)
+export type PriceValues=z.infer<typeof priceValues>
+const priceChange=z.object({
+  id:uid,kind:z.enum(PRICE_KINDS),kind_label:z.string(),code:z.string(),what:z.string(),
+  sacco:z.object({id:uid,name:z.string()}).nullable(),values:priceValues,previous:priceValues,is_rise:z.boolean(),
+  effective_from:z.string(),reason:z.string(),status:z.enum(['PENDING_APPROVAL','APPLIED','REJECTED','EXPIRED','CANCELLED','FAILED']),
+  status_label:z.string(),failure_reason:z.string(),requested_by:z.string().nullable(),requested_by_id:z.string().nullable(),
+  approval_request_id:z.string().nullable(),applied_at:z.string().nullable(),created_at:z.string(),
+})
+export type PriceChange=z.infer<typeof priceChange>
+const priceSection=z.object({
+  kind:z.enum(PRICE_KINDS),label:z.string(),warning:z.string().nullable(),
+  fields:z.array(z.object({key:z.string(),label:z.string(),type:z.enum(['text','bool','int','int_or_null','money_or_null','percent','tiers'])})),
+  items:z.array(z.object({code:z.string(),label:z.string(),current:priceValues.nullable(),
+    upcoming:z.array(z.object({effective_from:z.string(),values:priceValues.nullable()})),pending:priceChange.nullable()})),
+})
+export type PriceSection=z.infer<typeof priceSection>
+export const prices={
+  book:async()=>z.object({warning:z.string(),notice_days:z.number(),sections:z.array(priceSection)}).parse(await apiCall('GET','/commercial/prices/')),
+  saccoBook:async(sacco:string)=>z.object({sacco:z.object({id:uid,name:z.string()}),plan:z.object({code:z.string(),name:z.string()}).nullable(),
+    billable_members:z.number(),sections:z.array(priceSection)}).parse(await apiCall('GET','/commercial/prices/saccos/'+id(sacco)+'/')),
+  changes:async(status?:PriceChange['status'])=>z.object({results:z.array(priceChange)})
+    .parse(await apiCall('GET','/commercial/prices/changes/',undefined,{params:status?{status}:{}})),
+  propose:async(body:{kind:PriceKind;code:string;sacco?:string;values:PriceValues;effective_from:string;reason:string})=>
+    priceChange.extend({error_code:z.string().optional()}).parse(await apiCall('POST','/commercial/prices/changes/',{...body,reason:why(body.reason)})),
+  withdraw:async(changeId:string)=>priceChange.parse(await apiCall('POST','/commercial/prices/changes/'+id(changeId)+'/withdraw/')),
+}
 export const commercialTerms={
   get:async()=>termsView.parse(await apiCall('GET','/commercial/terms/')),
   public:async()=>termsView.parse(await apiCall('GET','/commercial/terms/public/')),
@@ -916,15 +959,24 @@ export const fees={
 
 // F-37: Intelligence add-on modules. Each is off until SaccoSphere switches it
 // on for the SACCO; figures are worked out nightly and read here.
-export const INTELLIGENCE_MODULES=['PORTFOLIO','RISK','TREASURY','MEMBER','INSTITUTIONAL','NETWORK'] as const
+export const INTELLIGENCE_MODULES=['PORTFOLIO','RISK','TREASURY','MEMBER','INSTITUTIONAL','NETWORK','ADMIN_AI'] as const
 export type IntelligenceModule=typeof INTELLIGENCE_MODULES[number]
 const intelModule=z.enum(INTELLIGENCE_MODULES)
 const pctStr=z.string().regex(/^-?\d+\.\d{2}$/)
 const intelPrice=z.object({monthly_fee:money2.nullable(),is_placeholder:z.boolean(),effective_from:z.string().nullable()})
+const moduleRequest=z.object({
+  id:uid,sacco:z.object({id:uid,name:z.string()}),module:intelModule,label:z.string(),action:z.enum(['ON','OFF']),
+  action_label:z.string(),status:z.enum(['PENDING','APPROVED','REJECTED','CANCELLED']),status_label:z.string(),
+  price_shown:money2.nullable(),price_was_placeholder:z.boolean(),note:z.string(),requested_by:z.string().nullable(),
+  requested_at:z.string(),decided_by:z.string().nullable(),decided_at:z.string().nullable(),decision_note:z.string(),
+  agreed_monthly_fee:money2.nullable(),
+})
+export type ModuleRequest=z.infer<typeof moduleRequest>
 const intelModuleRow=z.object({
   code:intelModule,slug:z.string(),label:z.string(),description:z.string(),enabled:z.boolean(),reason:z.string().nullable(),
   held:z.boolean(),price:intelPrice,sacco_only:z.boolean(),
   last_run:z.object({business_date:z.string(),finished_at:z.string().nullable()}).nullable(),warning:z.string().nullable(),
+  open_request:moduleRequest.nullable().default(null),blocked:z.boolean().default(false),
 })
 export type IntelligenceModuleRow=z.infer<typeof intelModuleRow>
 const group=z.object({name:z.string(),loans:z.number(),balance:money2,par30_pct:pctStr,npl_pct:pctStr})
@@ -1012,14 +1064,26 @@ export const intelligence={
   giveConsent:async(boardReference:string,scope:string)=>consent.parse(await apiCall('POST','/intelligence/network/consent/',
     {board_reference:required(boardReference),scope:required(scope)})),
   withdrawConsent:async(reason:string)=>consent.parse(await apiCall('POST','/intelligence/network/consent/withdraw/',{reason:required(reason)})),
+  /** The SACCO asks SaccoSphere to start or stop a module; nothing changes until a super admin approves. */
+  requests:async()=>z.object({results:z.array(moduleRequest)}).parse(await apiCall('GET','/intelligence/requests/')),
+  ask:async(body:{module:IntelligenceModule;action:'ON'|'OFF';accept_price?:boolean;note?:string})=>
+    moduleRequest.parse(await apiCall('POST','/intelligence/requests/',body)),
+  withdrawRequest:async(requestId:string)=>moduleRequest.parse(await apiCall('POST','/intelligence/requests/'+id(requestId)+'/withdraw/')),
   // Super admin.
+  superRequests:async(status?:'PENDING'|'APPROVED'|'REJECTED'|'CANCELLED')=>z.object({results:z.array(moduleRequest),pending:z.number()})
+    .parse(await apiCall('GET','/intelligence/super/requests/',undefined,{params:status?{status}:{}})),
+  decideRequest:async(requestId:string,body:{approve:boolean;note?:string;agreed_monthly_fee?:string})=>
+    moduleRequest.parse(await apiCall('POST','/intelligence/super/requests/'+id(requestId)+'/decide/',{...body,
+      agreed_monthly_fee:body.agreed_monthly_fee?.trim()?cashAmount(body.agreed_monthly_fee):null})),
   catalogue:async()=>z.object({price_warning:z.string(),network_warning:z.string(),network_legal_signed_off:z.boolean(),
     modules:z.array(z.object({code:intelModule,label:z.string(),description:z.string(),price:intelPrice,
       price_history:z.array(z.object({effective_from:z.string(),monthly_fee:money2.nullable(),is_placeholder:z.boolean(),note:z.string()})),
-      saccos_holding:z.number()}))}).parse(await apiCall('GET','/intelligence/super/modules/')),
-  setPrice:async(body:{module:IntelligenceModule;monthly_fee:string;effective_from:string;is_placeholder:boolean;note?:string})=>
-    z.object({module:intelModule,effective_from:z.string(),monthly_fee:money2.nullable(),is_placeholder:z.boolean()})
-      .parse(await apiCall('POST','/intelligence/super/prices/',{...body,monthly_fee:body.monthly_fee.trim()===''?null:cashAmount(body.monthly_fee)})),
+      saccos_holding:z.number(),open_requests:z.number().default(0),pending_price_change:priceChange.nullable().default(null)}))})
+      .parse(await apiCall('GET','/intelligence/super/modules/')),
+  /** Waits for a second super admin (Prices & services). */
+  setPrice:async(body:{module:IntelligenceModule;monthly_fee:string;effective_from:string;is_placeholder:boolean;note?:string;reason:string})=>
+    priceChange.parse(await apiCall('POST','/intelligence/super/prices/',{...body,reason:why(body.reason),
+      monthly_fee:body.monthly_fee.trim()===''?null:cashAmount(body.monthly_fee)})),
   saccoModules:async(sacco:string)=>superSaccoModules.parse(await apiCall('GET','/intelligence/super/saccos/'+id(sacco)+'/modules/')),
   switchModule:async(sacco:string,body:{module:IntelligenceModule;action:'ON'|'OFF';terms_reference?:string;monthly_fee_override?:string;reason?:string})=>
     superSaccoModules.parse(await apiCall('POST','/intelligence/super/saccos/'+id(sacco)+'/modules/',{...body,

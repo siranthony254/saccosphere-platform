@@ -1,5 +1,6 @@
 import { Agents } from './pages/Agents'
 import { AISettings } from './pages/AISettings'
+import { AskAI } from './pages/AskAI'
 import { Branches } from './pages/Branches'
 import { CashCounter } from './pages/Teller/CashCounter'
 import { Salaries } from './pages/Salary/Salaries'
@@ -98,6 +99,7 @@ export const router = createBrowserRouter([
       { path: 'cash-counter', element: <CashCounter /> },
       { path: 'salaries', element: <Salaries /> },
       { path: 'ai-settings', element: <AISettings /> },
+      ...(availableApis.adminAsk ? [{ path: 'ask', element: <AskAI /> }] : []),
       { path: 'agents', element: <Agents /> },
       { path: 'dashboard', element: <Dashboard /> },
       // The menu areas' overview pages; AppShell draws them.

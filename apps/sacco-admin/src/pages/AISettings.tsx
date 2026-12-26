@@ -1,4 +1,5 @@
-import { AdminAsk } from '../components/AdminAsk'
+import { Link } from 'react-router-dom'
+import { availableApis } from '@saccosphere/schemas'
 import { useState } from 'react'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { gateway, nairobiToday } from '@saccosphere/api-client'
@@ -34,6 +35,6 @@ export function AISettings() {
       {usage.data.by_task.map(t=><p key={t.task}>{t.task} · {t.calls} calls · KES {t.cost}</p>)}
       <strong>Total KES {usage.data.total}</strong>
     </div>}
-    <AdminAsk />
+    {availableApis.adminAsk && <p>Questions to the AI assistant are counted here. <Link className="underline" to="/ask">Ask AI</Link></p>}
   </section>
 }

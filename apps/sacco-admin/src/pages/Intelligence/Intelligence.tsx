@@ -35,11 +35,12 @@ function Overview() {
   return <section className="grid gap-5 p-6">
     <header className="grid gap-1">
       <h1 className="text-lg font-semibold">Intelligence</h1>
-      <p className="text-sm text-ink-muted">Deeper views of your loans, risk, cash, members and board measures, worked out every night.
-        Each module is an add-on: SaccoSphere switches it on once you have agreed its price.</p>
+      <p className="text-sm text-ink-muted">Deeper views of your loans, risk, cash, members and board measures, worked out every night, and an AI assistant for your staff.
+        Each module is a paid add-on: ask for one here, and SaccoSphere switches it on once it approves your request.</p>
     </header>
     {data.isLoading && <p className="text-sm">Loading…</p>}
     {data.error && <p role="alert" className="text-sm text-red-700">{errorMessage(data.error)}</p>}
+    {data.data && data.data.modules.some(m => !m.held && m.price.is_placeholder) && <RedWarning>{data.data.price_warning}</RedWarning>}
     {data.data && <div className="grid gap-4 md:grid-cols-2">
       {data.data.modules.map(row => <ModuleCard key={row.code} row={row} />)}
     </div>}
@@ -47,7 +48,7 @@ function Overview() {
 }
 
 function ModuleCard({ row }: { row: IntelligenceModuleRow }) {
-  const to = '/intelligence/' + row.slug
+  const to = row.code === 'ADMIN_AI' ? '/ask' : '/intelligence/' + row.slug
   return <article className={card + ' grid gap-2'}>
     <div className="flex items-start justify-between gap-3">
       <h2 className="font-semibold">{row.label}</h2>
@@ -60,9 +61,51 @@ function ModuleCard({ row }: { row: IntelligenceModuleRow }) {
     {row.last_run && <p className="text-xs text-ink-muted">Figures as of {row.last_run.business_date}</p>}
     <div className="flex flex-wrap gap-2">
       {(row.enabled || row.code === 'NETWORK') && <Link className={quiet} to={to}>{row.code === 'NETWORK' ? 'Consent' : 'Open'}</Link>}
-      {!row.enabled && row.code !== 'NETWORK' && <Link className={quiet} to="/contact-saccosphere">Ask SaccoSphere about it</Link>}
     </div>
+    <RequestBox row={row} />
   </article>
+}
+
+const fee = (value: string | null) => value === null ? 'price not set yet' : `${formatMoney(value)} a month`
+
+/** Ask SaccoSphere to start or stop a module. Nothing changes until SaccoSphere approves. */
+function RequestBox({ row }: { row: IntelligenceModuleRow }) {
+  const cache = useQueryClient()
+  const allowed = usePermission('INTELLIGENCE_MODULE_REQUEST')
+  const [open, setOpen] = useState(false)
+  const [accept, setAccept] = useState(false)
+  const [note, setNote] = useState('')
+  const refresh = () => { setOpen(false); setAccept(false); setNote(''); cache.invalidateQueries({ queryKey: ['intelligence'] }) }
+  const ask = useMutation({ mutationFn: () => intelligence.ask({ module: row.code, action: row.held ? 'OFF' : 'ON', accept_price: accept, note }),
+    onSuccess: refresh })
+  const withdraw = useMutation({ mutationFn: (id: string) => intelligence.withdrawRequest(id), onSuccess: refresh })
+  const pending = row.open_request
+  if (pending) return <div className="grid gap-1 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+    <p>You asked to {pending.action === 'ON' ? 'start using' : 'stop using'} this module on {pending.requested_at.slice(0, 10)}.
+      Waiting for SaccoSphere to approve.</p>
+    {allowed && <button className={quiet + ' justify-self-start'} disabled={withdraw.isPending} onClick={() => withdraw.mutate(pending.id)}>Withdraw request</button>}
+    {withdraw.isError && <p role="alert" className="text-red-700">{errorMessage(withdraw.error)}</p>}
+  </div>
+  if (row.blocked || !allowed) return row.held ? null : <p className="text-sm text-ink-muted">Price: {fee(row.price.monthly_fee)}</p>
+  if (!open) return <div className="flex flex-wrap items-center gap-2 text-sm">
+    {!row.held && <span>Price: <strong>{fee(row.price.monthly_fee)}</strong>{row.price.is_placeholder && <span className="ml-1 text-xs font-semibold text-red-700">to be confirmed</span>}</span>}
+    <button className={row.held ? quiet : button} onClick={() => setOpen(true)}>{row.held ? 'Ask to stop using it' : 'Ask to use it'}</button>
+  </div>
+  return <div className="grid gap-2 rounded-lg border p-3 text-sm">
+    {!row.held && <>
+      <p>{row.label} costs <strong>{fee(row.price.monthly_fee)}</strong>, added to your monthly SaccoSphere invoice from the month it is switched on.</p>
+      {row.price.is_placeholder && <RedWarning>This price is not final. SaccoSphere will confirm it with you before approving.</RedWarning>}
+      <label className="flex items-center gap-2"><input type="checkbox" checked={accept} onChange={e => setAccept(e.target.checked)} />
+        We accept this price on behalf of the SACCO</label>
+    </>}
+    {row.held && <p>Your figures stay readable after it is switched off. Billing stops from the month it is switched off.</p>}
+    <input className="rounded border p-2" placeholder="Note to SaccoSphere (optional)" value={note} onChange={e => setNote(e.target.value)} />
+    <div className="flex gap-2">
+      <button className={button} disabled={(!row.held && !accept) || ask.isPending} onClick={() => ask.mutate()}>Send request</button>
+      <button className={quiet} onClick={() => setOpen(false)}>Cancel</button>
+    </div>
+    {ask.isError && <p role="alert" className="text-red-700">{errorMessage(ask.error)}</p>}
+  </div>
 }
 
 function useDownload(module: Computed) {

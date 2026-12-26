@@ -6,7 +6,7 @@ import type { NavGroup } from '@saccosphere/ui'
 export const SACCO_ADMIN_AREAS: NavGroup[] = [
   { id: 'overview', label: 'Overview', icon: 'dashboard',
     description: 'How the SACCO is doing today: the dashboard, reports and early warnings.',
-    paths: ['/dashboard', '/reports', '/analytics/liquidity-npl', '/intelligence'] },
+    paths: ['/dashboard', '/ask', '/reports', '/analytics/liquidity-npl', '/intelligence'] },
   { id: 'members', label: 'Members', icon: 'users',
     description: 'Everyone who belongs: joining, ID checks, requests, leaving and dormant accounts.',
     paths: ['/members', '/applications', '/kyc', '/member-requests', '/exits', '/dormancy', '/external-guarantors', '/import'] },
@@ -38,6 +38,7 @@ export const SACCO_ADMIN_AREAS: NavGroup[] = [
 export const SACCO_ADMIN_RELATED: Record<string, string[]> = {
   '/dashboard': ['/approvals', '/applications', '/loans', '/reports'],
   '/intelligence': ['/analytics/liquidity-npl', '/reports', '/collections'],
+  '/ask': ['/dashboard', '/intelligence', '/ai-settings'],
   '/members': ['/applications', '/kyc', '/member-requests', '/exits'],
   '/applications': ['/kyc', '/credit-bureau', '/members', '/external-guarantors'],
   '/kyc': ['/applications', '/members'],
@@ -70,6 +71,7 @@ export const SACCO_ADMIN_RELATED: Record<string, string[]> = {
 export const SACCO_ADMIN_KEYWORDS: Record<string, string> = {
   '/cash-counter': 'teller till vault cash deposit withdrawal receipt FOSA',
   '/salaries': 'payroll FOSA employer salary sweep advance overdraft',
+  '/ask': 'AI assistant question chat figures answer',
   '/intelligence': 'analytics portfolio risk score treasury cash forecast members dormant board targets vintage PAR NPL',
   '/kyc': 'IPRS ID identity documents verification',
   '/applications': 'join new members onboarding',
