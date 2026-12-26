@@ -123,8 +123,10 @@ test('Sample screens show every organisation kind and the grouped admin menu',()
   assert.equal(data.portfolioTotal,data.memberships.reduce((s,m)=>s+m.savings+m.shares,0))
   for(const screen of Object.keys(load('components/demo/Previews.tsx').SCREENS)){
     const s=p('AdminPreview',{screen})
-    assert.ok(s.includes('Find a page · Ctrl K'),screen)
+    assert.ok(s.includes('Find a page'),screen)
     assert.ok(s.includes('Sample data'),screen)
   }
-  assert.ok(p('AdminPreview',{screen:'loans'}).includes('▾ Loans and credit'))
+  assert.ok(p('AdminPreview',{screen:'loans'}).includes('Loan approvals'))
+  const dash=p('AdminPreview',{screen:'dashboard'})
+  for(const term of ['Horizon SACCO Society Limited','Liquidity Status &amp; Reserves','NPL Ratio: 6.00%','4,820'])assert.ok(dash.includes(term),term)
 })

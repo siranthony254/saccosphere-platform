@@ -60,9 +60,9 @@ export default async function ForSaccosPage() {
             ))}
           </div>
           <div className="mt-12 grid gap-8 lg:grid-cols-3">
-            <AdminPreview screen="loans" />
-            <AdminPreview screen="counter" />
-            <AdminPreview screen="returns" />
+            <AdminPreview screen="dashboard" />
+            <AdminPreview screen="approvals" />
+            <AdminPreview screen="ledger" />
           </div>
           <p className="mt-4 text-[12.5px] text-ink-soft">Staff see the menu areas their role allows. Related pages link to each other, and any page is one search away.</p>
         </div>
