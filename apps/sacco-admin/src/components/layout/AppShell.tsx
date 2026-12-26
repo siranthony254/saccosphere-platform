@@ -1,10 +1,15 @@
 import { ScopeBar } from '../ScopeBar'
 import { AdminNotices } from '../AdminNotices'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { canOpen, pageEnabled } from '../../hooks/access'
 import { defaultTerms } from '@saccosphere/schemas'
-import { Link, Outlet, NavLink, useNavigate } from 'react-router-dom'
-import { Icon, type IconName, AdminBackground, InfoTip } from '@saccosphere/ui'
+import { Link, Outlet, useNavigate } from 'react-router-dom'
+import {
+  type IconName, AdminBackground, AreaOverview, CommandPalette, FirstVisitGuide, GroupedNav, NavTopBar, RelatedLinks,
+  groupItems, relatedItems, useNavMemory, usePaletteShortcut, type NavItem,
+} from '@saccosphere/ui'
+import { SACCO_ADMIN_AREAS, SACCO_ADMIN_KEYWORDS, SACCO_ADMIN_RELATED } from './navigation'
 import { useLayoutStore } from '../../store/useLayoutStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useSacco } from '../../hooks/useSacco'
@@ -115,6 +120,21 @@ export function AppShell() {
   ]
 
 
+  const membersLabel = terms.members.charAt(0).toUpperCase() + terms.members.slice(1)
+  const shown: NavItem[] = NAV_ITEMS.filter(item => pageEnabled(access, item.path) && allowed(item.path))
+    .map(item => ({ ...item, keywords: SACCO_ADMIN_KEYWORDS[item.path] }))
+  const navKey = shown.map(item => item.path + (item.badge ?? '')).join('|')
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const sections = useMemo(() => groupItems(shown, SACCO_ADMIN_AREAS.map(area =>
+    area.id === 'members' ? { ...area, label: membersLabel } : area)), [navKey, membersLabel])
+  const memory = useNavMemory('sacco-admin.' + (user?.id ?? 'anyone') + '.' + (getSaccoId() ?? ''))
+  const [searching, setSearching] = useState(false)
+  usePaletteShortcut(useCallback(() => setSearching(true), []))
+  const { recordVisit } = memory
+  const visited = sections.flatMap(section => section.items).find(item => item.path === pathname)?.path
+  useEffect(() => { if (visited && visited !== '/dashboard') recordVisit(visited) }, [visited, recordVisit])
+  const related = relatedItems(SACCO_ADMIN_RELATED, shown, pathname)
+
   return (
     <div className="flex h-dvh overflow-hidden font-sans bg-surface-2 text-ink">
       {/* Sidebar */}
@@ -138,36 +158,10 @@ export function AppShell() {
           </div>
         )}
 
-        {/* Nav */}
-        <nav className="min-h-0 flex-1 overflow-y-auto pt-2 pb-2">
-          {NAV_ITEMS.filter(item => pageEnabled(access, item.path) && allowed(item.path)).map(item => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              title={item.description}
-              aria-label={`${item.label}: ${item.description}`}
-              className={({ isActive }) =>
-                `flex items-center gap-2 py-[7px] px-2.5 mx-1.5 rounded-md no-underline text-[13px] transition-colors ${
-                  isActive
-                    ? 'text-mint-400 bg-mint-700/30 font-medium'
-                    : 'text-white/45 hover:bg-white/5 font-normal'
-                }`
-              }
-            >
-              <Icon name={item.icon} size={17} className="shrink-0" />
-              {!sidebarCollapsed && (
-                <>
-                  <span className="flex-1">{item.label}</span>
-                  {item.badge && (
-                    <span className="bg-red-600 text-white text-[9px] px-1.5 py-px rounded-full font-bold">
-                      {item.badge}
-                    </span>
-                  )}
-                  <InfoTip text={item.description} label={`What is ${item.label}?`} className="text-white/35" />
-                </>
-              )}
-            </NavLink>
-          ))}
+        {/* Nav: areas that open to show the pages this person may open */}
+        <nav aria-label="Main menu" className="min-h-0 flex-1 overflow-y-auto pt-2 pb-2">
+          <GroupedNav sections={sections} pathname={pathname} collapsed={sidebarCollapsed} tone="mint"
+            memory={memory} onNavigate={navigate} areaPath={id => '/area/' + id} />
         </nav>
 
         {getSaccoId() && <button className="p-2 text-xs text-white" title="Choose another SACCO"
@@ -206,15 +200,28 @@ export function AppShell() {
             <strong>From SaccoSphere:</strong> {notice.message}
           </p>
         )}
+        <NavTopBar sections={sections} pathname={pathname} memory={memory} onNavigate={navigate}
+          onSearch={() => setSearching(true)} tone="mint" />
+        <CommandPalette open={searching} onClose={() => setSearching(false)} sections={sections} memory={memory} onNavigate={navigate} />
         <main className="min-h-0 flex-1 overflow-y-auto">
           <AdminNotices />
           <ScopeBar />
-          {checkingAccess ? <p className="p-5">Checking access…</p> :
+          {pathname === '/dashboard' && !checkingAccess && <FirstVisitGuide sections={sections} memory={memory}
+            onNavigate={navigate} areaPath={id => '/area/' + id} portal={terms.organisation + ' admin portal'} />}
+          {pathname.startsWith('/area/') ? <AreaPage sections={sections} onNavigate={navigate} /> :
+            checkingAccess ? <p className="p-5">Checking access…</p> :
             accessError ? <p role="alert" className="p-5">Unable to verify access. Refresh to try again.</p> :
             !pageEnabled(access, pathname) ? <p role="alert" className="p-5">This feature is not part of your plan.</p> :
-            !allowed(pathname) ? <p role="alert" className="p-5">Your role does not include this page.</p> : <Outlet />}
+            !allowed(pathname) ? <p role="alert" className="p-5">Your role does not include this page.</p> :
+            <><RelatedLinks items={related} onNavigate={navigate} /><Outlet /></>}
         </main>
       </AdminBackground>
     </div>
   )
+}
+
+/** /area/:id - the pages of one menu area this person may open. */
+function AreaPage({ sections, onNavigate }: { sections: ReturnType<typeof groupItems>; onNavigate: (path: string) => void }) {
+  const id = useLocation().pathname.split('/')[2]
+  return <AreaOverview section={sections.find(section => section.id === id)} onNavigate={onNavigate} />
 }

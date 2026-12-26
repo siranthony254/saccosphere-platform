@@ -4,6 +4,7 @@ import { Branches } from './pages/Branches'
 import { CashCounter } from './pages/Teller/CashCounter'
 import { Salaries } from './pages/Salary/Salaries'
 import { lazy, Suspense, type ReactNode } from 'react'
+import { HomeRedirect } from './components/layout/HomeRedirect'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppShell } from './components/layout/AppShell'
 import { RequireAuth } from './components/auth/RequireAuth'
@@ -91,13 +92,15 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
-      { index: true, element: <Navigate to="/dashboard" replace /> },
+      { index: true, element: <HomeRedirect /> },
       { path: 'branches', element: <Branches /> },
       { path: 'cash-counter', element: <CashCounter /> },
       { path: 'salaries', element: <Salaries /> },
       { path: 'ai-settings', element: <AISettings /> },
       { path: 'agents', element: <Agents /> },
       { path: 'dashboard', element: <Dashboard /> },
+      // The menu areas' overview pages; AppShell draws them.
+      { path: 'area/:id', element: null },
       { path: 'members', element: <MembersList /> },
       { path: 'members/add', element: <AddMember /> },
       { path: 'members/:id', element: <MemberDetail /> },

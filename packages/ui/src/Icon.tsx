@@ -36,6 +36,7 @@ export type IconName =
   | 'clipboard-list'
   | 'activity'
   | 'droplet'
+  | 'leaf'
   | 'check'
   | 'x'
   | 'alert-triangle'
@@ -260,6 +261,12 @@ const PATHS: Record<IconName, React.ReactNode> = {
   activity: (
     <>
       <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
+    </>
+  ),
+  leaf: (
+    <>
+      <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+      <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
     </>
   ),
   droplet: (

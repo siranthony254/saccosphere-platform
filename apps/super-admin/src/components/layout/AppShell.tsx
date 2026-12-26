@@ -1,8 +1,12 @@
 import { availableApis } from '@saccosphere/schemas'
-import { useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AdminNotices } from '../AdminNotices'
-import { Outlet, NavLink, useNavigate } from 'react-router-dom'
-import { Icon, type IconName, AdminBackground, InfoTip } from '@saccosphere/ui'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import {
+  type IconName, AdminBackground, AreaOverview, CommandPalette, FirstVisitGuide, GroupedNav, NavTopBar, RelatedLinks,
+  groupItems, relatedItems, useNavMemory, usePaletteShortcut,
+} from '@saccosphere/ui'
+import { SUPER_ADMIN_AREAS, SUPER_ADMIN_KEYWORDS, SUPER_ADMIN_RELATED } from './navigation'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useLogout } from '../../hooks/useAuth'
 import { useNewDemoRequestCount } from '../../hooks/useDemoRequests'
@@ -50,9 +54,18 @@ export function AppShell() {
     const counts: Record<string, number> = { '/demo-requests': newDemoRequests, '/member-requests': waitingRequests, '/sacco-support': waitingTickets }
     return NAV_ITEMS.filter(item => (item.path !== '/features' || availableApis.featureSwitches) && (item.path !== '/rules' || availableApis.rulebook) && (item.path !== '/report-kinds' || availableApis.reportArchive)).map(item => {
       const count = counts[item.path] ?? 0
-      return count > 0 ? { ...item, badge: count > 99 ? '99+' : String(count) } : item
+      const shown = { ...item, keywords: SUPER_ADMIN_KEYWORDS[item.path] }
+      return count > 0 ? { ...shown, badge: count > 99 ? '99+' : String(count) } : shown
     })
   }, [newDemoRequests, waitingRequests, waitingTickets])
+  const sections = useMemo(() => groupItems(navItems, SUPER_ADMIN_AREAS), [navItems])
+  const { pathname } = useLocation()
+  const memory = useNavMemory('super-admin.' + (user?.id ?? 'anyone'))
+  const [searching, setSearching] = useState(false)
+  usePaletteShortcut(useCallback(() => setSearching(true), []))
+  const { recordVisit } = memory
+  const visited = navItems.find(item => item.path === pathname)?.path
+  useEffect(() => { if (visited && visited !== '/overview') recordVisit(visited) }, [visited, recordVisit])
 
   const handleLogout = async () => {
     await logout()
@@ -75,35 +88,10 @@ export function AppShell() {
           <div className="text-[10px] text-indigo-300/50">CEO · SaccoSphere</div>
         </div>
 
-        {/* Nav */}
-        <nav className="min-h-0 flex-1 overflow-y-auto pt-2 pb-2">
-          {navItems.map(item => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              title={item.description}
-              aria-label={`${item.label}: ${item.description}`}
-              className={({ isActive }) =>
-                `flex items-center gap-2 py-[7px] px-2.5 mx-1.5 rounded-md no-underline text-[13px] transition-colors ${
-                  isActive
-                    ? 'text-indigo-300 bg-indigo-500/20 font-medium'
-                    : 'text-white/40 hover:bg-white/5 font-normal'
-                }`
-              }
-            >
-              <Icon name={item.icon} size={17} className="shrink-0" />
-              <span className="flex-1">{item.label}</span>
-              {item.live && (
-                <span className="flex items-center gap-1 text-[9px] text-mint-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-mint-400" />Live
-                </span>
-              )}
-              {item.badge && (
-                <span className="bg-red-600 text-white text-[9px] px-1.5 py-px rounded-full font-bold">{item.badge}</span>
-              )}
-              <InfoTip text={item.description} label={`What is ${item.label}?`} className="text-white/35" />
-            </NavLink>
-          ))}
+        {/* Nav: areas that open to show their pages */}
+        <nav aria-label="Main menu" className="min-h-0 flex-1 overflow-y-auto pt-2 pb-2">
+          <GroupedNav sections={sections} pathname={pathname} tone="indigo" memory={memory}
+            onNavigate={navigate} areaPath={id => '/area/' + id} />
         </nav>
 
         {/* Footer */}
@@ -125,7 +113,17 @@ export function AppShell() {
 
       {/* Main */}
       <AdminBackground>
-        <main className="min-h-0 flex-1 overflow-y-auto"><AdminNotices /><Outlet /></main>
+        <NavTopBar sections={sections} pathname={pathname} memory={memory} onNavigate={navigate}
+          onSearch={() => setSearching(true)} tone="indigo" />
+        <CommandPalette open={searching} onClose={() => setSearching(false)} sections={sections} memory={memory} onNavigate={navigate} />
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <AdminNotices />
+          {pathname === '/overview' && <FirstVisitGuide sections={sections} memory={memory} onNavigate={navigate}
+            areaPath={id => '/area/' + id} portal="super admin portal" />}
+          {pathname.startsWith('/area/')
+            ? <AreaOverview section={sections.find(section => section.id === pathname.split('/')[2])} onNavigate={navigate} />
+            : <><RelatedLinks items={relatedItems(SUPER_ADMIN_RELATED, navItems, pathname)} onNavigate={navigate} /><Outlet /></>}
+        </main>
       </AdminBackground>
     </div>
   )

@@ -30,7 +30,7 @@ export function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const requestedPath = (location.state as { from?: { pathname: string } })?.from?.pathname
-  const from = requestedPath && requestedPath !== '/login' ? requestedPath : '/dashboard'
+  const from = requestedPath && requestedPath !== '/login' ? requestedPath : '/'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')

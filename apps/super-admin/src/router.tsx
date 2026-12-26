@@ -48,6 +48,8 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/overview" replace /> },
       { path: 'dashboard', element: <Navigate to="/overview" replace /> },
       { path: 'overview', element: <Overview /> },
+      // The menu areas' overview pages; AppShell draws them.
+      { path: 'area/:id', element: null },
       { path: 'saccos', element: <SaccosList /> },
       { path: 'saccos/:id', element: <SaccoDetail /> },
       { path: 'members', element: <MembersList /> },

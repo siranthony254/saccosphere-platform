@@ -22,3 +22,14 @@ export {
   RuleBookView, RuleChangeHistory, RedWarning, ruleValue,
   type RuleBookRule, type RuleBookGroup, type RuleChangeBody, type RuleChangeResult, type RuleChangeRow,
 } from './RuleBook'
+
+// Admin portal navigation: areas, shortcuts, search, related pages.
+export {
+  groupItems, matchItem, sectionOf, searchItems, relatedItems,
+  type NavItem, type NavGroup, type NavSection,
+} from './nav/model'
+export { useNavMemory, type NavMemory } from './nav/memory'
+export {
+  GroupedNav, NavTopBar, CommandPalette, usePaletteShortcut, RelatedLinks, AreaOverview, FirstVisitGuide,
+  type NavTone,
+} from './nav/components'
