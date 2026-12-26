@@ -1,4 +1,5 @@
 import { Explorer } from '@/components/demo/Explorer'
+import { AdminPreview, MemberAppShowcase, PortfolioPhone, UssdPhone } from '@/components/demo/Previews'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PageHero } from '@/components/PageHero'
@@ -62,6 +63,7 @@ export default function PlatformPage() {
 
       <FeatureSection
         id="members"
+        preview={<PortfolioPhone />}
         icon={IconPortfolio}
         eyebrow="For members"
         title="Their whole SACCO life, on their phone"
@@ -76,8 +78,11 @@ export default function PlatformPage() {
         ]}
       />
 
+      <MemberAppShowcase tone="surface" title="Every membership, in its own words" />
+
       <FeatureSection
         id="loans"
+        preview={<AdminPreview screen="loans" />}
         icon={IconScore}
         eyebrow="Loans"
         title="Loan decisions members can understand"
@@ -96,6 +101,7 @@ export default function PlatformPage() {
 
       <FeatureSection
         id="collections"
+        preview={<AdminPreview screen="collections" />}
         icon={IconPhoneCall}
         eyebrow="Late loans"
         title="Follow up late loans before they become losses"
@@ -112,6 +118,7 @@ export default function PlatformPage() {
 
       <FeatureSection
         id="office"
+        preview={<AdminPreview screen="counter" />}
         icon={IconFourEyes}
         eyebrow="Running the office"
         title="Good controls, built into the system"
@@ -130,6 +137,7 @@ export default function PlatformPage() {
 
       <FeatureSection
         id="governance"
+        preview={<AdminPreview screen="governance" />}
         icon={IconUsers}
         eyebrow="AGMs and elections"
         title="Run meetings and elections properly"
@@ -145,6 +153,7 @@ export default function PlatformPage() {
 
       <FeatureSection
         id="welfare"
+        preview={<AdminPreview screen="welfare" />}
         icon={IconHeartHand}
         eyebrow="Welfare and benevolent funds"
         title="Look after members when it matters"
@@ -161,6 +170,7 @@ export default function PlatformPage() {
 
       <FeatureSection
         id="treasury"
+        preview={<AdminPreview screen="treasury" />}
         icon={IconTarget}
         eyebrow="Investments"
         title="Keep track of where the SACCO’s money is invested"
@@ -175,6 +185,7 @@ export default function PlatformPage() {
 
       <FeatureSection
         id="checkoff"
+        preview={<AdminPreview screen="checkoff" />}
         icon={IconBuilding}
         eyebrow="Payroll deductions"
         title="Employer deductions, matched for you"
@@ -191,6 +202,7 @@ export default function PlatformPage() {
 
       <FeatureSection
         id="lifecycle"
+        preview={<AdminPreview screen="lifecycle" />}
         icon={IconDoorExit}
         eyebrow="Leaving and nominees"
         title="The parts of membership other systems skip"
@@ -227,6 +239,7 @@ export default function PlatformPage() {
 
       <FeatureSection
         id="channels"
+        preview={<UssdPhone />}
         icon={IconSend}
         eyebrow="App, USSD and Paybill"
         title="Reach every member, whatever phone they have"
@@ -243,6 +256,7 @@ export default function PlatformPage() {
 
       <FeatureSection
         id="connect"
+        preview={<AdminPreview screen="connect" />}
         icon={IconLink}
         eyebrow="Connect services"
         title="Switch on the connections you need"
@@ -263,6 +277,7 @@ export default function PlatformPage() {
 
       <FeatureSection
         id="intelligence"
+        preview={<AdminPreview screen="intelligence" />}
         icon={IconTarget}
         eyebrow="SaccoSphere Intelligence · AI"
         title="See problems coming, not just what happened"

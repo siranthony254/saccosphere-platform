@@ -113,3 +113,18 @@ test('10. Public demo route and homepage render without credentials',()=>{
  const home=render('app/page','default')
  for(const item of ['id="explore"','/demo','Sample data','Illustrative answers','member.png','officer.png'])assert.ok(home.includes(item),item)
 })
+
+test('Sample screens show every organisation kind and the grouped admin menu',()=>{
+  const p=(name,props)=>render('components/demo/Previews',name,props)
+  const showcase=p('MemberAppShowcase')
+  for(const term of ['Credit union','Cooperative','Microfinance','SACCO','Find an organisation to join','Sample data','Leaving this credit union'])assert.ok(showcase.includes(term),term)
+  assert.ok(!showcase.includes('Leaving this SACCO'))
+  const data=load('lib/demo.ts')
+  assert.equal(data.portfolioTotal,data.memberships.reduce((s,m)=>s+m.savings+m.shares,0))
+  for(const screen of Object.keys(load('components/demo/Previews.tsx').SCREENS)){
+    const s=p('AdminPreview',{screen})
+    assert.ok(s.includes('Find a page · Ctrl K'),screen)
+    assert.ok(s.includes('Sample data'),screen)
+  }
+  assert.ok(p('AdminPreview',{screen:'loans'}).includes('▾ Loans and credit'))
+})

@@ -1,4 +1,5 @@
 import { Plans } from '@/components/PricingCatalog'
+import { AdminPreview } from '@/components/demo/Previews'
 import { getPricingCatalog } from '@/lib/api'
 import type { Metadata } from 'next'
 import { PageHero } from '@/components/PageHero'
@@ -58,6 +59,12 @@ export default async function ForSaccosPage() {
               </div>
             ))}
           </div>
+          <div className="mt-12 grid gap-8 lg:grid-cols-3">
+            <AdminPreview screen="loans" />
+            <AdminPreview screen="counter" />
+            <AdminPreview screen="returns" />
+          </div>
+          <p className="mt-4 text-[12.5px] text-ink-soft">Staff see the menu areas their role allows. Related pages link to each other, and any page is one search away.</p>
         </div>
       </section>
 

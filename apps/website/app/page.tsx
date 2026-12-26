@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { MemberAppShowcase } from '@/components/demo/Previews'
 import { Insights } from '@/components/demo/Insights'
 import { Explorer } from '@/components/demo/Explorer'
 import Link from 'next/link'
@@ -60,6 +61,7 @@ export default function HomePage() {
     <main>
       <Hero />
       <Explorer />
+      <MemberAppShowcase />
 
       {/* Three doors */}
       <section className="scroll-mt-20 border-b border-rule py-16">

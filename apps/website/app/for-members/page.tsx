@@ -1,4 +1,5 @@
 import { MemberTour } from '@/components/demo/MemberTour'
+import { MemberAppShowcase } from '@/components/demo/Previews'
 import type { Metadata } from 'next'
 import { PageHero } from '@/components/PageHero'
 import { SectionLabel } from '@/components/SectionLabel'
@@ -37,6 +38,7 @@ export default function ForMembersPage() {
         subtitle="Open the member app, or search the network below to find your SACCO."
       />
       <MemberTour />
+      <MemberAppShowcase title="SACCOs, credit unions, cooperatives and microfinance in one app" />
 
       <section className="border-b border-rule py-20">
         <div className="mx-auto max-w-page px-6 sm:px-10">
