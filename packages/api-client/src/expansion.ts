@@ -67,23 +67,47 @@ export const snapshotStatus = () => rows('/intelligence/super/snapshot-status/',
 const kes=z.string().regex(/^\d+\.\d{2}$/)
 const period=(month:string)=>z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).parse(month)
 const budget=z.object({monthly_limit:kes,spent_this_month:kes,warn_at_percent:z.number(),status:z.enum(['OK','WARNED','BLOCKED']),currency:z.literal('KES')})
+// F-40: AI plans by member count. 0 means no limit (staff questions a month: 0 means none).
+const aiTier=z.object({code:z.string(),name:z.string(),max_members:z.number().nullable(),monthly_fee:kes.nullable(),
+  admin_questions_month:z.number(),staff_questions_day:z.number(),member_messages_month:z.number(),member_messages_week:z.number(),
+  member_messages_day:z.number(),session_messages:z.number(),is_placeholder:z.boolean(),effective_from:z.string()})
+export type AITier=z.infer<typeof aiTier>
+const used=z.object({limit:z.number(),used:z.number(),renews_on:z.string().nullable()})
+const aiAllowance=z.object({tier:z.string().nullable(),tier_name:z.string().nullable(),has_add_on:z.boolean(),members:z.number(),
+  month:used,today:used.optional()})
+export type AIAllowance=z.infer<typeof aiAllowance>
+const aiPlan=aiAllowance.extend({plan:aiTier.nullable(),monthly_fee:kes.nullable(),price_is_placeholder:z.boolean(),warning:z.string()})
+export type AIPlan=z.infer<typeof aiPlan>
+const profitFlag=z.enum(['LOSS','NO_PRICE','LOW_MARGIN','FREE_ALLOWANCE','OK'])
+const aiProfit=z.object({month:z.string(),currency:z.literal('KES'),warning:z.string(),target_margin_percent:z.string(),
+  totals:z.object({revenue:kes,cost:kes,platform_cost:kes,free_allowance_cost:kes,profit:z.string(),margin_percent:z.string().nullable()}),
+  results:z.array(z.object({sacco_id:z.string().uuid(),sacco_name:z.string(),members:z.number(),has_add_on:z.boolean(),tier:z.string().nullable(),
+    fee:kes.nullable(),fee_billed:z.boolean(),member_cost:kes,staff_cost:kes,cost:kes,profit:z.string().nullable(),
+    margin_percent:z.string().nullable(),flag:profitFlag}))})
+export type AIProfit=z.infer<typeof aiProfit>
 export const gateway={
   settings:async()=>budget.parse(await apiCall('GET','/aigateway/settings/')),
   limit:async(monthly_limit:string)=>queuedApproval.or(budget).parse(await apiCall('PATCH','/aigateway/settings/',{monthly_limit:kes.parse(monthly_limit)})),
   usage:async(month:string)=>z.object({by_task:z.array(z.object({task:z.string(),calls:z.number(),cost:kes})),total:kes})
     .parse(await apiCall('GET','/aigateway/usage/',undefined,{params:{month:period(month)}})),
   platform:(month:string)=>rows('/aigateway/super/usage/',z.object({sacco_id:z.string().uuid(),sacco_name:z.string(),cost:kes,calls:z.number(),failure_rate:z.union([z.string(),z.number()])}),{month:period(month)}),
+  // F-40: the AI plans in force and the AI profit check (super admin only).
+  tiers:async()=>z.object({warning:z.string(),results:z.array(aiTier)}).parse(await apiCall('GET','/aigateway/super/tiers/')),
+  profit:async(month:string)=>aiProfit.parse(await apiCall('GET','/aigateway/super/profit/',undefined,{params:{month:period(month)}})),
 }
 
 // F-39: the admin AI assistant (a paid add-on, sold like an Intelligence
 // module). Answers come only from the SACCO's own figures and name them.
 const askSource=z.object({key:z.string(),label:z.string(),value:z.string(),unit:z.string(),link:z.string(),as_of:z.string().nullable(),
   origin:z.enum(['LIVE','PAST_REPORT','REPORT_FILE']),warning:z.string()})
-const askAnswer=z.object({answer:z.string(),sources:z.array(askSource),checked:z.boolean(),scope:z.string(),figures_date:z.string().nullable()})
+const askAnswer=z.object({answer:z.string(),sources:z.array(askSource),checked:z.boolean(),scope:z.string(),figures_date:z.string().nullable(),
+  allowance:aiAllowance.optional()})
 export type AdminAskAnswer=z.infer<typeof askAnswer>
 export const adminAsk={
   ask:async(question:string)=>askAnswer.parse(await apiCall('POST','/aigateway/admin-ask/',
     {question:z.string().trim().min(3).max(500).parse(question)},{idempotent:true})),
+  // F-40: the SACCO's AI plan, its price and the questions used (never the platform's cost).
+  plan:async()=>aiPlan.parse(await apiCall('GET','/aigateway/allowance/')),
 }
 
 const transferRef = z.union([z.string(),z.object({name:z.string()})])
@@ -404,7 +428,7 @@ const termsView=z.object({
 export type CommercialTermsView=z.infer<typeof termsView>
 // Prices & services: everything SaccoSphere charges. A change waits for a second super admin, then becomes a
 // new dated row that billing, payments and the public price list use from its start date.
-export const PRICE_KINDS=['PLAN','CONNECT','INTELLIGENCE','TRANSACTION_FEES','SACCO_PLAN','SACCO_CONNECT'] as const
+export const PRICE_KINDS=['PLAN','CONNECT','INTELLIGENCE','AI_TIER','TRANSACTION_FEES','AI_COST','SACCO_PLAN','SACCO_CONNECT'] as const
 export type PriceKind=typeof PRICE_KINDS[number]
 const priceValue=z.union([z.string(),z.number(),z.boolean(),z.null(),z.array(z.tuple([z.number().nullable(),z.string()]))])
 const priceValues=z.record(z.string(),priceValue)

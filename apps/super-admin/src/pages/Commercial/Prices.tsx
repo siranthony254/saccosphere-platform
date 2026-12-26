@@ -7,7 +7,7 @@ import { useAllSaccos } from '../../hooks/usePlatformData'
 
 type Field = PriceSection['fields'][number]
 type Tier = [number | null, string]
-type Tab = 'PLAN' | 'CONNECT' | 'INTELLIGENCE' | 'TRANSACTION_FEES' | 'SACCO' | 'CHANGES'
+type Tab = 'PLAN' | 'CONNECT' | 'INTELLIGENCE' | 'AI_TIER' | 'AI_COST' | 'TRANSACTION_FEES' | 'SACCO' | 'CHANGES'
 
 const input = 'rounded border p-2 text-sm'
 const button = 'rounded bg-blue-600 px-3 py-2 text-sm text-white disabled:opacity-50'
@@ -16,7 +16,8 @@ const today = () => new Date().toLocaleDateString('en-CA')
 const addDays = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); return d.toLocaleDateString('en-CA') }
 const KEY = ['prices']
 const TABS: [Tab, string][] = [['PLAN', 'Plans'], ['CONNECT', 'Connect services'], ['INTELLIGENCE', 'Intelligence'],
-  ['TRANSACTION_FEES', 'Transaction fees'], ['SACCO', 'One SACCO'], ['CHANGES', 'All changes']]
+  ['AI_TIER', 'AI plans'], ['AI_COST', 'AI costs'], ['TRANSACTION_FEES', 'Transaction fees'], ['SACCO', 'One SACCO'],
+  ['CHANGES', 'All changes']]
 
 function show(field: Field, value: PriceValues[string] | undefined) {
   if (value === null || value === undefined || value === '') return field.type === 'int_or_null' ? 'no limit' : 'not set'

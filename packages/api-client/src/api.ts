@@ -6278,6 +6278,16 @@ export const api = {
       }, { saccoId: uuid(saccoId) }))
     },
 
+    // F-40: the member's free questions, used and left, per day, week, month and conversation.
+    getAllowance: async (saccoId: string, conversationId?: string) => validated(z.object({
+      tier: z.string().nullable(), has_add_on: z.boolean(), available: z.boolean(),
+      limits: z.record(z.enum(['day', 'week', 'month', 'session']), z.object({
+        limit: z.number(), used: z.number(), renews_on: z.string().nullable(),
+      })),
+    }), await apiCall('GET', '/assistant/allowance/', undefined, {
+      saccoId: uuid(saccoId), ...(conversationId ? { params: { conversation_id: uuid(conversationId) } } : {}),
+    })),
+
     getConversations: async (saccoId: string) => validated(z.array(z.object({
       id: z.string().uuid(), created_at: z.string(), last_active_at: z.string(),
     })), await listRows('/assistant/conversations/', undefined, uuid(saccoId))),

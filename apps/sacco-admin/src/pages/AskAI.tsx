@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useMutation } from '@tanstack/react-query'
-import { adminAsk, type AdminAskAnswer } from '@saccosphere/api-client'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { adminAsk, type AdminAskAnswer, type AIPlan } from '@saccosphere/api-client'
+import { availableApis } from '@saccosphere/schemas'
 import { RedWarning } from '@saccosphere/ui'
 import { errorMessage } from '../hooks/apiErrors'
 
@@ -19,7 +20,12 @@ const EXAMPLES = [
 export function AskAI() {
   const [question, setQuestion] = useState('')
   const [asked, setAsked] = useState('')
-  const ask = useMutation({ mutationFn: adminAsk.ask, onSuccess: () => setAsked(question.trim()) })
+  const client = useQueryClient()
+  const plan = useQuery({ queryKey: ['ai-plan'], queryFn: adminAsk.plan, retry: false, enabled: availableApis.aiAllowance })
+  const ask = useMutation({
+    mutationFn: adminAsk.ask,
+    onSuccess: () => { setAsked(question.trim()); void client.invalidateQueries({ queryKey: ['ai-plan'] }) },
+  })
   const ready = question.trim().length >= 3 && question.length <= 500 && !ask.isPending
 
   return <section className="grid max-w-3xl gap-5 p-6">
@@ -29,8 +35,10 @@ export function AskAI() {
         it only covers the branches you work in. If you can see past reports, it also reads the figures typed in for them and up to three kept files that
         match your question (PDF, Excel, Word or CSV). Member names, ID, phone and account numbers are removed before
         anything is sent to the AI. Each question counts
-        towards your monthly AI limit.</p>
+        towards your plan's questions for the month.</p>
     </header>
+
+    {plan.data && <PlanCard plan={plan.data} />}
 
     <form className={card + ' grid gap-3'} onSubmit={event => { event.preventDefault(); if (ready) ask.mutate(question) }}>
       <label className="grid gap-1 text-sm">
@@ -52,6 +60,30 @@ export function AskAI() {
 
     {ask.data && <AnswerCard question={asked} answer={ask.data} />}
   </section>
+}
+
+const day = (iso: string | null) => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-KE', { day: 'numeric', month: 'short' }) : ''
+
+/** F-40: the SACCO's AI plan, priced by member count, and the questions left. */
+function PlanCard({ plan }: { plan: AIPlan }) {
+  const month = plan.month
+  const today = plan.today
+  const left = Math.max(month.limit - month.used, 0)
+  return <div className={card + ' grid gap-2 text-sm'}>
+    {plan.warning && <RedWarning>{plan.warning}</RedWarning>}
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 className="font-semibold">{plan.plan ? `${plan.plan.name} plan` : 'AI plan'}</h2>
+      <span className="text-ink-muted">
+        {plan.monthly_fee ? `KES ${Number(plan.monthly_fee).toLocaleString('en-KE')} a month` : 'Price agreed with SaccoSphere'}
+        {' '}· {plan.members.toLocaleString('en-KE')} members</span>
+    </div>
+    <p><strong>{left.toLocaleString('en-KE')}</strong> of {month.limit.toLocaleString('en-KE')} questions left this month
+      {month.renews_on && <> (renews {day(month.renews_on)})</>}.
+      {today && today.limit > 0 && <> You have asked {today.used} of your {today.limit} today.</>}</p>
+    <div className="h-2 overflow-hidden rounded bg-gray-100" aria-hidden>
+      <div className="h-2 bg-violet-600" style={{ width: `${month.limit ? Math.min(100, (month.used / month.limit) * 100) : 100}%` }} />
+    </div>
+  </div>
 }
 
 function AnswerCard({ question, answer }: { question: string; answer: AdminAskAnswer }) {

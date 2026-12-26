@@ -34,7 +34,7 @@ const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | 
   { path: '/disbursement-disputes', label: 'Disbursement Disputes', icon: 'alert-triangle', badge: null, description: 'Cases where a payout to a member went wrong or is being disputed.' },
   { path: '/audit-logs',   label: 'Audit Logs',         icon: 'clipboard-list',   badge: null, description: 'A permanent record of who did what, and when, across the platform.' },
   { path: '/billing',      label: 'Billing & Invoices', icon: 'receipt',          badge: null, description: "Review pricing quotes, onboarding invoices, monthly charges and group headcounts." },
-  { path: '/prices', label: 'Prices & services', icon: 'receipt', badge: null, description: 'Every price SaccoSphere charges: plans, Connect services, Intelligence, transaction fees and prices agreed with one SACCO.' },
+  { path: '/prices', label: 'Prices & services', icon: 'receipt', badge: null, description: 'Every price SaccoSphere charges: plans, Connect services, Intelligence, AI plans and AI costs, transaction fees and prices agreed with one SACCO.' },
   { path: '/commercial-terms', label: 'Commercial terms', icon: 'receipt', badge: null, description: 'Our terms with SACCOs: VAT, contract length, renewal and notice, yearly price, packages and who may accept an offer.' },
   { path: '/report-kinds', label: 'Past report kinds', icon: 'file-text', badge: null, description: 'The kinds of past report SACCOs keep in their archive, and how many each keeps. SaccoSphere never opens the files.' },
   { path: '/intelligence', label: 'Intelligence modules', icon: 'activity', badge: null, description: 'Paid Intelligence add-ons: their prices, and switching a module on or off for a SACCO.' },
