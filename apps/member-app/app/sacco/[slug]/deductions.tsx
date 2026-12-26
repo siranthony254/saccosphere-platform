@@ -15,7 +15,7 @@ export default function MyDeductionsScreen() {
       title="Salary deductions"
       subtitle={membership?.sacco_name}
       loading={loading || query.isLoading}
-      error={!loading && !membership ? 'You are not an active member of this SACCO.' : query.isError ? errorText(query.error, 'Could not load your deductions.') : null}
+      error={!loading && !membership ? 'You are not an active member here.' : query.isError ? errorText(query.error, 'Could not load your deductions.') : null}
       refreshing={query.isRefetching}
       onRefresh={() => { void query.refetch() }}
     >
@@ -24,7 +24,7 @@ export default function MyDeductionsScreen() {
           <Muted>{`When your salary is paid into FOSA, loan instalments due and the amounts below are taken from it. You always keep at least ${data.keep_percent}% of each salary.`}</Muted>
           {data.instructions.length === 0 ? <Muted>You have no standing deductions.</Muted> : null}
           {data.instructions.map(i => <Line key={i.id} label={i.destination_label} value={`${money(Number(i.amount))} since ${shortDate(i.since)}`} />)}
-          <Muted>To change a standing deduction, sign a new form at your SACCO.</Muted>
+          <Muted>To change a standing deduction, sign a new form at the office.</Muted>
         </Card>
       ) : null}
       {data && data.recent.length > 0 ? (

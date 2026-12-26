@@ -1,8 +1,15 @@
 import { z } from 'zod'
 
-export const organisationTypes = ['SACCO', 'COOPERATIVE', 'MICROFINANCE'] as const
+export const organisationTypes = ['SACCO', 'COOPERATIVE', 'MICROFINANCE', 'CREDIT_UNION'] as const
 export const organisationType = z.enum(organisationTypes)
 export type OrganisationType = z.infer<typeof organisationType>
+/** Mirrors accounts/organisation_types.py PROFILES on the backend. */
+export const organisationProfiles: Record<OrganisationType, { label: string; plural: string; licences: string[] }> = {
+  SACCO: { label: 'SACCO', plural: 'SACCOs', licences: ['DT', 'NWDT', 'COMMISSIONER_ONLY'] },
+  COOPERATIVE: { label: 'Cooperative', plural: 'Cooperatives', licences: ['COMMISSIONER_ONLY'] },
+  MICROFINANCE: { label: 'Microfinance', plural: 'Microfinance lenders', licences: ['CREDIT_PROVIDER'] },
+  CREDIT_UNION: { label: 'Credit union', plural: 'Credit unions', licences: ['DT', 'NWDT', 'COMMISSIONER_ONLY'] },
+}
 export const capabilityExtras = z.object({
   organisation: z.object({ type: organisationType, type_label: z.string() }).nullish(),
   terms: z.object({ organisation: z.string(), organisations: z.string(), member: z.string(), members: z.string() }).nullish(),

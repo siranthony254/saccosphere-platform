@@ -6,12 +6,14 @@ import { useSaccoConfig } from '../../../../hooks/useSaccoConfig'
 import { useWhatIf } from '../../../../hooks/useLoanAppraisal'
 import { useMoney } from '../../../../lib/money'
 import { useTheme } from '../../../../theme/ThemeProvider'
+import { useSlugOrgWords } from '../../../../hooks/useOrgWords'
 
 export default function LoanWhatIfScreen() {
   const { colors: c } = useTheme()
   const money = useMoney()
   const insets = useSafeAreaInsets()
   const { slug } = useLocalSearchParams<{ slug: string }>()
+  const { say } = useSlugOrgWords(slug)
   const { data: config } = useSaccoConfig(slug)
   const products = config?.loan_products ?? []
 
@@ -37,7 +39,7 @@ export default function LoanWhatIfScreen() {
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
         {products.length === 0 ? (
-          <Text style={{ color: c.textMuted, fontSize: 14 }}>No loan products are configured for this SACCO yet.</Text>
+          <Text style={{ color: c.textMuted, fontSize: 14 }}>{say('No loan products are configured for this SACCO yet.')}</Text>
         ) : (
           <>
             <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Loan product</Text>
@@ -69,7 +71,7 @@ export default function LoanWhatIfScreen() {
 
             {whatIf.isError ? (
               <Text style={{ color: c.danger, fontSize: 13, textAlign: 'center', marginBottom: 12 }}>
-                {(whatIf.error as any)?.message || 'Could not calculate eligibility — you may need an approved membership in this SACCO first.'}
+                {(whatIf.error as any)?.message || say('Could not calculate eligibility — you may need an approved membership in this SACCO first.')}
               </Text>
             ) : null}
 

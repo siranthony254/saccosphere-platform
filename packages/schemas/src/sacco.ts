@@ -100,6 +100,8 @@ export const SaccoSchema = z.object({
   slug: z.string(),
   name: z.string(),
   sector: z.string(),
+  // F-36: SACCO, CREDIT_UNION, COOPERATIVE or MICROFINANCE (older servers omit it).
+  organisation_type: z.string().optional(),
   county: z.string(),
   initials: z.string().max(3),
   color: z.string(), // hex colour for UI

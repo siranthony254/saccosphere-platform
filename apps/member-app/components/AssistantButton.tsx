@@ -11,7 +11,7 @@ const GAP = 14
 /** Space the main tabs leave at the end of their content so the button never covers it. */
 export const ASSISTANT_CLEARANCE = SIZE + GAP * 2
 
-/** Floating SACCO Assistant button, shown on the four main tabs only. */
+/** Floating Assistant button, shown on the four main tabs only. */
 export function AssistantButton({ tabBarHeight }: { tabBarHeight: number }) {
   const { colors: c } = useTheme()
   const pathname = usePathname()
@@ -30,7 +30,7 @@ export function AssistantButton({ tabBarHeight }: { tabBarHeight: number }) {
       onPress={() => router.push('/(member)/assistant')}
       activeOpacity={0.85}
       accessibilityRole="button"
-      accessibilityLabel="Open SACCO Assistant"
+      accessibilityLabel="Open Assistant"
       style={{
         position: 'absolute',
         right: GAP,

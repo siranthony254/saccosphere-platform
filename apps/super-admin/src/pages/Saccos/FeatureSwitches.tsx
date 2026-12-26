@@ -16,7 +16,10 @@ export function FeatureSwitches(){
     {list.isLoading && <p>Loading switches…</p>}
     {(list.error || tenants.error || update.error) && <p role="alert">{(list.error??tenants.error??update.error)?.message}</p>}
     {update.data && <p role="status">{update.data.label} · {update.data.state}</p>}
-    {list.data?.map(row=><details key={row.code+row.updated_at} className="border p-4 rounded-xl bg-white">
+    <OrganisationTypes rows={list.data?.filter(row=>row.kind==='organisation_type') ?? []} busy={update.isPending}
+      save={(code,state,note)=>update.mutate({code,state,pilot_sacco_ids:[],note})}/>
+    <h2 className="pt-2 font-semibold">Features</h2>
+    {list.data?.filter(row=>row.kind!=='organisation_type').map(row=><details key={row.code+row.updated_at} className="border p-4 rounded-xl bg-white">
       <summary className="cursor-pointer">{row.label} · {row.state}</summary>
       <form className="grid gap-3 mt-3" onSubmit={e=>{
         e.preventDefault()
@@ -73,4 +76,29 @@ export function TenantFeatures({id}:{id:string}){
       </form>
     })}
   </details>
+}
+
+/** Organisation types other than SACCO start off. Turning one on lets a SACCO
+ *  be changed to it (each change still needs a second super admin); the
+ *  apps then use that type's words, features and dashboards on their own. */
+function OrganisationTypes({rows,busy,save}:{rows:{code:string;label:string;state:string;note:string}[];busy:boolean
+  save:(code:string,state:string,note:string)=>void}){
+  if(!rows.length)return null
+  return <div className="rounded-xl border bg-white p-4">
+    <h2 className="font-semibold">Organisation types</h2>
+    <p className="mt-1 text-ink-soft">SACCOs are always open. Turn a type on when you are ready to host it; switching it off
+      stops new changes to that type and leaves existing ones as they are.</p>
+    <ul className="mt-3 divide-y">
+      {rows.map(row=><li key={row.code} className="flex flex-wrap items-center gap-3 py-2">
+        <span className="flex-1">{row.label.replace('Organisation type: ','')}</span>
+        <span className={row.state==='ON'?'font-semibold text-green-700':'text-ink-soft'}>{row.state==='ON'?'On':'Off'}</span>
+        <button type="button" disabled={busy} className="rounded border px-3 py-1 disabled:opacity-50"
+          onClick={()=>{
+            const next=row.state==='ON'?'OFF':'ON'
+            const note=prompt((next==='ON'?'Turn on ':'Turn off ')+row.label.replace('Organisation type: ','')+'? Say why (kept in the audit log).')
+            if(note!==null)save(row.code,next,note)
+          }}>{row.state==='ON'?'Turn off':'Turn on'}</button>
+      </li>)}
+    </ul>
+  </div>
 }

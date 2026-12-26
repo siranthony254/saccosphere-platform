@@ -21,7 +21,7 @@ export default function MyDepositsScreen() {
       title="My fixed deposits"
       subtitle={membership?.sacco_name}
       loading={loading || query.isLoading}
-      error={!loading && !membership ? 'You are not an active member of this SACCO.' : query.isError ? errorText(query.error, 'Could not load your deposits.') : null}
+      error={!loading && !membership ? 'You are not an active member here.' : query.isError ? errorText(query.error, 'Could not load your deposits.') : null}
       refreshing={query.isRefetching}
       onRefresh={() => { void query.refetch() }}
     >
@@ -58,7 +58,7 @@ function Deposit({ sacco, deposit }: { sacco: string; deposit: MyDeposit }) {
           )
         })}
       </View>
-      <Muted>A new term uses the rate your SACCO offers on the day it starts, which may differ from today's.</Muted>
+      <Muted>A new term uses the rate offered on the day it starts, which may differ from today's.</Muted>
       {choose.isError ? <Text style={{ color: c.danger, fontSize: 13 }}>{errorText(choose.error, 'Your choice was not saved.')}</Text> : null}
     </Card>
   )

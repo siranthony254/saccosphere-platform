@@ -36,7 +36,7 @@ export default function SupportScreen() {
         <MenuSection
           title="Quick help"
           items={[
-            { label: 'Ask the SACCO Assistant', helper: 'Answers about your account and how things work, any time', icon: 'assistant', action: () => router.push('/(member)/assistant') },
+            { label: 'Ask the Assistant', helper: 'Answers about your account and how things work, any time', icon: 'assistant', action: () => router.push('/(member)/assistant') },
             { label: 'Report a problem', helper: 'Send it to your SACCO or SaccoSphere and follow the answer here', icon: 'warning', action: () => router.push('/(member)/report-problem') },
             ...(requests.length > 0 ? [{ label: 'My requests', helper: openCount > 0 ? `${openCount} not resolved yet` : 'All resolved', icon: 'file' as const, action: () => router.push('/(member)/support-requests') }] : []),
           ]}

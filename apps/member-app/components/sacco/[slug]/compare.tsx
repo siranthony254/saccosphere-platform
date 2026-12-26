@@ -33,7 +33,7 @@ export default function LoanCompareScreen() {
           </TouchableOpacity>
           <Text className="text-xl font-bold" style={{ color: c.text }}>Compare loan options</Text>
         </View>
-        <Text className="text-xs mb-6 ml-8" style={{ color: c.textMuted }}>Across all your SACCOs</Text>
+        <Text className="text-xs mb-6 ml-8" style={{ color: c.textMuted }}>Across all your memberships</Text>
 
         {best && (
           <View className="bg-violet-500/10 border border-violet-500/20 rounded-2xl p-4 mb-6">
@@ -124,7 +124,7 @@ export default function LoanCompareScreen() {
         )}
 
         <Text className="text-[12px] text-center mt-4" style={{ color: c.textFaint }}>
-          Rates as of {new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' })}. Subject to SACCO board approval.
+          Rates as of {new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' })}. Subject to board approval.
         </Text>
       </KeyboardAwareScrollView>
     </DeepSpaceBackground>

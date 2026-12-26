@@ -6,9 +6,11 @@ import { DeepSpaceBackground } from '../../../../DeepSpaceBackground'
 import { Icon } from '../../../../ui/Icon'
 import { useTheme } from '../../../../../theme/ThemeProvider'
 import { hapticSuccess } from '../../../../../lib/haptics'
+import { useSlugOrgWords } from '../../../../../hooks/useOrgWords'
 
 export default function LoanSubmittedSuccess() {
   const { slug, ref } = useLocalSearchParams<{ slug: string; ref?: string }>()
+  const { say } = useSlugOrgWords(slug)
   const insets = useSafeAreaInsets()
   const { colors: c } = useTheme()
   const loanRef = ref || 'Pending'
@@ -38,7 +40,7 @@ export default function LoanSubmittedSuccess() {
         {/* Title */}
         <Text className="text-xl font-bold mb-3" style={{ color: c.text }}>Application Submitted</Text>
         <Text className="text-xs text-center leading-[20px] mb-8 px-6" style={{ color: c.textMuted }}>
-          Your loan application has been received by the SACCO. Your guarantors have been notified for approval.
+          {say('Your loan application has been received by the SACCO.')} Your guarantors have been notified for approval.
         </Text>
 
         {/* Reference Box */}
@@ -71,7 +73,7 @@ export default function LoanSubmittedSuccess() {
           className="w-full py-4 rounded-2xl items-center mb-4" style={{ backgroundColor: c.accent }}
           onPress={() => router.replace(`/sacco/${slug}`)}
         >
-          <Text className="text-sm font-bold uppercase tracking-wider" style={{ color: c.onAccent }}>Back to SACCO Dashboard</Text>
+          <Text className="text-sm font-bold uppercase tracking-wider" style={{ color: c.onAccent }}>{say('Back to SACCO Dashboard')}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity

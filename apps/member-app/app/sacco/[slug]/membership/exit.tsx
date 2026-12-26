@@ -6,6 +6,7 @@ import { useMembershipBySacco } from '../../../../hooks/useMembership'
 import { useCancelExit, useExitStatus, useRequestExit } from '../../../../hooks/useExit'
 import { useMoney } from '../../../../lib/money'
 import { useTheme } from '../../../../theme/ThemeProvider'
+import { useSlugOrgWords } from '../../../../hooks/useOrgWords'
 
 const BLOCKER_LABELS: Record<string, string> = {
   LOAN_IN_FLIGHT: 'A loan application or disbursement is still in progress',
@@ -26,6 +27,7 @@ export default function MembershipExitScreen() {
   const money = useMoney()
   const insets = useSafeAreaInsets()
   const { slug } = useLocalSearchParams<{ slug: string }>()
+  const { say } = useSlugOrgWords(slug)
   const { data: membership } = useMembershipBySacco(slug ?? '')
   const { data: exitStatus, isLoading, error, refetch } = useExitStatus(membership?.id ?? null)
   const requestExit = useRequestExit(membership?.id ?? null)
@@ -36,7 +38,7 @@ export default function MembershipExitScreen() {
 
   const handleRequestExit = () => {
     Alert.alert(
-      'Leave this SACCO?',
+      say('Leave this SACCO?'),
       "This starts your notice period. Your outstanding loans and open guarantees must be cleared before your deposits can be refunded. You can cancel anytime while still in the notice period.",
       [
         { text: 'Cancel', style: 'cancel' },
@@ -81,7 +83,7 @@ export default function MembershipExitScreen() {
           {!exitStatus || notFound ? (
             <>
               <Text style={{ color: c.textMuted, fontSize: 14, lineHeight: 20, marginBottom: 20 }}>
-                Leaving starts a notice period (set by your SACCO, typically 60 days). Any outstanding loan is
+                {say('Leaving starts a notice period (set by your SACCO, typically 60 days).')} Any outstanding loan is
                 offset against your BOSA/FOSA deposits first; share capital is never used for that and
                 transfers to another member instead of being refunded. Once the notice period elapses and
                 nothing is blocking it, your remaining deposits are queued for refund.

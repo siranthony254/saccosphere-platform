@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { api, withdrawalState, withdrawalStop } from '@saccosphere/api-client'
 import { useMembershipBySacco } from '../../hooks/useMembership'
+import { useOrgWords } from '../../hooks/useOrgWords'
 import { useSaccoCapabilities, withdrawBlockedReason } from '../../hooks/useSaccoCapabilities'
 import { useFeePreview, useWithdrawSavings, useWithdrawalStatus } from '../../hooks/usePayment'
 import { useCurrentUser } from '../../store/useAuthStore'
@@ -38,6 +39,7 @@ export default function WithdrawScreen() {
   const { data: membership } = useMembershipBySacco(slug ?? '')
   const user = useCurrentUser()
   const { capabilities } = useSaccoCapabilities(membership?.sacco_id)
+  const { say } = useOrgWords(membership?.sacco_id)
   const blockedReason = withdrawBlockedReason(capabilities)
 
   const savingsQuery = useQuery({
@@ -90,7 +92,7 @@ export default function WithdrawScreen() {
             return
           }
           const code = err?.code
-          const message = (code && WITHDRAWAL_ERROR_MESSAGES[code]) || err?.message || 'Please try again.'
+          const message = say((code && WITHDRAWAL_ERROR_MESSAGES[code]) || err?.message || 'Please try again.')
           const correlation = err?.correlationId ? `\n\nReference: ${err.correlationId}` : ''
           Alert.alert('Withdrawal failed', message + correlation)
         },

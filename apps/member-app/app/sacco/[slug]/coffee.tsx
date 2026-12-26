@@ -25,7 +25,7 @@ export default function MyCoffeeScreen() {
       title="My coffee"
       subtitle={membership?.sacco_name}
       loading={loading || query.isLoading}
-      error={!loading && !membership ? 'You are not an active member of this SACCO.' : query.isError ? errorText(query.error, 'Could not load your coffee records.') : null}
+      error={!loading && !membership ? 'You are not an active member here.' : query.isError ? errorText(query.error, 'Could not load your coffee records.') : null}
       refreshing={query.isRefetching}
       onRefresh={() => { void query.refetch() }}
     >

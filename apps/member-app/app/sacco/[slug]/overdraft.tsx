@@ -40,12 +40,12 @@ export default function MyOverdraftScreen() {
       title="My overdraft"
       subtitle={membership?.sacco_name}
       loading={loading || query.isLoading}
-      error={!loading && !membership ? 'You are not an active member of this SACCO.' : query.isError ? errorText(query.error, 'Could not load your overdraft.') : null}
+      error={!loading && !membership ? 'You are not an active member here.' : query.isError ? errorText(query.error, 'Could not load your overdraft.') : null}
       refreshing={query.isRefetching}
       onRefresh={() => { void query.refetch() }}
     >
-      {query.data && !facility ? <Card><Muted>You have no overdraft. Ask your SACCO if you would like one; it is repaid from your salary.</Muted></Card> : null}
-      {facility && !active ? <Card><Muted>Your overdraft is waiting for approval by your SACCO.</Muted></Card> : null}
+      {query.data && !facility ? <Card><Muted>You have no overdraft. Ask at the office if you would like one; it is repaid from your salary.</Muted></Card> : null}
+      {facility && !active ? <Card><Muted>Your overdraft is waiting for approval.</Muted></Card> : null}
       {facility && active ? (
         <>
           <Card title="Your overdraft">

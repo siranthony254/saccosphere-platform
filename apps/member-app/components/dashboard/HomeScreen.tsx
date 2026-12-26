@@ -478,7 +478,7 @@ function SingleSaccoDashboard({
         {savings && <><InfoRow
           label="BOSA savings"
           value={money(membership.bosa_balance)}
-          hint={{ title: 'BOSA savings', text: 'Back-Office Service Activity — your core, locked-in SACCO savings. These build toward your dividends and loan limit, but you can’t withdraw them on demand like a bank account.' }}
+          hint={{ title: 'BOSA savings', text: 'Back-Office Service Activity — your core, locked-in savings. These build toward your dividends and loan limit, but you can’t withdraw them on demand like a bank account.' }}
         />
         <InfoRow
           label="FOSA savings"

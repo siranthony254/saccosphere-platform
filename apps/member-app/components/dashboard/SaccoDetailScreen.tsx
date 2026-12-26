@@ -11,6 +11,7 @@ import { CardBackdrop } from '../ui/CardBackdrop'
 import { InfoTip } from '../ui/InfoTip'
 import { usePreferencesStore } from '../../store/usePreferencesStore'
 import { useTheme } from '../../theme/ThemeProvider'
+import { forOrg } from '../../lib/orgWords'
 
 export default function SaccoDetailScreen() {
   const { colors: c } = useTheme()
@@ -39,7 +40,7 @@ export default function SaccoDetailScreen() {
   if (!membership) return (
     <DeepSpaceBackground>
       <View className="flex-1 items-center justify-center px-8">
-        <Text className="text-xs" style={{ color: c.textMuted }}>Membership not found for this SACCO.</Text>
+        <Text className="text-xs" style={{ color: c.textMuted }}>Membership not found.</Text>
       </View>
     </DeepSpaceBackground>
   )
@@ -103,10 +104,10 @@ export default function SaccoDetailScreen() {
         <View className="mx-4 mb-3 rounded-2xl p-4" style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
           <Text className="text-xs font-semibold mb-3" style={{ color: c.text }}>Account breakdown</Text>
           {[
-            { label: 'BOSA savings', value: membership.bosa_balance, hint: { title: 'BOSA savings', text: 'Back-Office Service Activity — your core, locked-in SACCO savings. These build toward your dividends and loan limit, but you can’t withdraw them on demand like a bank account.' } },
+            { label: 'BOSA savings', value: membership.bosa_balance, hint: { title: 'BOSA savings', text: 'Back-Office Service Activity — your core, locked-in savings. These build toward your dividends and loan limit, but you can’t withdraw them on demand like a bank account.' } },
             { label: 'FOSA savings', value: membership.fosa_balance, hint: { title: 'FOSA savings', text: 'Front-Office Service Activity — a withdrawable savings account, like a current account. You can deposit and withdraw this one anytime, unlike your BOSA savings.' } },
             { label: 'Share capital', value: membership.share_capital, hint: undefined },
-          ].filter(row=>row.label==='Share capital'?shares:savings).map((row, i, arr) => (
+          ].filter(row=>row.label==='Share capital'?shares:savings).map(row => row.hint ? { ...row, hint: { ...row.hint, text: forOrg(row.hint.text, terms) } } : row).map((row, i, arr) => (
             <View
               key={row.label}
               className="flex-row justify-between py-2.5"

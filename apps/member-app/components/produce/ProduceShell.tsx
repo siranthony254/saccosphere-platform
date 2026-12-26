@@ -72,7 +72,7 @@ export function Muted({ children }: { children: ReactNode }) {
 
 export function errorText(error: unknown, fallback: string) {
   const status = (error as { status?: number } | null)?.status
-  if (status === 403 || status === 404) return 'This is not available for this SACCO.'
+  if (status === 403 || status === 404) return 'This is not available here.'
   const message = (error as { message?: unknown } | null)?.message
   return typeof message === 'string' && message ? message : fallback
 }

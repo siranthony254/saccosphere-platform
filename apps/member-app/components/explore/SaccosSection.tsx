@@ -13,6 +13,12 @@ import { ASSISTANT_CLEARANCE } from '../AssistantButton'
 import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
 import { useTheme } from '../../theme/ThemeProvider'
+import { organisationProfiles, type OrganisationType } from '@saccosphere/schemas'
+
+/** The shared Explore list holds every kind of organisation the platform has
+ *  switched on, so its words stay general and each card says what it is. */
+const typeOf = (s: { organisation_type?: string }) => (s.organisation_type ?? 'SACCO') as OrganisationType
+const typeLabel = (t: string) => organisationProfiles[t as OrganisationType]?.label ?? t
 
 
 export function SaccosSection() {
@@ -20,6 +26,7 @@ export function SaccosSection() {
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [sector, setSector] = useState('All')
+  const [orgType, setOrgType] = useState('All')
 
   // Debounce search to reduce API calls
   useEffect(() => {
@@ -36,7 +43,9 @@ export function SaccosSection() {
   const { data: memberships } = useMemberships()
   const activeMemberships = getActiveMemberships(memberships ?? [])
   const memberSaccoSlugs = new Set(activeMemberships.map(m => m.sacco_slug))
-  const visibleSaccos = saccos?.filter(sacco => !memberSaccoSlugs.has(sacco.slug)) ?? []
+  const types = useMemo(() => Array.from(new Set((saccos ?? []).map(typeOf))).sort(), [saccos])
+  const onlySaccos = types.length <= 1 && (types[0] ?? 'SACCO') === 'SACCO'
+  const visibleSaccos = saccos?.filter(sacco => !memberSaccoSlugs.has(sacco.slug) && (orgType === 'All' || typeOf(sacco) === orgType)) ?? []
   const recentlyViewed = useRecentlyViewedStore((s) => s.items).filter((item) => !memberSaccoSlugs.has(item.slug))
 
   // Extract unique sectors from loaded SACCOs
@@ -78,14 +87,14 @@ export function SaccosSection() {
 
       {/* Header */}
       <View style={{ paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
-        <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Find a SACCO</Text>
-        <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 2 }}>{saccos?.length} SACCOs · All SASRA regulated</Text>
+        <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>{onlySaccos ? 'Find a SACCO' : 'Find an organisation to join'}</Text>
+        <Text style={{ color: c.textMuted, fontSize: 13, marginTop: 2 }}>{onlySaccos ? `${saccos?.length ?? 0} SACCOs` : `${saccos?.length ?? 0} to choose from · ${types.map(t => organisationProfiles[t]?.plural ?? t).join(', ')}`}</Text>
       </View>
 
       {/* Member SACCOs section */}
       {activeMemberships.length > 0 && (
         <View style={{ paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: c.border }}>
-          <Text style={{ color: c.text, fontSize: 13, fontWeight: '600', marginBottom: 10 }}>Your SACCOs</Text>
+          <Text style={{ color: c.text, fontSize: 13, fontWeight: '600', marginBottom: 10 }}>{onlySaccos ? 'Your SACCOs' : 'Your memberships'}</Text>
           {activeMemberships.map(membership => (
             <TouchableOpacity
               key={membership.id}
@@ -107,6 +116,17 @@ export function SaccosSection() {
         </View>
       )}
 
+      {/* Organisation type pills, only when more than one type is listed */}
+      {types.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 8, gap: 8 }}>
+          {['All', ...types].map(t => (
+            <TouchableOpacity key={t} accessibilityRole="button" accessibilityState={{ selected: orgType === t }} style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, borderWidth: 1, backgroundColor: orgType === t ? c.text : c.surface, borderColor: orgType === t ? c.text : c.border }} onPress={() => setOrgType(t)}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: orgType === t ? c.bg : c.textMuted }}>{t === 'All' ? 'All types' : organisationProfiles[t as OrganisationType]?.plural ?? t}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
+
       {/* Sector pills */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 12, gap: 8 }}>
         {sectors.map(s => (
@@ -123,7 +143,7 @@ export function SaccosSection() {
         ) : isError ? (
           <EmptyState
             icon="error"
-            title="Failed to load SACCOs"
+            title="Could not load the list"
             description="Check your connection and try again."
           >
             <TouchableOpacity onPress={() => refetch()} style={{ alignItems: 'center', paddingVertical: 8 }}>
@@ -133,8 +153,8 @@ export function SaccosSection() {
         ) : visibleSaccos.length === 0 ? (
           <EmptyState
             icon="search"
-            title="No SACCOs found"
-            description={search ? `Nothing matches "${search}". Try a different name, sector, or county.` : 'Try a different sector filter.'}
+            title="Nothing found"
+            description={search ? `Nothing matches "${search}". Try a different name, sector, or county.` : 'Try a different filter.'}
           />
         ) : visibleSaccos.map(sacco => (
           <TouchableOpacity
@@ -148,7 +168,7 @@ export function SaccosSection() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{sacco.name}</Text>
-                <Text style={{ color: c.textMuted, fontSize: 13 }}>{sacco.sector} · {sacco.county}</Text>
+                <Text style={{ color: c.textMuted, fontSize: 13 }}>{onlySaccos ? '' : `${typeLabel(typeOf(sacco))} · `}{sacco.sector} · {sacco.county}</Text>
               </View>
               <Badge
                 label={sacco.membership_type === 'open' ? 'Open' : 'Restricted'}

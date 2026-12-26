@@ -254,7 +254,8 @@ export const rulebook={
 
 const featureCode = (code:string)=>encodeURIComponent(required(code))
 const platformSwitch = z.object({
-  code:z.string(),label:z.string(),state:z.enum(['ON','OFF','PILOT']),pilot_sacco_ids:z.array(uid),
+  code:z.string(),kind:z.enum(['feature','organisation_type']).default('feature'),label:z.string(),
+  state:z.enum(['ON','OFF','PILOT']),pilot_sacco_ids:z.array(uid),
   note:z.string(),updated_at:z.string().nullable(),
 })
 const localSetting=z.object({code:z.string(),enabled:z.boolean(),reason:z.string()})

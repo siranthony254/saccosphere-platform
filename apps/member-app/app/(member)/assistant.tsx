@@ -36,7 +36,7 @@ export default function AssistantScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.surface }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 20 }}>
         <TouchableOpacity onPress={() => router.back()}><Text style={{ color: c.accent }}>Back</Text></TouchableOpacity>
-        <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>SACCO Assistant</Text>
+        <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Assistant</Text>
         {memberships.isLoading ? <ActivityIndicator /> : memberships.isError ? (
           <TouchableOpacity onPress={() => void memberships.refetch()}>
             <Text style={{ color: c.accent }}>Could not load memberships. Try again</Text>
@@ -138,7 +138,7 @@ function SaccoChat({ saccoId, name, switchSacco }: { saccoId: string; name: stri
             <Icon name="arrow-right" size={14} color={c.text} rotate={180} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>SACCO Assistant</Text>
+            <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>Assistant</Text>
             <TouchableOpacity disabled={!switchSacco || send.isPending} onPress={switchSacco}>
               <Text numberOfLines={1} style={{ color: c.accent }}>{name}{switchSacco ? ' · Switch' : ''}</Text>
             </TouchableOpacity>

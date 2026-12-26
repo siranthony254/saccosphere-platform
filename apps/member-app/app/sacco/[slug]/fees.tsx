@@ -12,7 +12,7 @@ export default function FeesScreen() {
       title="Fees and charges"
       subtitle={membership?.sacco_name}
       loading={loading || query.isLoading}
-      error={!loading && !membership ? 'You are not an active member of this SACCO.' : query.isError ? errorText(query.error, 'Could not load the fees.') : null}
+      error={!loading && !membership ? 'You are not an active member here.' : query.isError ? errorText(query.error, 'Could not load the fees.') : null}
       refreshing={query.isRefetching}
       onRefresh={() => { void query.refetch() }}
     >

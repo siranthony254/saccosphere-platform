@@ -2,7 +2,7 @@ import { StepUpModal } from '../../components/auth/StepUpModal'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { organisations } from '@saccosphere/api-client'
-import { organisationTypes, type OrganisationType } from '@saccosphere/schemas'
+import { organisationProfiles, organisationTypes, type OrganisationType } from '@saccosphere/schemas'
 import { Card } from '../../components/ui/Card'
 
 export function OrganisationChange({ id, current }: { id: string; current: OrganisationType }) {
@@ -10,7 +10,7 @@ export function OrganisationChange({ id, current }: { id: string; current: Organ
   const [reason, setReason] = useState('')
   const [licence, setLicence] = useState('')
   const [challenge, stepUp] = useState(false)
-  const licences = target==='MICROFINANCE'?['CREDIT_PROVIDER']:target==='COOPERATIVE'?['COMMISSIONER_ONLY']:['DT','NWDT','COMMISSIONER_ONLY']
+  const licences = target ? organisationProfiles[target].licences : []
   const preview = useMutation({ mutationFn: (type: OrganisationType) => organisations.preview(id, type, licence || undefined) })
   const request = useMutation({ mutationFn: ({type,code}:{type:OrganisationType;code?:string}) => organisations.request(id,type,reason,licence || undefined,code),
     onSuccess:()=>stepUp(false),
@@ -22,13 +22,13 @@ export function OrganisationChange({ id, current }: { id: string; current: Organ
   const busy = preview.isPending || request.isPending
   const result = preview.data
   return <Card title="Organisation type" className="my-4">
-    <p className="text-sm mb-3">Current type · {current}. Changes require a second super administrator.</p>
+    <p className="text-sm mb-3">Current type · {organisationProfiles[current]?.label ?? current}. Changes require a second super administrator. A type must be switched on under Feature switches first.</p>
     {request.data ? <p role="status">Waiting for a second approver · {request.data.approval_request_id}</p> :
       <div className="space-y-3 text-sm">
         <select className="border p-2 rounded" aria-label="New organisation type" disabled={busy} value={target}
           onChange={event => { setTarget(event.target.value as typeof target); preview.reset(); request.reset(); setReason(''); setLicence('') }}>
           <option value="">Choose new type</option>
-          {organisationTypes.filter(type => type !== current).map(type => <option key={type}>{type}</option>)}
+          {organisationTypes.filter(type => type !== current).map(type => <option key={type} value={type}>{organisationProfiles[type].label}</option>)}
         </select>
         {target && <select aria-label="New licence" className="ml-3 border p-2 rounded" value={licence} disabled={busy}
           onChange={e=>{setLicence(e.target.value);preview.reset();request.reset()}}>

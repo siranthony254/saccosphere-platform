@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { useMembershipBySacco } from '../../hooks/useMembership'
+import { useOrgWords } from '../../hooks/useOrgWords'
 import { useSaccoCapabilities, transferBlockedReason } from '../../hooks/useSaccoCapabilities'
 import { useLoans } from '../../hooks/useLoans'
 import { useInternalTransfer } from '../../hooks/usePayment'
@@ -39,6 +40,7 @@ export default function TransferScreen() {
   const { slug } = useLocalSearchParams<{ slug?: string }>()
   const { data: membership } = useMembershipBySacco(slug ?? '')
   const { capabilities } = useSaccoCapabilities(membership?.sacco_id)
+  const { say } = useOrgWords(membership?.sacco_id)
   const blockedReason = transferBlockedReason(capabilities)
 
   const savingsQuery = useQuery({
@@ -124,7 +126,7 @@ export default function TransferScreen() {
       {
         onSuccess: (res) => setResult(res),
         onError: (err: any) => {
-          const message = (err?.code && TRANSFER_ERROR_MESSAGES[err.code]) || err?.message || 'Please try again.'
+          const message = say((err?.code && TRANSFER_ERROR_MESSAGES[err.code]) || err?.message || 'Please try again.')
           const correlation = err?.correlationId ? `\n\nReference: ${err.correlationId}` : ''
           Alert.alert('Transfer failed', message + correlation)
         },

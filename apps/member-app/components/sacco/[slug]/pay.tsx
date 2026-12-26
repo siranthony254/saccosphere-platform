@@ -16,11 +16,13 @@ import PaymentProcessingScreen from '../../payments/PaymentProcessingScreen'
 import { DeepSpaceBackground } from '../../DeepSpaceBackground'
 import { useTheme } from '../../../theme/ThemeProvider'
 import { currencyCode } from '@saccosphere/config'
+import { useSlugOrgWords } from '../../../hooks/useOrgWords'
 
 
 export default function PayScreen() {
   const { colors: c } = useTheme()
   const { slug, type, loanId, step } = useLocalSearchParams<{ slug: string; type?: string; loanId?: string; step?: string }>()
+  const { say } = useSlugOrgWords(slug)
   const insets = useSafeAreaInsets()
   const isRepayment = type === 'repayment'
   const { data: membership, isLoading: membershipLoading } = useMembershipBySacco(slug)
@@ -81,7 +83,7 @@ export default function PayScreen() {
       return
     }
     if (!membership?.sacco_id) {
-      Alert.alert('SACCO loading', 'Please wait while we load your SACCO details.')
+      Alert.alert('Loading', say('Please wait while we load your SACCO details.'))
       return
     }
     if (!phoneNumber) {
@@ -158,7 +160,7 @@ export default function PayScreen() {
   if (unconfirmed) return (
     <DeepSpaceBackground>
       <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
-        <Text style={{ color: c.text }}>Payment status unconfirmed. Check your activity or contact your SACCO before trying again.</Text>
+        <Text style={{ color: c.text }}>{say('Payment status unconfirmed. Check your activity or contact your SACCO before trying again.')}</Text>
         <TouchableOpacity onPress={handleCancelPayment}><Text style={{ color: c.accent, paddingVertical: 18 }}>Back to account</Text></TouchableOpacity>
       </View>
     </DeepSpaceBackground>
@@ -268,10 +270,10 @@ export default function PayScreen() {
         >
           <Text style={{ color: c.text, fontSize: 22, fontWeight: '700', marginBottom: 6 }}>Bank transfer</Text>
           <Text style={{ color: c.textMuted, fontSize: 14, lineHeight: 21, marginBottom: 24 }}>
-            Use your SACCO bank instructions to complete this payment. The app will reflect the payment after the SACCO posts it.
+            {say('Use your SACCO bank instructions to complete this payment. The app will reflect the payment after the SACCO posts it.')}
           </Text>
           <View style={{ backgroundColor: c.surface, borderRadius: 20, borderWidth: 1, borderColor: c.border, padding: 16, marginBottom: 24 }}>
-            <BankRow label="SACCO" value={saccoName} />
+            <BankRow label={say("SACCO")} value={saccoName} />
             <BankRow label="Payment type" value={isRepayment ? 'Loan repayment' : 'Contribution'} />
             <BankRow label="Amount" value={`${currencyCode()} ${numericAmount.toLocaleString()}`} />
             {isRepayment && selectedLoan ? <BankRow label="Loan Reference" value={selectedLoan.ref} /> : null}
@@ -317,7 +319,7 @@ export default function PayScreen() {
         />
 
         <View style={{ backgroundColor: c.surface, borderRadius: 20, padding: 16, marginBottom: 32, borderWidth: 1, borderColor: c.border }}>
-          <BankRow label="SACCO" value={saccoName} />
+          <BankRow label={say("SACCO")} value={saccoName} />
           {isRepayment && next && <BankRow label={'Instalment ' + next.number + ' · ' + next.date} value={currencyCode() + ' ' + next.amount.toLocaleString()} />}
           {isRepayment && !validRepayment && <Text style={{ color: c.danger }}>Amount exceeds remaining payable instalments.</Text>}
           <BankRow label="Purpose" value={isRepayment ? 'Loan Repayment' : 'Saving Contribution'} />

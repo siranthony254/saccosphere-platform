@@ -38,7 +38,7 @@ export default function MyMilkScreen() {
       title="My milk"
       subtitle={membership?.sacco_name}
       loading={loading || query.isLoading}
-      error={!loading && !membership ? 'You are not an active member of this SACCO.' : query.isError ? errorText(query.error, 'Could not load your milk records.') : null}
+      error={!loading && !membership ? 'You are not an active member here.' : query.isError ? errorText(query.error, 'Could not load your milk records.') : null}
       refreshing={query.isRefetching}
       onRefresh={() => { void query.refetch() }}
     >
@@ -67,7 +67,7 @@ export default function MyMilkScreen() {
                   {Number(data.price.fee_per_litre) > 0 ? <Line label="Collection fee per litre" value={money(Number(data.price.fee_per_litre))} /> : null}
                   <Line label="Since" value={shortDate(data.price.effective_from)} />
                 </>
-              : <Muted>Your SACCO has not set a milk price yet.</Muted>}
+              : <Muted>No milk price has been set yet.</Muted>}
           </Card>
 
           <Card title="Farm supplies on credit">
