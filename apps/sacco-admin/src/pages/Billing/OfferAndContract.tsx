@@ -3,10 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { contracts } from '@saccosphere/api-client'
 import { RedWarning } from '@saccosphere/ui'
 import { StepUpModal } from '../../components/auth/StepUpModal'
+import { needsStepUp as needsCode } from '../../hooks/apiErrors'
 
 const input = 'rounded border p-2 text-sm'
 const kes = (v: string | null) => v == null ? 'to be agreed' : 'KES ' + Number(v).toLocaleString('en-KE', { minimumFractionDigits: 2 })
-const needsCode = (e: unknown) => (e as { status?: number })?.status === 428
 
 /** F-18: the SACCO's open offer (accepted by its officials) and its running contract. */
 export function OfferAndContract() {

@@ -2,17 +2,17 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { teller, type CounterAccount, type CounterRow, type Till } from '@saccosphere/api-client'
 import { RedWarning } from '@saccosphere/ui'
-import { currencyCode } from '@saccosphere/config'
+import { currencyCode, formatMoney } from '@saccosphere/config'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { useCapabilities } from '../../hooks/useCapabilities'
+import { errorMessage as message, needsStepUp as needsCode } from '../../hooks/apiErrors'
+import { StatTile } from '../../components/ui/StatTile'
 
 const input = 'rounded border p-2 text-sm'
 const button = 'rounded bg-violet-600 px-3 py-2 text-sm text-white disabled:opacity-50'
 const quiet = 'rounded border px-3 py-2 text-sm disabled:opacity-50'
-const message = (e: unknown) => (e as Error | null)?.message ?? ''
-const needsCode = (e: unknown) => (e as { status?: number })?.status === 428
 const cash = (v: string | null | undefined) =>
-  currencyCode() + ' ' + Number(v ?? 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  formatMoney(v ?? 0)
 const newKey = () => (globalThis.crypto?.randomUUID?.() ?? String(Date.now()) + Math.random().toString(16).slice(2))
 
 type Tab = 'till' | 'tills' | 'vault'
@@ -45,25 +45,17 @@ export function CashCounter() {
   </section>
 }
 
-function Tile({ title, value, note, strong }: { title: string; value: string; note?: string; strong?: boolean }) {
-  return <div className={'rounded border p-4 ' + (strong ? 'border-violet-300 bg-violet-50' : 'bg-white')}>
-    <p className="text-xs text-ink-muted">{title}</p>
-    <p className="text-lg font-semibold">{value}</p>
-    {note && <p className="text-xs text-ink-muted">{note}</p>}
-  </div>
-}
-
 function Warnings({ warnings, keys }: { warnings: Record<string, string>; keys: string[] }) {
   return <div className="grid gap-2">{keys.filter(k => warnings[k]).map(k => <RedWarning key={k}>{warnings[k]}</RedWarning>)}</div>
 }
 
 function TillTiles({ till }: { till: Till }) {
   return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-    <Tile title="Opening cash" value={cash(till.opening_float)}
+    <StatTile title="Opening cash" value={cash(till.opening_float)}
       note={Number(till.float_added) || Number(till.float_returned) ? `+${cash(till.float_added)} in, −${cash(till.float_returned)} back` : undefined} />
-    <Tile title="Cash taken in" value={cash(till.cash_in)} />
-    <Tile title="Cash paid out" value={cash(till.cash_out)} />
-    <Tile title="Should be in the till" value={cash(till.expected_cash)} strong />
+    <StatTile title="Cash taken in" value={cash(till.cash_in)} />
+    <StatTile title="Cash paid out" value={cash(till.cash_out)} />
+    <StatTile title="Should be in the till" value={cash(till.expected_cash)} tone="strong" />
   </div>
 }
 
@@ -258,7 +250,7 @@ function Tills() {
   const refresh = () => cache.invalidateQueries({ queryKey: ['teller'] })
   return <section className="grid gap-4">
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {branches.map(b => <Tile key={b.id} title={'Vault · ' + b.name} value={cash(b.vault_balance)} />)}
+      {branches.map(b => <StatTile key={b.id} title={'Vault · ' + b.name} value={cash(b.vault_balance)} />)}
     </div>
     <label className="flex items-center gap-2 text-sm">Day <input type="date" className={input} value={date} onChange={e => setDate(e.target.value)} />
       {date && <button className={quiet} onClick={() => setDate('')}>Today and open</button>}</label>
@@ -356,7 +348,7 @@ function Vault() {
   })
   return <section className="grid gap-4">
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {branches.map(b => <Tile key={b.id} title={'Vault · ' + b.name} value={cash(b.vault_balance)} />)}
+      {branches.map(b => <StatTile key={b.id} title={'Vault · ' + b.name} value={cash(b.vault_balance)} />)}
     </div>
     {list.data?.can.vault && <div className="grid max-w-2xl gap-2 rounded border border-violet-200 p-3 text-sm">
       <h3 className="font-medium">Move cash between the bank and a vault</h3>

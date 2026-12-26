@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { InfoTip } from '@saccosphere/ui'
-import { useMembers } from '../../hooks/useMembers'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Badge } from '../../components/ui/Badge'
 import { currencyCode } from '@saccosphere/config'
+import { MemberPicker } from '../../components/ui/MemberPicker'
 
 const CLAIM_STATUS_LABELS: Record<string, string> = {
   DOCUMENTS_PENDING: 'Needs documents',
@@ -21,38 +21,6 @@ const CLAIM_STATUS_VARIANT: Record<string, 'success' | 'warning' | 'violet'> = {
   PENDING_APPROVAL: 'warning',
   APPROVED: 'success',
   PAID: 'success',
-}
-
-function MemberPicker({ value, onChange, label }: { value: string; onChange: (id: string) => void; label?: string }) {
-  const [search, setSearch] = useState('')
-  const { data } = useMembers({ search: search || undefined })
-  return (
-    <div>
-      {label && <label className="text-ink-muted mb-1 block">{label}</label>}
-      <input
-        type="text"
-        placeholder="Search by email or member number"
-        value={value ? '' : search}
-        onChange={(e) => { setSearch(e.target.value); onChange('') }}
-        className="w-full p-2 border rounded bg-white"
-        disabled={!!value}
-      />
-      {value ? (
-        <div className="mt-1 flex items-center justify-between bg-surface-2 rounded px-2 py-1">
-          <span className="text-ink font-medium">Member selected</span>
-          <button type="button" onClick={() => onChange('')} className="text-violet-700 font-semibold">Change</button>
-        </div>
-      ) : search && (data?.results ?? []).length > 0 ? (
-        <div className="mt-1 space-y-1 max-h-28 overflow-y-auto">
-          {(data?.results ?? []).map((m: any) => (
-            <button type="button" key={m.id} onClick={() => onChange(m.id)} className="w-full text-left px-2 py-1 bg-surface-2 hover:bg-surface-1 rounded">
-              {m.first_name} {m.last_name} · {m.member_number}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  )
 }
 
 const RELATIONSHIPS = ['SELF', 'SPOUSE', 'CHILD', 'PARENT', 'OTHER'] as const

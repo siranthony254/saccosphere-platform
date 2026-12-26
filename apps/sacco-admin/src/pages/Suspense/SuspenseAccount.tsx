@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { InfoTip } from '@saccosphere/ui'
-import { useMembers } from '../../hooks/useMembers'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card } from '../../components/ui/Card'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { Badge } from '../../components/ui/Badge'
 import { currencyCode } from '@saccosphere/config'
+import { MemberPicker, type PickedMember } from '../../components/ui/MemberPicker'
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'violet'> = {
   UNMATCHED: 'warning',
@@ -15,43 +15,6 @@ const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'violet'> = {
   REFUNDED: 'violet',
 }
 
-type PickedMember = { id: string; label: string }
-
-function MemberPicker({ selected, setSelected }: { selected: PickedMember | null; setSelected: (v: PickedMember | null) => void }) {
-  const [search, setSearch] = useState('')
-  const { data: results } = useMembers({ search: search || undefined })
-  return (
-    <div>
-      <input
-        type="text"
-        placeholder="Search by name or member number"
-        value={selected ? '' : search}
-        onChange={(e) => { setSearch(e.target.value); setSelected(null) }}
-        className="w-full p-2 border border-ink-faint rounded text-xs bg-white"
-        disabled={!!selected}
-      />
-      {selected ? (
-        <div className="mt-1 flex items-center justify-between bg-surface-2 rounded px-2 py-1 text-xs">
-          <span className="text-ink font-medium">{selected.label}</span>
-          <button type="button" onClick={() => setSelected(null)} className="text-violet-700 font-semibold">Change</button>
-        </div>
-      ) : search && (results?.results ?? []).length > 0 ? (
-        <div className="mt-1 space-y-1 max-h-28 overflow-y-auto">
-          {(results?.results ?? []).map((m: any) => (
-            <button
-              type="button"
-              key={m.id}
-              onClick={() => setSelected({ id: m.id, label: `${m.first_name} ${m.last_name} · ${m.member_number}` })}
-              className="w-full text-left px-2 py-1 bg-surface-2 hover:bg-surface-1 rounded text-xs"
-            >
-              {m.first_name} {m.last_name} · {m.member_number}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  )
-}
 
 export function SuspenseAccount() {
   const queryClient = useQueryClient()

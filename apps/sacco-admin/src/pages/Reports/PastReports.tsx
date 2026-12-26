@@ -3,11 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { reportArchive, type ArchivedReport, type ReportKind } from '@saccosphere/api-client'
 import { RedWarning } from '@saccosphere/ui'
 import { StepUpModal } from '../../components/auth/StepUpModal'
+import { errorMessage as message, needsStepUp as needsCode } from '../../hooks/apiErrors'
 
 const input = 'rounded border p-2 text-sm'
 const button = 'rounded bg-violet-600 px-3 py-2 text-sm text-white disabled:opacity-50'
-const needsCode = (e: unknown) => (e as { status?: number })?.status === 428
-const message = (e: unknown) => (e as Error | null)?.message ?? ''
 const size = (bytes: number) => bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB'
 const number = (v: string) => Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })
 

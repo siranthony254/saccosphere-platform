@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { InfoTip } from '@saccosphere/ui'
-import { useMembers } from '../../hooks/useMembers'
 import { ModuleGate } from '../../components/ui/ModuleGate'
 import { currencyCode } from '@saccosphere/config'
 import { useFeature } from '../../hooks/useCapabilities'
+import { MemberPicker, type PickedMember } from '../../components/ui/MemberPicker'
 
 type PayoutDest = 'FOSA' | 'BOSA' | 'MPESA' | 'DIRECT'
 const DEST_LABEL: Record<string, string> = {
@@ -16,50 +16,6 @@ const PAYOUT_LABEL: Record<string, string> = {
   NOT_SENT: 'Not sent yet', SENT: 'Sent, waiting for M-Pesa', PAID: 'Paid', FAILED: 'Refused by M-Pesa',
 }
 
-type PickedMember = { id: string; memberNumber: string; label: string }
-
-function MemberPicker({
-  search, setSearch, selected, setSelected, placeholder = 'Search by name or member number',
-}: {
-  search: string
-  setSearch: (v: string) => void
-  selected: PickedMember | null
-  setSelected: (v: PickedMember | null) => void
-  placeholder?: string
-}) {
-  const { data: results } = useMembers({ search: search || undefined })
-  return (
-    <div>
-      <input
-        type="text"
-        placeholder={placeholder}
-        value={selected ? '' : search}
-        onChange={(e) => { setSearch(e.target.value); setSelected(null) }}
-        className="w-full p-2 border rounded bg-white"
-        disabled={!!selected}
-      />
-      {selected ? (
-        <div className="mt-1 flex items-center justify-between bg-surface-2 rounded px-2 py-1">
-          <span className="text-ink font-medium">{selected.label}</span>
-          <button type="button" onClick={() => setSelected(null)} className="text-violet-700 font-semibold">Change</button>
-        </div>
-      ) : search && (results?.results ?? []).length > 0 ? (
-        <div className="mt-1 space-y-1 max-h-28 overflow-y-auto">
-          {(results?.results ?? []).map((m: any) => (
-            <button
-              type="button"
-              key={m.id}
-              onClick={() => setSelected({ id: m.id, memberNumber: m.member_number, label: `${m.first_name} ${m.last_name} · ${m.member_number}` })}
-              className="w-full text-left px-2 py-1 bg-surface-2 hover:bg-surface-1 rounded"
-            >
-              {m.first_name} {m.last_name} · {m.member_number}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  )
-}
 
 export function AgriculturePack() {
   const queryClient = useQueryClient()

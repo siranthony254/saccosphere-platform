@@ -3,14 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { dairy, milkRowErrors, type DairySettings, type MilkRecord, type MilkRow, type SupplyItem } from '@saccosphere/api-client'
 import { RedWarning } from '@saccosphere/ui'
 import { StepUpModal } from '../../components/auth/StepUpModal'
-import { currencyCode } from '@saccosphere/config'
+import { currencyCode, formatMoney } from '@saccosphere/config'
+import { errorMessage as message, needsStepUp as needsCode } from '../../hooks/apiErrors'
+import { StatTile } from '../../components/ui/StatTile'
 
 const input = 'rounded border p-2 text-sm'
 const button = 'rounded bg-violet-600 px-3 py-2 text-sm text-white disabled:opacity-50'
 const quiet = 'rounded border px-3 py-2 text-sm disabled:opacity-50'
-const needsCode = (e: unknown) => (e as { status?: number })?.status === 428
-const message = (e: unknown) => (e as Error | null)?.message ?? ''
-const kes = (v: string | null | undefined) => currencyCode() + ' ' + Number(v ?? 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const kes = (v: string | null | undefined) => formatMoney(v ?? 0)
 const qty = (v: string) => Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Nairobi' })
 const label = (code: string) => ({ FEE: 'Cooperative fee', INSTALMENT: 'Loan instalments', SUPPLIES: 'Supplies on credit', ADVANCE: 'Advances', LEVY: 'Levies' } as Record<string, string>)[code] ?? code
@@ -86,11 +86,11 @@ function Today() {
       {!s.price && <RedWarning>No milk price is set. Milk can't be recorded until a price is approved.</RedWarning>}
       {s.pending_price && <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">A new price of {kes(s.pending_price.price_per_litre)} a litre from {s.pending_price.effective_from} is waiting for a second admin to approve it.</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile title="Milk accepted today" value={qty(s.today.accepted_litres) + ' L'} note={qty(s.today.rejected_litres) + ' L rejected · ' + s.today.farmers + ' farmers'} />
-        <Tile title="Milk this month" value={qty(s.month.accepted_litres) + ' L'} note={s.month.rejected_percent + '% rejected · ' + s.month.farmers + ' farmers'} />
-        <Tile title="Milk value this month" value={kes(s.month.milk_value)} note={'Fees ' + kes(s.month.fees)} />
-        <Tile title="Price today" value={s.price ? kes(s.price.price_per_litre) + ' / L' : 'Not set'} note={s.price ? 'Fee ' + kes(s.price.fee_per_litre) + ' / L' : ''} />
-        <Tile title="Supplies owed by farmers" value={kes(s.supplies_owed)} note="Recovered at the pay run" />
+        <StatTile title="Milk accepted today" value={qty(s.today.accepted_litres) + ' L'} note={qty(s.today.rejected_litres) + ' L rejected · ' + s.today.farmers + ' farmers'} />
+        <StatTile title="Milk this month" value={qty(s.month.accepted_litres) + ' L'} note={s.month.rejected_percent + '% rejected · ' + s.month.farmers + ' farmers'} />
+        <StatTile title="Milk value this month" value={kes(s.month.milk_value)} note={'Fees ' + kes(s.month.fees)} />
+        <StatTile title="Price today" value={s.price ? kes(s.price.price_per_litre) + ' / L' : 'Not set'} note={s.price ? 'Fee ' + kes(s.price.fee_per_litre) + ' / L' : ''} />
+        <StatTile title="Supplies owed by farmers" value={kes(s.supplies_owed)} note="Recovered at the pay run" />
       </div>
       {Object.keys(s.today.by_centre).length > 0 && <table className="w-full rounded border bg-white text-sm">
         <thead><tr className="text-left"><th className="p-2">Centre</th><th className="p-2">Session</th><th className="p-2">Accepted</th><th className="p-2">Rejected</th></tr></thead>
@@ -103,14 +103,6 @@ function Today() {
       </div>}
     </>}
   </section>
-}
-
-function Tile({ title, value, note }: { title: string; value: string; note?: string }) {
-  return <div className="rounded border bg-white p-4">
-    <p className="text-xs text-ink-muted">{title}</p>
-    <p className="text-lg font-semibold">{value}</p>
-    {note && <p className="text-xs text-ink-muted">{note}</p>}
-  </div>
 }
 
 const blankRow = (): MilkRow => ({ member_number: '', accepted_litres: '', rejected_litres: '', rejection_reason: '', grade: '' })

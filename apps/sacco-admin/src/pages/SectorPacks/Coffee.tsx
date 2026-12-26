@@ -3,14 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { coffee, milkRowErrors, type CoffeeSeason, type CoffeeSettings, type RoundPreview, type Weighing, type WeighingRow } from '@saccosphere/api-client'
 import { RedWarning } from '@saccosphere/ui'
 import { StepUpModal } from '../../components/auth/StepUpModal'
-import { currencyCode } from '@saccosphere/config'
+import { currencyCode, formatMoney } from '@saccosphere/config'
+import { errorMessage as message, needsStepUp as needsCode } from '../../hooks/apiErrors'
+import { StatTile } from '../../components/ui/StatTile'
 
 const input = 'rounded border p-2 text-sm'
 const button = 'rounded bg-violet-600 px-3 py-2 text-sm text-white disabled:opacity-50'
 const quiet = 'rounded border px-3 py-2 text-sm disabled:opacity-50'
-const needsCode = (e: unknown) => (e as { status?: number })?.status === 428
-const message = (e: unknown) => (e as Error | null)?.message ?? ''
-const kes = (v: string | null | undefined) => currencyCode() + ' ' + Number(v ?? 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const kes = (v: string | null | undefined) => formatMoney(v ?? 0)
 const kg = (v: string) => Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 }) + ' kg'
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Nairobi' })
 
@@ -71,14 +71,6 @@ function Start({ data }: { data: CoffeeSettings }) {
   </section>
 }
 
-function Tile({ title, value, note }: { title: string; value: string; note?: string }) {
-  return <div className="rounded border bg-white p-4">
-    <p className="text-xs text-ink-muted">{title}</p>
-    <p className="text-lg font-semibold">{value}</p>
-    {note && <p className="text-xs text-ink-muted">{note}</p>}
-  </div>
-}
-
 function Today() {
   const [date, setDate] = useState(today())
   const summary = useQuery({ queryKey: ['coffee', 'summary', date], queryFn: () => coffee.summary(date) })
@@ -90,11 +82,11 @@ function Today() {
       {!s.season && <RedWarning>No season yet. Open one under Seasons and pay before weighing cherry.</RedWarning>}
       {s.pending_round && <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">Round {s.pending_round.number} for {s.pending_round.grade.toLowerCase()} at {kes(s.pending_round.rate_per_kg)} a kg ({kes(s.pending_round.total_value)}) is waiting for a second admin to approve it.</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile title="Cherry weighed today" value={kg(s.today.kg)} note={s.today.farmers + ' farmers'} />
+        <StatTile title="Cherry weighed today" value={kg(s.today.kg)} note={s.today.farmers + ' farmers'} />
         {s.season && <>
-          <Tile title={'Season ' + s.season.name} value={kg(s.season.kg)} note={s.season.status_label + ' · ' + s.season.farmers + ' farmers'} />
-          <Tile title="Paid to farmers" value={kes(s.season.paid_to_farmers)} note={s.season.farmer_share_percent ? s.season.farmer_share_percent + '% of sales' : 'Sales not recorded yet'} />
-          <Tile title="Season sold for" value={s.season.sale_proceeds ? kes(s.season.sale_proceeds) : 'Not recorded'} note={s.season.costs ? 'Costs ' + kes(s.season.costs) : ''} />
+          <StatTile title={'Season ' + s.season.name} value={kg(s.season.kg)} note={s.season.status_label + ' · ' + s.season.farmers + ' farmers'} />
+          <StatTile title="Paid to farmers" value={kes(s.season.paid_to_farmers)} note={s.season.farmer_share_percent ? s.season.farmer_share_percent + '% of sales' : 'Sales not recorded yet'} />
+          <StatTile title="Season sold for" value={s.season.sale_proceeds ? kes(s.season.sale_proceeds) : 'Not recorded'} note={s.season.costs ? 'Costs ' + kes(s.season.costs) : ''} />
         </>}
       </div>
       {s.today.by_factory.length > 0 && <table className="w-full rounded border bg-white text-sm">

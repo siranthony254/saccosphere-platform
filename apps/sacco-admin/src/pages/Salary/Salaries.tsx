@@ -2,16 +2,16 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { salary, type SalaryLine, type SalaryRun, type SweepInstruction } from '@saccosphere/api-client'
 import { RedWarning } from '@saccosphere/ui'
-import { currencyCode } from '@saccosphere/config'
+import { currencyCode, formatMoney } from '@saccosphere/config'
 import { StepUpModal } from '../../components/auth/StepUpModal'
+import { errorMessage as message, needsStepUp as needsCode } from '../../hooks/apiErrors'
+import { StatTile } from '../../components/ui/StatTile'
 
 const input = 'rounded border p-2 text-sm'
 const button = 'rounded bg-violet-600 px-3 py-2 text-sm text-white disabled:opacity-50'
 const quiet = 'rounded border px-3 py-2 text-sm disabled:opacity-50'
-const message = (e: unknown) => (e as Error | null)?.message ?? ''
-const needsCode = (e: unknown) => (e as { status?: number })?.status === 428
 const cash = (v: string | null | undefined) =>
-  currencyCode() + ' ' + Number(v ?? 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  formatMoney(v ?? 0)
 const thisMonth = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Nairobi' }).slice(0, 7)
 
 /** F-27: an employer's salary file, paid into members' FOSA accounts after a second person approves.
@@ -117,13 +117,13 @@ function RunDetail({ id, canPrepare, onBack }: { id: string; canPrepare: boolean
     <button className={quiet + ' w-fit'} onClick={onBack}>← All salary runs</button>
     <h2 className="text-lg font-semibold">{run.employer.name} · {run.period} · {run.status_label}</h2>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <Tile title="Bank received" value={cash(run.amount_received)} note={'Ref ' + run.bank_reference} />
-      <Tile title="File adds up to" value={cash(run.file_total)} note={balanced ? 'Matches the bank' : 'Difference ' + cash(run.difference)} bad={!balanced} />
-      <Tile title={run.status === 'POSTED' ? 'Paid into FOSA' : 'Ready to pay in'} value={cash(run.status === 'POSTED' ? run.amounts.posted : run.amounts.ready)}
+      <StatTile title="Bank received" value={cash(run.amount_received)} note={'Ref ' + run.bank_reference} />
+      <StatTile title="File adds up to" value={cash(run.file_total)} note={balanced ? 'Matches the bank' : 'Difference ' + cash(run.difference)} tone={!balanced ? 'bad' : undefined} />
+      <StatTile title={run.status === 'POSTED' ? 'Paid into FOSA' : 'Ready to pay in'} value={cash(run.status === 'POSTED' ? run.amounts.posted : run.amounts.ready)}
         note={(run.status === 'POSTED' ? run.counts.posted : run.counts.ready) + ' members'} />
-      <Tile title="Set aside (Suspense)" value={cash(run.amounts.set_aside)} note={run.counts.problem ? run.counts.problem + ' rows need attention' : run.counts.set_aside + ' rows'} bad={run.counts.problem > 0} />
+      <StatTile title="Set aside (Suspense)" value={cash(run.amounts.set_aside)} note={run.counts.problem ? run.counts.problem + ' rows need attention' : run.counts.set_aside + ' rows'} tone={run.counts.problem > 0 ? 'bad' : undefined} />
     </div>
-    {run.status === 'POSTED' && run.sweep && <Tile title="Taken for loans and deductions" value={cash(run.swept_total)} note="From the salaries above, after each member's share" />}
+    {run.status === 'POSTED' && run.sweep && <StatTile title="Taken for loans and deductions" value={cash(run.swept_total)} note="From the salaries above, after each member's share" />}
     {run.sweep && (run.status === 'DRAFT' || run.status === 'PENDING_APPROVAL') && <SweepPreviewPanel runId={run.id} />}
     {!balanced && <RedWarning>The file does not add up to the amount the bank received. Check the file or the amount, then upload again. A run that does not add up cannot be sent.</RedWarning>}
     {run.status === 'PENDING_APPROVAL' && <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">Waiting for a second person to approve on the Maker-Checker page.</p>}
@@ -146,14 +146,6 @@ function RunDetail({ id, canPrepare, onBack }: { id: string; canPrepare: boolean
     <StepUpModal isOpen={asking} title="Confirm the salary run" description="Enter your verification code to send this salary run for approval."
       error={codeError} onClose={() => setAsking(false)} onSubmitCode={code => submit.mutate(code)} />
   </section>
-}
-
-function Tile({ title, value, note, bad }: { title: string; value: string; note?: string; bad?: boolean }) {
-  return <div className={'rounded border p-4 ' + (bad ? 'border-red-300 bg-red-50' : 'bg-white')}>
-    <p className="text-xs text-ink-muted">{title}</p>
-    <p className="text-lg font-semibold">{value}</p>
-    {note && <p className="text-xs text-ink-muted">{note}</p>}
-  </div>
 }
 
 function Line({ runId, line, editable, showTaken, onChange }: { runId: string; line: SalaryLine; editable: boolean; showTaken: boolean; onChange: (run: SalaryRun) => void }) {
