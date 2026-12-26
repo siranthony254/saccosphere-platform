@@ -1,6 +1,8 @@
 import { Agents } from './pages/Agents'
 import { AISettings } from './pages/AISettings'
 import { Branches } from './pages/Branches'
+import { CashCounter } from './pages/Teller/CashCounter'
+import { Salaries } from './pages/Salary/Salaries'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppShell } from './components/layout/AppShell'
@@ -90,6 +92,8 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: 'branches', element: <Branches /> },
+      { path: 'cash-counter', element: <CashCounter /> },
+      { path: 'salaries', element: <Salaries /> },
       { path: 'ai-settings', element: <AISettings /> },
       { path: 'agents', element: <Agents /> },
       { path: 'dashboard', element: <Dashboard /> },

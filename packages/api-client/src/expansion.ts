@@ -694,3 +694,135 @@ export const coffee={
     weighings:z.array(z.object({date:z.string(),factory:z.string(),grade:z.string(),kg:z.string()})),
   }))}).parse(await apiCall('GET',coffeeBase+'mine/',undefined,{saccoId:id(sacco)})),
 }
+
+// F-26: the branch cash counter (tills, cash at the counter, branch vaults).
+const money2=z.string().regex(/^-?\d+\.\d{2}$/)
+const shortBranch=z.object({id:uid,code:z.string(),name:z.string()})
+const counterRow=z.object({
+  id:uid,kind:z.enum(['DEPOSIT','WITHDRAWAL']),kind_label:z.string(),amount:money2,
+  status:z.enum(['COMPLETED','PENDING_APPROVAL','REJECTED','CANCELLED']),status_label:z.string(),receipt_number:z.string(),
+  member_number:z.string().nullable(),member_name:z.string().nullable(),account_type:z.string().nullable(),
+  depositor_name:z.string(),narrative:z.string(),approval_request_id:uid.nullable(),branch:shortBranch,
+  business_date:z.string(),created_at:z.string(),
+})
+const till=z.object({
+  id:uid,branch:shortBranch,till_number:z.number(),teller:z.object({id:z.string(),name:z.string().nullable()}),
+  opened_by:z.string().nullable(),business_date:z.string(),status:z.enum(['OPEN','CLOSED']),
+  opening_float:money2,float_added:money2,float_returned:money2,cash_in:money2,cash_out:money2,expected_cash:money2,
+  counted_cash:money2.nullable(),variance:money2.nullable(),variance_status:z.enum(['NONE','OPEN','RESOLVED']),
+  variance_note:z.string(),pending_withdrawals:z.number(),opened_at:z.string(),closed_at:z.string().nullable(),
+  transactions:z.array(counterRow).optional(),
+  moves:z.array(z.object({kind:z.string(),kind_label:z.string(),amount:money2,by:z.string().nullable(),at:z.string()})).optional(),
+})
+const tellerWarnings=z.record(z.string(),z.string())
+const counterAccount=z.object({
+  membership_id:uid,member_number:z.string().nullable(),name:z.string().nullable(),status:z.string(),status_label:z.string(),
+  home_branch:shortBranch.nullable(),
+  accounts:z.array(z.object({saving_id:uid,type:z.string(),status:z.string(),balance:money2,available:money2,
+    can_deposit:z.boolean(),can_withdraw:z.boolean()})),
+})
+const vaultMove=z.object({
+  id:uid,branch:shortBranch,kind:z.enum(['BANK_TO_VAULT','VAULT_TO_BANK']),kind_label:z.string(),amount:money2,
+  bank_reference:z.string(),note:z.string(),status:z.string(),status_label:z.string(),requested_by:z.string().nullable(),
+  approval_request_id:uid.nullable(),created_at:z.string(),
+})
+export type CounterRow=z.infer<typeof counterRow>
+export type Till=z.infer<typeof till>
+export type CounterAccount=z.infer<typeof counterAccount>
+export type VaultMoveRow=z.infer<typeof vaultMove>
+const tellerBase='/teller/'
+const cashAmount=(value:string)=>z.string().trim().regex(/^\d+(\.\d{1,2})?$/,'Enter an amount, for example 1500 or 1500.50').parse(value.replace(/,/g,''))
+export const teller={
+  myTill:async()=>z.object({till:till.nullable(),withdrawals_enabled:z.boolean(),warnings:tellerWarnings})
+    .parse(await apiCall('GET',tellerBase+'my-till/')),
+  findMember:async(q:string)=>z.array(counterAccount).parse(await apiCall('GET',tellerBase+'accounts/',undefined,{params:{q:required(q)}})),
+  deposit:async(body:{saving_id:string;amount:string;idempotency_key:string;depositor_name?:string;depositor_id_number?:string;narrative?:string})=>
+    counterRow.parse(await apiCall('POST',tellerBase+'deposits/',{...body,saving_id:id(body.saving_id),amount:cashAmount(body.amount)})),
+  withdraw:async(body:{saving_id:string;amount:string;idempotency_key:string;id_checked:boolean;narrative?:string},code?:string)=>
+    counterRow.parse(await apiCall('POST',tellerBase+'withdrawals/',{...body,saving_id:id(body.saving_id),amount:cashAmount(body.amount),
+      ...(code?{verification_code:code}:{})})),
+  tills:async(params:{date?:string;branch_id?:string}={})=>z.object({
+    tills:z.array(till),branches:z.array(shortBranch.extend({vault_balance:money2})),
+    can:z.object({supervise:z.boolean(),vault:z.boolean(),transact:z.boolean()}),warnings:tellerWarnings,
+  }).parse(await apiCall('GET',tellerBase+'tills/',undefined,{params})),
+  till:async(key:string)=>till.parse(await apiCall('GET',tellerBase+'tills/'+id(key)+'/')),
+  openTill:async(body:{branch_id:string;teller_id:string;opening_float:string})=>
+    till.parse(await apiCall('POST',tellerBase+'tills/',{branch_id:id(body.branch_id),teller_id:id(body.teller_id),opening_float:cashAmount(body.opening_float)})),
+  moveCash:async(key:string,body:{kind:'TOP_UP'|'DROP';amount:string})=>
+    till.parse(await apiCall('POST',tellerBase+'tills/'+id(key)+'/cash/',{...body,amount:cashAmount(body.amount)})),
+  closeTill:async(key:string,counted_cash:string)=>
+    till.parse(await apiCall('POST',tellerBase+'tills/'+id(key)+'/close/',{counted_cash:cashAmount(counted_cash)})),
+  explain:async(key:string,note:string)=>till.parse(await apiCall('POST',tellerBase+'tills/'+id(key)+'/explain/',{note:required(note)})),
+  tellers:async()=>z.array(z.object({id:uid,name:z.string().nullable(),has_open_till:z.boolean()})).parse(await apiCall('GET',tellerBase+'tellers/')),
+  vaultMoves:async()=>z.array(vaultMove).parse(await apiCall('GET',tellerBase+'vault-moves/')),
+  askVaultMove:async(body:{branch_id:string;kind:'BANK_TO_VAULT'|'VAULT_TO_BANK';amount:string;bank_reference:string;note?:string},code?:string)=>
+    vaultMove.parse(await apiCall('POST',tellerBase+'vault-moves/',{...body,branch_id:id(body.branch_id),amount:cashAmount(body.amount),
+      bank_reference:required(body.bank_reference),...(code?{verification_code:code}:{})})),
+}
+
+// F-27: salary processing - an employer's salary file paid into members' FOSA accounts.
+const salaryCounts=z.object({ready:z.number(),problem:z.number(),set_aside:z.number(),posted:z.number()})
+const salaryAmounts=z.object({ready:money2,problem:money2,set_aside:money2,posted:money2})
+const salaryLine=z.object({
+  id:uid,row_number:z.number(),payroll_number:z.string(),name_on_file:z.string(),amount:money2,
+  status:z.enum(['READY','PROBLEM','SET_ASIDE','POSTED']),status_label:z.string(),problem:z.string(),
+  member_number:z.string().nullable(),member_name:z.string().nullable(),
+  swept:money2.optional(),
+  sweep_items:z.array(z.object({kind:z.enum(['LOAN','BOSA','SHARE_CAPITAL']),kind_label:z.string(),wanted:money2,amount:money2,
+    status:z.enum(['TAKEN','SKIPPED']),note:z.string()})).optional(),
+})
+const salaryRun=z.object({
+  id:uid,employer:named,period:z.string(),bank_reference:z.string(),amount_received:money2,file_name:z.string(),
+  status:z.enum(['DRAFT','PENDING_APPROVAL','POSTED','REJECTED','CANCELLED']),status_label:z.string(),
+  file_total:money2,difference:money2,counts:salaryCounts,amounts:salaryAmounts,approval_request_id:uid.nullable(),
+  created_by:z.string().nullable(),created_at:z.string(),posted_at:z.string().nullable(),
+  lines:z.array(salaryLine).optional(),warnings:z.record(z.string(),z.string()).optional(),
+  sweep:z.boolean().default(false),swept_total:money2.optional(),
+})
+// F-28: the salary sweep - what members owe is taken from each salary, leaving them their share.
+const sweepPlanItem=z.object({kind:z.enum(['LOAN','BOSA','SHARE_CAPITAL']),label:z.string(),wanted:money2,amount:money2,note:z.string()})
+const sweepPreview=z.object({
+  sweep:z.boolean(),warning:z.string().optional(),keep_percent:money2.optional(),total_to_take:money2,
+  lines:z.array(z.object({line_id:uid,payroll_number:z.string(),name_on_file:z.string(),amount:money2,room:money2,
+    to_take:money2,keeps:money2,items:z.array(sweepPlanItem)})),
+})
+const sweepInstruction=z.object({
+  id:uid,member_number:z.string(),member_name:z.string(),destination:z.enum(['BOSA','SHARE_CAPITAL']),destination_label:z.string(),
+  amount:money2,consent_reference:z.string(),status:z.enum(['ACTIVE','ENDED']),created_at:z.string(),
+  ended_at:z.string().nullable(),end_reason:z.string(),
+})
+export type SalaryRun=z.infer<typeof salaryRun>
+export type SalaryLine=z.infer<typeof salaryLine>
+export type SweepPreview=z.infer<typeof sweepPreview>
+export type SweepInstruction=z.infer<typeof sweepInstruction>
+const salaryBase='/salary/runs/'
+export const salary={
+  runs:async()=>z.object({runs:z.array(salaryRun),employers:z.array(named),can_prepare:z.boolean(),warnings:z.record(z.string(),z.string()),
+    can_manage_sweep:z.boolean().default(false),sweep_available:z.boolean().default(false),keep_percent:money2.optional()})
+    .parse(await apiCall('GET',salaryBase)),
+  run:async(key:string)=>salaryRun.parse(await apiCall('GET',salaryBase+id(key)+'/')),
+  upload:async(body:{employer_id:string;period:string;bank_reference:string;amount_received:string;file:File;sweep?:boolean})=>{
+    const form=new FormData()
+    form.append('employer_id',id(body.employer_id))
+    form.append('period',period(body.period))
+    form.append('bank_reference',required(body.bank_reference))
+    form.append('amount_received',cashAmount(body.amount_received))
+    form.append('file',body.file)
+    form.append('sweep',body.sweep===false?'false':'true')
+    return salaryRun.parse(await apiCall('POST',salaryBase,form))
+  },
+  match:async(run:string,line:string,member_number:string)=>
+    salaryRun.parse(await apiCall('POST',salaryBase+id(run)+'/lines/'+id(line)+'/match/',{member_number:required(member_number)})),
+  setAside:async(run:string,line:string,reason:string)=>
+    salaryRun.parse(await apiCall('POST',salaryBase+id(run)+'/lines/'+id(line)+'/set-aside/',{reason:required(reason)})),
+  submit:async(run:string,code?:string)=>salaryRun.parse(await apiCall('POST',salaryBase+id(run)+'/submit/',code?{verification_code:code}:{})),
+  cancel:async(run:string)=>salaryRun.parse(await apiCall('POST',salaryBase+id(run)+'/cancel/')),
+  sweepPreview:async(run:string)=>sweepPreview.parse(await apiCall('GET',salaryBase+id(run)+'/sweep-preview/')),
+  instructions:async(status:'ACTIVE'|'ENDED'='ACTIVE')=>z.object({instructions:z.array(sweepInstruction)})
+    .parse(await apiCall('GET','/salary/sweep/instructions/?status='+status)).instructions,
+  setInstruction:async(body:{member_number:string;destination:'BOSA'|'SHARE_CAPITAL';amount:string;consent_reference:string})=>
+    sweepInstruction.parse(await apiCall('POST','/salary/sweep/instructions/',{member_number:required(body.member_number),
+      destination:body.destination,amount:cashAmount(body.amount),consent_reference:required(body.consent_reference)})),
+  endInstruction:async(key:string,reason:string)=>
+    sweepInstruction.parse(await apiCall('POST','/salary/sweep/instructions/'+id(key)+'/end/',{reason:required(reason)})),
+}

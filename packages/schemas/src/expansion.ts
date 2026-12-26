@@ -72,4 +72,8 @@ export const availableApis = {
   reportArchive: true,
   dairy: true,
   coffee: true,
+  // F-26: the branch cash counter (/teller/ routes).
+  teller: true,
+  // F-27: salary processing (/salary/ routes).
+  salary: true,
 } as const

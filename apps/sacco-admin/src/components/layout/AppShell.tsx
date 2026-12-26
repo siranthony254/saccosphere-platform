@@ -54,6 +54,8 @@ export function AppShell() {
   const allowed = (path: string) => canOpen(path, adminPermissions)
   const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | null; description: string }[] = [
     ...(access?.admin_permissions?.includes('BRANCH_VIEW') ? [{ path: '/branches', label: 'Branches', icon: 'users' as IconName, badge: null, description: 'Branches' }] : []),
+    ...(access?.admin_permissions?.some(code => code === 'TELLER_TRANSACT' || code === 'TELLER_VIEW') ? [{ path: '/cash-counter', label: 'Cash counter', icon: 'banknote' as IconName, badge: null, description: 'Cash deposits and withdrawals at the branch, tills and the branch vault.' }] : []),
+    ...(access?.admin_permissions?.includes('SALARY_RUN_VIEW') ? [{ path: '/salaries', label: 'Salaries into FOSA', icon: 'banknote' as IconName, badge: null, description: "An employer's salary file, paid into each member's FOSA account after a second person approves." }] : []),
     ...(access?.admin_permissions?.includes('AI_SETTINGS_VIEW') ? [{ path: '/ai-settings', label: 'AI usage and limits', icon: 'users' as IconName, badge: null, description: 'AI usage and limits' }] : []),
     ...(access?.admin_permissions?.includes('RULEBOOK_VIEW') ? [{ path: '/settings/rules', label: 'Rule book', icon: 'shield-check' as IconName, badge: null, description: 'The rules your SACCO follows: notice periods, complaint deadlines and loan limits. You can make legal rules stricter, never looser.' }] : []),
     ...(access?.admin_permissions?.includes('AGENT_VIEW') ? [{ path: '/agents', label: 'Agents', icon: 'users' as IconName, badge: null, description: 'Agents' }] : []),

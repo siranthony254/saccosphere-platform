@@ -423,6 +423,9 @@ export const APPROVAL_ACTION_TYPE_LABELS: Record<string, string> = {
   SACCO_REPORT_REMOVAL: 'Remove a kept past report',
   DAIRY_PRICE_CHANGE: 'Dairy milk price change',
   COFFEE_PAY_ROUND: 'Coffee pay round',
+  TELLER_CASH_WITHDRAWAL: 'Cash withdrawal at the counter',
+  VAULT_CASH_MOVE: 'Cash moved between the bank and a branch vault',
+  SALARY_RUN_POST: 'Salary run paid into FOSA accounts',
 }
 
 // Matches approvals.serializers.ApprovalRequestSerializer exactly -

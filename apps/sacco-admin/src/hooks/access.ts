@@ -5,7 +5,7 @@ const pageFeatures: Record<string, string> = {
   '/dividends': 'DIVIDENDS', '/governance': 'GOVERNANCE', '/checkoff': 'CHECKOFF',
   '/loans': 'LOANS', '/collections': 'LOANS', '/insider-lending': 'LOANS', '/disbursements': 'LOANS',
   '/external-guarantors': 'GUARANTORS', '/exits': 'MEMBER_EXIT', '/dormancy': 'SAVINGS',
-  '/reports/sasra': 'SASRA_RETURNS',
+  '/reports/sasra': 'SASRA_RETURNS', '/cash-counter': 'TELLER', '/salaries': 'SALARY_PROCESSING',
 }
 
 export function pageEnabled(data: CapabilityExtras | undefined, path: string) {
@@ -40,6 +40,7 @@ const pages: Record<string, string[]> = {
   '/lending':['LENDING_ASSET_VIEW','INCOME_VERIFICATION_VIEW','LOAN_TRANCHE_VIEW','LENDING_DATA_TAPE_EXPORT'],
   '/branches':['BRANCH_VIEW'], '/agents':['AGENT_VIEW'], '/ai-settings':['AI_SETTINGS_VIEW'], '/settings/rules':['RULEBOOK_VIEW'],
   '/reports/archive':['REPORT_ARCHIVE_VIEW'], '/agriculture/dairy':['AGRICULTURE_DAIRY_VIEW'], '/agriculture/coffee':['AGRICULTURE_COFFEE_VIEW'],
+  '/cash-counter':['TELLER_TRANSACT','TELLER_VIEW'], '/salaries':['SALARY_RUN_VIEW'],
 }
 const sectors = ['agriculture','transport','education','healthcare','government','technology','finance','retail','treasury','welfare']
 
@@ -52,6 +53,8 @@ export function canOpen(path:string, permissions?:string[]) {
   if (key === '/reports/archive' && !availableApis.reportArchive) return false
   if (key === '/agriculture/dairy' && !availableApis.dairy) return false
   if (key === '/agriculture/coffee' && !availableApis.coffee) return false
+  if (key === '/cash-counter' && !availableApis.teller) return false
+  if (key === '/salaries' && !availableApis.salary) return false
   if (!permissions?.length) return false
   if (!key || key === '/dashboard') return true
   if (key.startsWith('/members/') && key !== '/members/add') return permissions.includes('MEMBER_DETAIL_VIEW')
