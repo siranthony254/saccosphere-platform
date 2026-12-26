@@ -12,6 +12,8 @@ export type LoanType = {
   requires_guarantors: boolean
   min_guarantors: number
   is_active: boolean
+  salary_advance: boolean
+  pays_into_fosa: boolean
 }
 
 export type LoanTypeInput = {
@@ -24,6 +26,8 @@ export type LoanTypeInput = {
   requires_guarantors?: boolean
   min_guarantors?: number
   is_active?: boolean
+  salary_advance?: boolean
+  pays_into_fosa?: boolean
 }
 
 export function useLoanTypesList(saccoId?: string) {

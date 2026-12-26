@@ -4100,6 +4100,9 @@ export const api = {
         requires_guarantors: !!item.requires_guarantors,
         min_guarantors: Number(item.min_guarantors ?? 0),
         is_active: item.is_active !== false,
+        // F-29: salary advances paid into FOSA.
+        salary_advance: !!item.salary_advance,
+        pays_into_fosa: !!item.pays_into_fosa,
       }))
     },
 
@@ -4113,6 +4116,8 @@ export const api = {
       requires_guarantors?: boolean
       min_guarantors?: number
       is_active?: boolean
+      salary_advance?: boolean
+      pays_into_fosa?: boolean
     }) => apiCall<any>('POST', '/services/loan-types/', data),
 
     updateLoanType: (
@@ -4127,6 +4132,8 @@ export const api = {
         requires_guarantors: boolean
         min_guarantors: number
         is_active: boolean
+        salary_advance: boolean
+        pays_into_fosa: boolean
       }>,
     ) => apiCall<any>('PATCH', `/services/loan-types/${uuid(id)}/`, data),
 

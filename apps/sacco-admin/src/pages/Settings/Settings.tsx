@@ -1,4 +1,4 @@
-import { usePermission } from '../../hooks/useCapabilities'
+import { usePermission, useFeature } from '../../hooks/useCapabilities'
 import { settingsForm } from '../../hooks/settingsForm'
 import { useState, useEffect } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
@@ -331,6 +331,8 @@ const EMPTY_LT = {
   requires_guarantors: false,
   min_guarantors: '',
   is_active: true,
+  salary_advance: false,
+  pays_into_fosa: false,
 }
 
 function LoanTypesCard() {
@@ -340,6 +342,8 @@ function LoanTypesCard() {
   const create = useCreateLoanType()
   const update = useUpdateLoanType()
   const remove = useDeleteLoanType()
+  // F-29: salary advances and FOSA payouts are only for deposit-taking SACCOs.
+  const advances = useFeature('SALARY_ADVANCES').enabled
 
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState({ ...EMPTY_LT })
@@ -362,6 +366,8 @@ function LoanTypesCard() {
     requires_guarantors: boolean
     min_guarantors: number
     is_active: boolean
+    salary_advance: boolean
+    pays_into_fosa: boolean
   }) => {
     setEditingId(t.id)
     setFormError(null)
@@ -375,6 +381,8 @@ function LoanTypesCard() {
       requires_guarantors: t.requires_guarantors,
       min_guarantors: String(t.min_guarantors ?? ''),
       is_active: t.is_active,
+      salary_advance: t.salary_advance,
+      pays_into_fosa: t.pays_into_fosa,
     })
   }
 
@@ -394,6 +402,7 @@ function LoanTypesCard() {
       requires_guarantors: form.requires_guarantors,
       min_guarantors: form.requires_guarantors ? Number(form.min_guarantors || 1) : 0,
       is_active: form.is_active,
+      ...(advances ? { salary_advance: form.salary_advance, pays_into_fosa: form.pays_into_fosa } : {}),
     }
     const onError = (err: any) => setFormError(err?.message || 'Save failed.')
     if (editingId) {
@@ -432,6 +441,8 @@ function LoanTypesCard() {
                 {t.requires_guarantors && (
                   <span className="ml-1.5 text-[10px] text-violet-700">{t.min_guarantors} guarantor(s)</span>
                 )}
+                {t.salary_advance && <span className="ml-1.5 text-[10px] text-violet-700">salary advance</span>}
+                {t.pays_into_fosa && <span className="ml-1.5 text-[10px] text-violet-700">paid into FOSA</span>}
                 <span className="ml-2 text-[10px] text-ink-faint">
                   {t.interest_rate}% p.a. · {currencyCode()} {Number(t.min_amount).toLocaleString()}–{Number(t.max_amount).toLocaleString()} · up to {t.max_term_months} mo
                 </span>
@@ -541,6 +552,26 @@ function LoanTypesCard() {
             />
             Requires guarantors
           </label>
+          {advances && (
+            <label className="flex items-center gap-1.5 text-xs text-ink-muted">
+              <input
+                type="checkbox"
+                checked={form.salary_advance}
+                onChange={e => setForm(p => ({ ...p, salary_advance: e.target.checked, pays_into_fosa: e.target.checked || p.pays_into_fosa }))}
+              />
+              Salary advance
+            </label>
+          )}
+          {advances && (
+            <label className="flex items-center gap-1.5 text-xs text-ink-muted">
+              <input
+                type="checkbox"
+                checked={form.pays_into_fosa}
+                onChange={e => setForm(p => ({ ...p, pays_into_fosa: e.target.checked }))}
+              />
+              Pay into the member's FOSA account (not M-Pesa)
+            </label>
+          )}
           {form.requires_guarantors && (
             <div className="flex items-center gap-1.5">
               <label className="text-xs text-ink-muted">Min guarantors</label>
@@ -555,6 +586,13 @@ function LoanTypesCard() {
           )}
         </div>
 
+        {advances && form.salary_advance && (
+          <p className="mt-2 rounded border border-red-300 bg-red-50 p-2 text-[11px] text-red-700">
+            Only members whose recent salaries came into FOSA can take this, up to a share of those salaries. The share and
+            the number of salaries needed are placeholders in the rule book (Salaries) until your credit committee sets them.
+            Keep the term short: the instalment is taken from the next salary.
+          </p>
+        )}
         {formError && <p className="text-[11px] text-red-600 mt-2">{formError}</p>}
 
         <div className="flex items-center gap-2 mt-3">
