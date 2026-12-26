@@ -23,6 +23,7 @@ import { BillingTerms } from './pages/Billing/BillingTerms'
 import { Reports } from './pages/Reports/Reports'
 import { Settings } from './pages/Settings/Settings'
 import { RuleBook } from './pages/Settings/RuleBook'
+import { Fees } from './pages/Settings/Fees'
 import { MemberRequests } from './pages/Support/MemberRequests'
 import { ContactSaccoSphere } from './pages/Support/ContactSaccoSphere'
 import { KycReview } from './pages/Kyc/KycReview'
@@ -115,6 +116,7 @@ export const router = createBrowserRouter([
       { path: 'analytics/liquidity-npl', element: <LiquidityNPLDashboard /> },
       { path: 'settings', element: <Settings /> },
       { path: 'settings/rules', element: <RuleBook /> },
+      { path: 'settings/fees', element: <Fees /> },
       { path: 'member-requests', element: <MemberRequests /> },
       { path: 'contact-saccosphere', element: <ContactSaccoSphere /> },
       { path: 'kyc', element: <KycReview /> },

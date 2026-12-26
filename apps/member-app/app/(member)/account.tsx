@@ -197,7 +197,7 @@ export default function AccountScreen() {
   )
 }
 
-/** "My milk" / "My coffee" / "My overdraft", shown only when this SACCO has them switched on. */
+/** "My milk" / "My coffee" / "My overdraft" when this SACCO has them switched on, and its fees. */
 function ProduceActions({ sacco, slug }: { sacco: string; slug: string }) {
   const { data } = useSaccoCapabilities(sacco)
   return (
@@ -208,6 +208,8 @@ function ProduceActions({ sacco, slug }: { sacco: string; slug: string }) {
         <SaccoAction label="My coffee" onPress={() => router.push({ pathname: '/sacco/[slug]/coffee', params: { slug } })} />}
       {availableApis.overdrafts && featureState(data, 'OVERDRAFTS').enabled &&
         <SaccoAction label="My overdraft" onPress={() => router.push({ pathname: '/sacco/[slug]/overdraft', params: { slug } })} />}
+      {availableApis.fees &&
+        <SaccoAction label="Fees and charges" onPress={() => router.push({ pathname: '/sacco/[slug]/fees', params: { slug } })} />}
     </>
   )
 }

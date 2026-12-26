@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { teller, type CounterAccount, type CounterRow, type Till } from '@saccosphere/api-client'
+import { fees, generateIdempotencyKey, teller, type CounterAccount, type CounterRow, type Till } from '@saccosphere/api-client'
 import { RedWarning } from '@saccosphere/ui'
 import { currencyCode, formatMoney } from '@saccosphere/config'
 import { StepUpModal } from '../../components/auth/StepUpModal'
@@ -13,7 +13,17 @@ const button = 'rounded bg-violet-600 px-3 py-2 text-sm text-white disabled:opac
 const quiet = 'rounded border px-3 py-2 text-sm disabled:opacity-50'
 const cash = (v: string | null | undefined) =>
   formatMoney(v ?? 0)
-const newKey = () => (globalThis.crypto?.randomUUID?.() ?? String(Date.now()) + Math.random().toString(16).slice(2))
+const AMOUNT = /^\d+(\.\d{1,2})?$/
+
+/** The fee in force for this amount, asked once typing pauses. */
+function useCounterFee(kind: 'DEPOSIT' | 'WITHDRAWAL', amount: string) {
+  const [settled, setSettled] = useState(amount)
+  useEffect(() => { const t = setTimeout(() => setSettled(amount), 300); return () => clearTimeout(t) }, [amount])
+  const value = settled.replace(/,/g, '').trim()
+  const charge = kind === 'DEPOSIT' ? 'COUNTER_CASH_DEPOSIT' : 'COUNTER_CASH_WITHDRAWAL'
+  return useQuery({ queryKey: ['fees', 'quote', charge, value], queryFn: () => fees.quote(charge, value),
+    enabled: AMOUNT.test(value) && Number(value) > 0, staleTime: 60_000, retry: false })
+}
 
 type Tab = 'till' | 'tills' | 'vault'
 
@@ -69,6 +79,7 @@ function printReceipt(row: CounterRow, sacco: string) {
     ['Branch', row.branch.name], ['Member', `${row.member_name ?? ''} (${row.member_number ?? ''})`],
     ['Account', row.account_type ?? ''], [row.kind_label, cash(row.amount)],
   ]
+  if (Number(row.fee) > 0) lines.push(['Counter fee (from the account)', cash(row.fee)])
   if (row.depositor_name) lines.push(['Handed in by', row.depositor_name])
   const box = doc.createElement('div')
   box.style.cssText = 'font-family:monospace;font-size:13px;padding:12px'
@@ -97,7 +108,7 @@ function MyTill() {
   const { till, warnings, withdrawals_enabled } = mine.data
   if (!till) return <div className="grid max-w-xl gap-3">
     <p className="text-sm">You have no open till. A supervisor opens it for you with cash from the vault, on the Tills today tab.</p>
-    <Warnings warnings={warnings} keys={['limit', 'identity']} />
+    <Warnings warnings={warnings} keys={['limit', 'identity', 'fees']} />
   </div>
   const saccoName = access?.active_sacco?.name ?? ''
   const done = (row: CounterRow) => { setLast(row); cache.invalidateQueries({ queryKey: ['teller'] }) }
@@ -154,7 +165,7 @@ function CashForm({ member, saving, withdrawalsEnabled, warnings, onBack, onDone
   const [depositor, setDepositor] = useState('')
   const [depositorId, setDepositorId] = useState('')
   const [idChecked, setIdChecked] = useState(false)
-  const [key] = useState(newKey)
+  const [key] = useState(generateIdempotencyKey)
   const [asking, setAsking] = useState(false)
   const [codeError, setCodeError] = useState<string | null>(null)
   const send = useMutation({
@@ -165,6 +176,7 @@ function CashForm({ member, saving, withdrawalsEnabled, warnings, onBack, onDone
     onSuccess: row => { setAsking(false); onDone(row) },
     onError: (e, code) => { if (needsCode(e)) { setAsking(true); setCodeError(code ? 'That code did not work. Try again.' : null) } },
   })
+  const fee = useCounterFee(kind, amount)
   const ready = Number(amount) > 0 && (kind === 'DEPOSIT' ? (!someoneElse || (depositor.trim() && depositorId.trim())) : idChecked)
   return <div className="grid gap-3 rounded border border-violet-200 p-3 text-sm">
     <p><b>{member.name}</b> · {member.member_number} · {saving.type === 'FOSA' ? 'Savings (FOSA)' : 'Deposits (BOSA)'} · balance {cash(saving.balance)}, free to withdraw {cash(saving.available)}</p>
@@ -174,6 +186,7 @@ function CashForm({ member, saving, withdrawalsEnabled, warnings, onBack, onDone
         title={canWithdraw ? undefined : 'Only the savings account (FOSA) of a deposit-taking SACCO can be withdrawn at the counter.'}>Cash withdrawal</button>
     </div>
     <label className="grid max-w-xs gap-1">Amount ({currencyCode()})<input className={input} inputMode="decimal" autoFocus value={amount} onChange={e => setAmount(e.target.value)} /></label>
+    {fee.data && Number(fee.data.fee) > 0 && <p className="font-medium text-amber-800">Counter fee {cash(fee.data.fee)}, taken from the member's account{kind === 'WITHDRAWAL' ? ' on top of the cash paid' : ''}. Tell the member before you confirm.</p>}
     {kind === 'DEPOSIT' && <>
       <label className="flex items-center gap-2"><input type="checkbox" checked={someoneElse} onChange={e => setSomeoneElse(e.target.checked)} /> Someone else is handing in the cash</label>
       {someoneElse && <div className="flex flex-wrap gap-2">
@@ -208,7 +221,7 @@ function Receipts({ rows, saccoName }: { rows: CounterRow[]; saccoName: string }
         <td className="p-2 font-mono">{r.receipt_number}</td>
         <td className="p-2">{r.member_name} · {r.member_number}</td>
         <td className="p-2">{r.kind_label}</td>
-        <td className={'p-2 ' + (r.kind === 'WITHDRAWAL' ? 'text-red-700' : 'text-green-700')}>{r.kind === 'WITHDRAWAL' ? '−' : '+'}{cash(r.amount)}</td>
+        <td className={'p-2 ' + (r.kind === 'WITHDRAWAL' ? 'text-red-700' : 'text-green-700')}>{r.kind === 'WITHDRAWAL' ? '−' : '+'}{cash(r.amount)}{Number(r.fee) > 0 && <div className="text-xs text-ink-muted">fee {cash(r.fee)}</div>}</td>
         <td className="p-2">{r.status_label}</td>
         <td className="p-2">{r.status === 'COMPLETED' && <button className="text-violet-700 underline" onClick={() => printReceipt(r, saccoName)}>Print</button>}</td>
       </tr>)}</tbody>

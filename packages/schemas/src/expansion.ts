@@ -74,6 +74,8 @@ export const availableApis = {
   coffee: true,
   // F-30: the member's own overdraft on their FOSA account.
   overdrafts: true,
+  // F-32: the SACCO's own fee tariffs (/fees/ routes).
+  fees: true,
   // F-26: the branch cash counter (/teller/ routes).
   teller: true,
   // F-27: salary processing (/salary/ routes).

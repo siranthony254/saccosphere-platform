@@ -699,7 +699,7 @@ export const coffee={
 const money2=z.string().regex(/^-?\d+\.\d{2}$/)
 const shortBranch=z.object({id:uid,code:z.string(),name:z.string()})
 const counterRow=z.object({
-  id:uid,kind:z.enum(['DEPOSIT','WITHDRAWAL']),kind_label:z.string(),amount:money2,
+  id:uid,kind:z.enum(['DEPOSIT','WITHDRAWAL']),kind_label:z.string(),amount:money2,fee:money2.default('0.00'),
   status:z.enum(['COMPLETED','PENDING_APPROVAL','REJECTED','CANCELLED']),status_label:z.string(),receipt_number:z.string(),
   member_number:z.string().nullable(),member_name:z.string().nullable(),account_type:z.string().nullable(),
   depositor_name:z.string(),narrative:z.string(),approval_request_id:uid.nullable(),branch:shortBranch,
@@ -856,4 +856,39 @@ export const salary={
     .parse(await apiCall('GET','/salary/overdraft/mine/',undefined,{saccoId:id(sacco)})),
   drawMyOverdraft:async(sacco:string,amount:string,idempotencyKey:string)=>
     overdraftDrawn.parse(await apiCall('POST','/salary/overdraft/mine/draw/',{amount:cashAmount(amount)},{saccoId:id(sacco),idempotencyKey})),
+}
+
+// F-32: the SACCO's own fee tariffs.
+export const FEE_CHARGES=['COUNTER_CASH_WITHDRAWAL','COUNTER_CASH_DEPOSIT'] as const
+export type FeeCharge=typeof FEE_CHARGES[number]
+const feeCharge=z.enum(FEE_CHARGES)
+const feeBand=z.object({up_to:money2.nullable(),flat:money2,percent:money2,min:money2.nullable(),max:money2.nullable()})
+export type FeeBand=z.infer<typeof feeBand>
+export type FeeBandInput={up_to:string;flat:string;percent:string;min:string;max:string}
+const feeTariff=z.object({
+  id:uid,charge:feeCharge,charge_label:z.string(),bands:z.array(feeBand),description:z.string(),effective_from:z.string(),
+  status:z.enum(['PENDING_APPROVAL','APPROVED','REJECTED','CANCELLED']),status_label:z.string(),board_reference:z.string(),
+  note:z.string(),requested_by:z.string().nullable(),approved_by:z.string().nullable(),approved_at:z.string().nullable(),
+  approval_request_id:uid.nullable(),
+})
+export type FeeTariff=z.infer<typeof feeTariff>
+const feeChargeRow=z.object({charge:feeCharge,label:z.string(),explanation:z.string(),current:feeTariff.nullable(),
+  upcoming:z.array(feeTariff),pending:feeTariff.nullable(),history:z.array(feeTariff)})
+export type FeeChargeRow=z.infer<typeof feeChargeRow>
+const optionalAmount=(value:string)=>value.trim()===''?null:cashAmount(value)
+const bandBody=(band:FeeBandInput)=>({up_to:optionalAmount(band.up_to),flat:optionalAmount(band.flat)??'0',
+  percent:optionalAmount(band.percent)??'0',min:optionalAmount(band.min),max:optionalAmount(band.max)})
+export const fees={
+  tariffs:async()=>z.object({charges:z.array(feeChargeRow),warning:z.string(),can_request:z.boolean()})
+    .parse(await apiCall('GET','/fees/tariffs/')),
+  /** An empty band list means "no fee". A second person approves. */
+  askTariff:async(body:{charge:FeeCharge;bands:FeeBandInput[];effective_from:string;board_reference:string;note?:string},code?:string)=>
+    feeTariff.parse(await apiCall('POST','/fees/tariffs/',{charge:feeCharge.parse(body.charge),bands:body.bands.map(bandBody),
+      effective_from:required(body.effective_from),board_reference:required(body.board_reference),note:body.note??'',
+      ...(code?{verification_code:code}:{})})),
+  quote:async(charge:FeeCharge,amount:string)=>z.object({charge:feeCharge,amount:money2,fee:money2})
+    .parse(await apiCall('GET','/fees/quote/',undefined,{params:{charge,amount:cashAmount(amount)}})),
+  published:async(sacco:string)=>z.object({fees:z.array(z.object({charge:feeCharge,label:z.string(),explanation:z.string(),
+    now:z.string(),coming:z.array(z.object({from:z.string(),description:z.string()}))}))})
+    .parse(await apiCall('GET','/fees/published/',undefined,{saccoId:id(sacco)})),
 }
