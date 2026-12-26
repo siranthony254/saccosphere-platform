@@ -1,4 +1,4 @@
-import { branch, region, publicBranch } from '@saccosphere/schemas'
+import { branch, region, publicBranch, setAvailableApis } from '@saccosphere/schemas'
 import { z } from 'zod'
 import { organisationPreview, organisationType, queuedApproval, type OrganisationType } from '@saccosphere/schemas'
 import { apiCall, axiosInstance } from './core'
@@ -910,4 +910,17 @@ export const fees={
   published:async(sacco:string)=>z.object({fees:z.array(z.object({charge:feeCharge,label:z.string(),explanation:z.string(),
     now:z.string(),coming:z.array(z.object({from:z.string(),description:z.string()}))}))})
     .parse(await apiCall('GET','/fees/published/',undefined,{saccoId:id(sacco)})),
+}
+
+// Which optional API areas this server has (backend health/apis.py). A server
+// from before that list existed answers 404: none of those areas is there, so
+// their screens stay hidden. Any other failure (offline, a timeout) keeps the
+// current answer rather than hiding screens the server may well have.
+let apisLoad: Promise<void> | null = null
+export function loadAvailableApis(): Promise<void> {
+  apisLoad ??= apiCall('GET', '/health/apis/')
+    .then(data => setAvailableApis(z.object({ apis: z.array(z.string()) }).parse(data).apis))
+    .catch((error: { status?: number }) => { if (error?.status === 404) setAvailableApis([]) })
+    .finally(() => { apisLoad = null })
+  return apisLoad
 }

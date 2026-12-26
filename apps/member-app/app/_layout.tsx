@@ -12,7 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import * as SplashScreen from 'expo-splash-screen'
-import { api, setAccessToken, clearTokens, retryRead, onForcedLogout, onTokenRotated, onSectorModuleDisabled, onActiveSaccoProblem } from '@saccosphere/api-client'
+import { api, setAccessToken, clearTokens, retryRead, onForcedLogout, onTokenRotated, onSectorModuleDisabled, onActiveSaccoProblem, loadAvailableApis } from '@saccosphere/api-client'
 import { QueryKeys } from '@saccosphere/config'
 import { useAuthStore } from '../store/useAuthStore'
 import { clearStoredRefreshToken, loadRefreshToken, saveRefreshToken } from '../hooks/useAuth'
@@ -27,6 +27,8 @@ import '../global.css'
 // Hold the native splash (static white + logo) only until JS mounts — the
 // AnimatedSplash overlay then covers the launch animation seamlessly.
 SplashScreen.preventAutoHideAsync().catch(() => {})
+// Which optional API areas the server has; screens for missing ones stay hidden.
+void loadAvailableApis()
 SplashScreen.setOptions?.({ fade: true, duration: 200 })
 
 const queryClient = new QueryClient({

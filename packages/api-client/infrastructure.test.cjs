@@ -1733,3 +1733,16 @@ test('F22 money is shown in the active SACCO currency; SaccoSphere charges stay 
   stop()
   money.setActiveCurrency(null)
 })
+
+test('screens follow the API areas the server lists, an older server hides them, offline keeps them', async () => {
+  const { availableApis } = require('../schemas/src/index.ts')
+  handle = () => [503, { success: false, message: 'Down' }]
+  await client.loadAvailableApis()
+  assert.equal(availableApis.fees, true)
+  handle = ({ url }) => { assert.match(url, /\/health\/apis\/$/); return [200, { apis: ['fees', 'teller'] }] }
+  await client.loadAvailableApis()
+  assert.deepEqual([availableApis.fees, availableApis.teller, availableApis.salary], [true, true, false])
+  handle = () => [404, { detail: 'Not found.' }]
+  await client.loadAvailableApis()
+  assert.equal(availableApis.fees, false)
+})

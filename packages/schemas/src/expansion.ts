@@ -55,32 +55,13 @@ export const branch = branchRef.extend({
 export type Branch = z.infer<typeof branch>
 export const publicBranch = branchRef.omit({code:true}).extend({county:z.string()})
 
-// A catalogue entry can precede the corresponding API. Enable a group only
-// once its routes have been verified in the backend release.
-export const availableApis = {
-  // Turned on together with backend branch feat/platform-build-plan (F-00 to F-15).
-  // Merge and deploy the backend first; these screens call routes it adds.
-  featureSwitches: true,
-  roleTemplates: true,
-  branches: true,
-  branchTransfers: true,
-  snapshots: true,
-  aiSettings: true,
-  agents: true,
-  bankQueue: true,
-  rulebook: true,
-  reportArchive: true,
-  dairy: true,
-  coffee: true,
-  // F-30: the member's own overdraft on their FOSA account.
-  overdrafts: true,
-  // F-32: the SACCO's own fee tariffs (/fees/ routes).
-  fees: true,
-  // F-33: the member's own fixed deposits and salary deductions.
-  myDeposits: true,
-  mySweep: true,
-  // F-26: the branch cash counter (/teller/ routes).
-  teller: true,
-  // F-27: salary processing (/salary/ routes).
-  salary: true,
-} as const
+// Optional API areas the apps use. The server lists the ones it has at
+// GET /api/v1/health/apis/ (backend health/apis.py); each app loads that list
+// at start (loadAvailableApis in api-client) and hides screens the server
+// cannot serve. Until it answers, everything counts as available.
+export const API_KEYS = ['featureSwitches', 'roleTemplates', 'branches', 'branchTransfers', 'snapshots', 'aiSettings', 'agents', 'bankQueue', 'rulebook', 'reportArchive', 'dairy', 'coffee', 'overdrafts', 'fees', 'myDeposits', 'mySweep', 'teller', 'salary'] as const
+export type ApiKey = typeof API_KEYS[number]
+export const availableApis: Record<ApiKey, boolean> = Object.fromEntries(API_KEYS.map(key => [key, true])) as Record<ApiKey, boolean>
+export function setAvailableApis(keys: readonly string[]) {
+  for (const key of API_KEYS) availableApis[key] = keys.includes(key)
+}
