@@ -109,6 +109,7 @@ export function AppShell() {
     { path: '/treasury', label: 'Treasury & Investments', icon: 'bar-chart', badge: null, description: "A record of this SACCO's own investments — fixed deposits, bonds, shares — and the interest they earn." },
     { path: '/welfare', label: 'Welfare Fund', icon: 'handshake', badge: null, description: 'A fund members pay into that helps with hardship — bereavement, medical bills — on a case-by-case basis.' },
     { path: '/credit-bureau', label: 'Credit Bureau', icon: 'id-card', badge: null, description: "A member's internal credit score, a shareable repayment history, and reports sent to credit reference bureaus." },
+    ...(access?.admin_permissions?.includes('INTELLIGENCE_VIEW') ? [{ path: '/intelligence', label: 'Intelligence', icon: 'bar-chart' as IconName, badge: null, description: 'Add-on views of your loans, risk, cash, members and board measures, worked out every night.' }] : []),
     { path: '/analytics/liquidity-npl', label: 'Liquidity & NPL', icon: 'trending-down', badge: null, description: 'Early-warning view of cash on hand and loans at risk of default.' },
     { path: '/billing', label: 'SaaS Billing', icon: 'receipt', badge: null, description: "Check SACCO pricing, onboarding invoices and monthly charges." },
     { path: '/kyc', label: 'KYC Review', icon: 'scan-face', badge: pendingKycCount > 0 ? String(pendingKycCount) : null, description: "Review members' submitted ID documents and approve or reject their identity verification." },

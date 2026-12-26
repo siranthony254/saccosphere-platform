@@ -25,6 +25,7 @@ import { Reports } from './pages/Reports/Reports'
 import { Settings } from './pages/Settings/Settings'
 import { RuleBook } from './pages/Settings/RuleBook'
 import { Fees } from './pages/Settings/Fees'
+import { Intelligence } from './pages/Intelligence/Intelligence'
 import { MemberRequests } from './pages/Support/MemberRequests'
 import { ContactSaccoSphere } from './pages/Support/ContactSaccoSphere'
 import { KycReview } from './pages/Kyc/KycReview'
@@ -117,6 +118,8 @@ export const router = createBrowserRouter([
       { path: 'reports/sasra', element: <SASRAReturns /> },
       { path: 'reports/archive', element: <PastReports /> },
       { path: 'analytics/liquidity-npl', element: <LiquidityNPLDashboard /> },
+      { path: 'intelligence', element: <Intelligence /> },
+      { path: 'intelligence/:module', element: <Intelligence /> },
       { path: 'settings', element: <Settings /> },
       { path: 'settings/rules', element: <RuleBook /> },
       { path: 'settings/fees', element: <Fees /> },

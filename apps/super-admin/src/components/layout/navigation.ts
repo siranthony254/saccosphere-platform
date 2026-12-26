@@ -15,7 +15,7 @@ export const SUPER_ADMIN_AREAS: NavGroup[] = [
     paths: ['/transactions', '/disbursement-disputes'] },
   { id: 'commercial', label: 'Commercial and billing', icon: 'receipt',
     description: 'What SACCOs pay us: invoices, offers and contracts, our terms and revenue.',
-    paths: ['/billing', '/contracts', '/commercial-terms', '/revenue'] },
+    paths: ['/billing', '/contracts', '/intelligence', '/commercial-terms', '/revenue'] },
   { id: 'rules', label: 'Countries and rules', icon: 'landmark',
     description: 'Countries we run in, their rule books, and the kinds of past reports SACCOs keep.',
     paths: ['/countries', '/rules', '/report-kinds'] },

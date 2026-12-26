@@ -407,6 +407,7 @@ const offer=z.object({
   terms_version:z.number().int().nullable(),terms:z.record(z.string(),z.unknown()),note:z.string(),valid_until:z.string(),
   status:z.enum(['SENT','ACCEPTED','EXPIRED','WITHDRAWN']),status_label:z.string(),closed_reason:z.string(),
   has_board_resolution:z.boolean(),
+  intelligence_modules:z.array(z.object({module:z.string(),label:z.string(),monthly_fee:z.string().nullable(),is_placeholder:z.boolean()})).default([]),
   acceptances:z.array(z.object({office:z.string(),office_label:z.string(),full_name:z.string(),code_confirmed:z.boolean(),accepted_at:z.string()})),
   still_needed:z.array(z.string()),accepted_at:z.string().nullable(),created_at:z.string(),
   offices:z.array(z.object({code:z.string(),label:z.string()})),
@@ -426,7 +427,7 @@ export type SaccoContract=z.infer<typeof contract>
 const reasoned=(reason:string)=>({reason:why(reason)})
 export const contracts={
   offers:async(params:{sacco?:string;status?:string}={})=>z.array(offer).parse(await apiCall('GET','/commercial/offers/',undefined,{params})),
-  makeOffer:async(sacco:string,billingCycle:'MONTHLY'|'ANNUAL',note='')=>offer.parse(await apiCall('POST','/commercial/offers/',{sacco_id:id(sacco),billing_cycle:billingCycle,note})),
+  makeOffer:async(sacco:string,billingCycle:'MONTHLY'|'ANNUAL',note='',intelligenceModules:string[]=[])=>offer.parse(await apiCall('POST','/commercial/offers/',{sacco_id:id(sacco),billing_cycle:billingCycle,note,intelligence_modules:intelligenceModules})),
   withdrawOffer:async(key:string,reason:string)=>offer.parse(await apiCall('POST','/commercial/offers/'+id(key)+'/withdraw/',reasoned(reason))),
   downloadResolution:async(key:string)=>{
     const response=await axiosInstance.get('/commercial/offers/'+id(key)+'/resolution/',{responseType:'blob'})
@@ -911,6 +912,118 @@ export const fees={
   published:async(sacco:string)=>z.object({fees:z.array(z.object({charge:feeCharge,label:z.string(),explanation:z.string(),
     now:z.string(),coming:z.array(z.object({from:z.string(),description:z.string()}))}))})
     .parse(await apiCall('GET','/fees/published/',undefined,{saccoId:id(sacco)})),
+}
+
+// F-37: Intelligence add-on modules. Each is off until SaccoSphere switches it
+// on for the SACCO; figures are worked out nightly and read here.
+export const INTELLIGENCE_MODULES=['PORTFOLIO','RISK','TREASURY','MEMBER','INSTITUTIONAL','NETWORK'] as const
+export type IntelligenceModule=typeof INTELLIGENCE_MODULES[number]
+const intelModule=z.enum(INTELLIGENCE_MODULES)
+const pctStr=z.string().regex(/^-?\d+\.\d{2}$/)
+const intelPrice=z.object({monthly_fee:money2.nullable(),is_placeholder:z.boolean(),effective_from:z.string().nullable()})
+const intelModuleRow=z.object({
+  code:intelModule,slug:z.string(),label:z.string(),description:z.string(),enabled:z.boolean(),reason:z.string().nullable(),
+  held:z.boolean(),price:intelPrice,sacco_only:z.boolean(),
+  last_run:z.object({business_date:z.string(),finished_at:z.string().nullable()}).nullable(),warning:z.string().nullable(),
+})
+export type IntelligenceModuleRow=z.infer<typeof intelModuleRow>
+const group=z.object({name:z.string(),loans:z.number(),balance:money2,par30_pct:pctStr,npl_pct:pctStr})
+export const portfolioData=z.object({
+  as_of:z.string(),totals:group,by_product:z.array(group),by_branch:z.array(group).optional(),
+  vintages:z.array(z.object({month:z.string(),loans:z.number(),paid_out:money2,late_30_pct_after:z.record(z.string(),pctStr.nullable())})),
+  roll_rates:z.object({from_date:z.string().nullable(),to_date:z.string().nullable(),note:z.string().optional(),
+    matrix:z.array(z.object({from:z.string(),loans:z.number(),to:z.record(z.string(),pctStr)}))}),
+  trend:z.array(z.object({month:z.string(),balance:money2.nullable(),npl_pct:pctStr.nullable()})),
+})
+export const riskData=z.object({as_of:z.string(),bands:z.array(z.object({band:z.enum(['HIGH','MEDIUM','LOW']),loans:z.number(),balance:money2})),
+  method:z.enum(['RULES_ONLY','RULES_AND_MODEL']),model_version:z.number().nullable()})
+const treasuryWeek=z.object({week_start:z.string(),week_end:z.string(),repayments:money2,deposits:money2,maturing:money2,
+  withdrawals:money2,lending:money2,closing_cash:money2,liquidity_pct:pctStr.nullable()})
+export const treasuryData=z.object({as_of:z.string(),opening_cash:money2,pending_payouts:money2,member_savings:money2,
+  collection_rate_pct:pctStr.nullable(),history_days:z.number(),liquidity_minimum_pct:pctStr,
+  scenarios:z.array(z.object({code:z.string(),label:z.string(),weeks:z.array(treasuryWeek),first_week_short:z.string().nullable(),
+    first_week_below_minimum:z.string().nullable(),closing_cash:money2}))})
+export const memberData=z.object({as_of:z.string(),members:z.number(),
+  segments:z.array(z.object({segment:z.string(),label:z.string(),members:z.number(),share_pct:pctStr})),
+  saving_bands:z.array(z.object({band:z.string(),members:z.number()})),borrowing_bands:z.array(z.object({band:z.string(),members:z.number()})),
+  trend:z.array(z.object({month:z.string(),members:z.number().nullable(),joined:z.number()}))})
+const measureValue=z.union([z.number(),z.string()]).nullable()
+export const institutionalData=z.object({as_of:z.string(),measures:z.array(z.object({
+  code:z.string(),label:z.string(),kind:z.enum(['count','money','pct']),value:measureValue,change_month:z.string().nullable(),
+  change_year:z.string().nullable(),target:z.object({value:z.string(),direction:z.enum(['AT_LEAST','AT_MOST'])}).nullable(),
+  target_status:z.enum(['MET','MISSED']).nullable(),history:z.array(z.object({month:z.string(),value:measureValue}))}))})
+export type PortfolioData=z.infer<typeof portfolioData>
+export type RiskData=z.infer<typeof riskData>
+export type TreasuryData=z.infer<typeof treasuryData>
+export type MemberData=z.infer<typeof memberData>
+export type InstitutionalData=z.infer<typeof institutionalData>
+const intelView=<T extends z.ZodTypeAny>(data:T)=>z.object({
+  module:intelModule,label:z.string(),warning:z.string().nullable(),scope:z.enum(['SACCO','BRANCHES']),
+  run:z.object({business_date:z.string(),finished_at:z.string().nullable(),calculation_version:z.number()}).nullable(),
+  views:z.array(z.object({branch:z.object({id:uid,name:z.string()}).nullable(),data})),
+})
+const intelData={PORTFOLIO:portfolioData,RISK:riskData,TREASURY:treasuryData,MEMBER:memberData,INSTITUTIONAL:institutionalData} as const
+type ComputedModule=keyof typeof intelData
+type IntelViewBase=z.infer<ReturnType<typeof intelView<z.ZodUnknown>>>
+export type IntelligenceView<M extends ComputedModule>=Omit<IntelViewBase,'views'>&{
+  views:{branch:IntelViewBase['views'][number]['branch'];data:z.infer<(typeof intelData)[M]>}[]}
+const riskReason=z.object({source:z.enum(['rules','model']),points:z.number().nullable(),reason:z.string()})
+const riskScore=z.object({loan_id:uid,member_number:z.string().nullable(),member_name:z.string(),branch:z.string().nullable(),
+  balance:money2,score:money2,band:z.enum(['HIGH','MEDIUM','LOW']),rules_score:money2,model_chance:z.string().nullable(),reasons:z.array(riskReason)})
+export type RiskScore=z.infer<typeof riskScore>
+const riskVersion=z.object({id:uid,number:z.number(),status:z.string(),status_label:z.string(),rule_weights:z.record(z.string(),z.number()),
+  blend_model_share:z.string(),training:z.record(z.string(),z.unknown()),has_model:z.boolean(),reason:z.string(),
+  requested_by:z.string().nullable(),approved_by:z.string().nullable(),approved_at:z.string().nullable(),created_at:z.string()})
+export type RiskVersion=z.infer<typeof riskVersion>
+const target=z.object({measure:z.string(),label:z.string(),kind:z.string(),target:z.string().nullable(),direction:z.enum(['AT_LEAST','AT_MOST']).nullable()})
+export type InstitutionalTarget=z.infer<typeof target>
+const consent=z.object({id:uid,board_reference:z.string(),scope:z.string(),given_by:z.string().nullable(),given_at:z.string(),
+  withdrawn_at:z.string().nullable(),withdraw_reason:z.string()})
+const superSaccoModules=z.object({sacco:z.object({id:uid,name:z.string()}),price_warning:z.string(),network_warning:z.string(),
+  modules:z.array(z.object({code:intelModule,label:z.string(),held:z.boolean(),enabled:z.boolean(),reason:z.string().nullable(),
+    since:z.string().nullable(),source:z.string().nullable(),terms_reference:z.string().nullable(),monthly_fee:money2.nullable(),
+    monthly_fee_override:money2.nullable(),price_is_placeholder:z.boolean(),blocked:z.boolean()})),
+  history:z.array(z.object({module:intelModule,started_at:z.string(),ended_at:z.string(),end_reason:z.string()}))})
+export type SuperSaccoModules=z.infer<typeof superSaccoModules>
+const intelPath=(module:IntelligenceModule)=>'/intelligence/'+intelModule.parse(module).toLowerCase()+'/'
+export const intelligence={
+  modules:async()=>z.object({modules:z.array(intelModuleRow),price_warning:z.string()}).parse(await apiCall('GET','/intelligence/modules/')),
+  view:async<M extends ComputedModule>(module:M):Promise<IntelligenceView<M>>=>intelView(intelData[module]).parse(await apiCall('GET',intelPath(module))) as IntelligenceView<M>,
+  refresh:async(module:ComputedModule)=>z.object({queued:z.boolean(),business_date:z.string()}).parse(await apiCall('POST',intelPath(module)+'runs/')),
+  download:async(module:ComputedModule)=>{
+    const response=await axiosInstance.post(intelPath(module)+'exports/',undefined,{responseType:'blob'})
+    const name=String(response.headers?.['content-disposition']??'').match(/filename="?([^";]+)"?/i)?.[1]??module.toLowerCase()+'.csv'
+    return {blob:response.data as Blob,filename:name}
+  },
+  riskScores:async(band?:'HIGH'|'MEDIUM'|'LOW',offset=0)=>z.object({run:z.object({business_date:z.string()}).nullable(),count:z.number(),
+    offset:z.number().optional(),warning:z.string(),results:z.array(riskScore)})
+    .parse(await apiCall('GET','/intelligence/risk/scores/',undefined,{params:{...(band?{band}:{}),offset}})),
+  riskModel:async()=>z.object({warning:z.string(),in_force:riskVersion.nullable(),default_rule_weights:z.record(z.string(),z.number()),
+    bands:z.array(z.object({band:z.string(),from:z.string()})),min_sample:z.number(),min_each_outcome:z.number(),
+    versions:z.array(riskVersion),can_manage:z.boolean(),can_approve:z.boolean()}).parse(await apiCall('GET','/intelligence/risk/model/')),
+  /** A second person approves before scores use the change. */
+  proposeRisk:async(body:{action:'TRAIN'|'WEIGHTS';reason:string;rule_weights?:Record<string,number>;blend_model_share?:string})=>
+    riskVersion.passthrough().parse(await apiCall('POST','/intelligence/risk/model/',{...body,reason:required(body.reason)})),
+  targets:async()=>z.object({targets:z.array(target)}).parse(await apiCall('GET','/intelligence/institutional/targets/')),
+  saveTargets:async(rows:{measure:string;target:string|null;direction:'AT_LEAST'|'AT_MOST'|null}[])=>
+    z.object({targets:z.array(target)}).parse(await apiCall('PUT','/intelligence/institutional/targets/',{targets:rows})),
+  networkConsent:async()=>z.object({warning:z.string(),legal_signed_off:z.boolean(),enabled:z.boolean(),reason:z.string().nullable(),
+    current:consent.nullable(),history:z.array(consent)}).parse(await apiCall('GET','/intelligence/network/consent/')),
+  giveConsent:async(boardReference:string,scope:string)=>consent.parse(await apiCall('POST','/intelligence/network/consent/',
+    {board_reference:required(boardReference),scope:required(scope)})),
+  withdrawConsent:async(reason:string)=>consent.parse(await apiCall('POST','/intelligence/network/consent/withdraw/',{reason:required(reason)})),
+  // Super admin.
+  catalogue:async()=>z.object({price_warning:z.string(),network_warning:z.string(),network_legal_signed_off:z.boolean(),
+    modules:z.array(z.object({code:intelModule,label:z.string(),description:z.string(),price:intelPrice,
+      price_history:z.array(z.object({effective_from:z.string(),monthly_fee:money2.nullable(),is_placeholder:z.boolean(),note:z.string()})),
+      saccos_holding:z.number()}))}).parse(await apiCall('GET','/intelligence/super/modules/')),
+  setPrice:async(body:{module:IntelligenceModule;monthly_fee:string;effective_from:string;is_placeholder:boolean;note?:string})=>
+    z.object({module:intelModule,effective_from:z.string(),monthly_fee:money2.nullable(),is_placeholder:z.boolean()})
+      .parse(await apiCall('POST','/intelligence/super/prices/',{...body,monthly_fee:body.monthly_fee.trim()===''?null:cashAmount(body.monthly_fee)})),
+  saccoModules:async(sacco:string)=>superSaccoModules.parse(await apiCall('GET','/intelligence/super/saccos/'+id(sacco)+'/modules/')),
+  switchModule:async(sacco:string,body:{module:IntelligenceModule;action:'ON'|'OFF';terms_reference?:string;monthly_fee_override?:string;reason?:string})=>
+    superSaccoModules.parse(await apiCall('POST','/intelligence/super/saccos/'+id(sacco)+'/modules/',{...body,
+      monthly_fee_override:body.monthly_fee_override?.trim()?cashAmount(body.monthly_fee_override):null})),
 }
 
 // Which optional API areas this server has (backend health/apis.py). A server

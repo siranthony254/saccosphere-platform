@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { contracts, type CommercialOffer, type SaccoContract } from '@saccosphere/api-client'
+import { INTELLIGENCE_MODULES, contracts, type CommercialOffer, type SaccoContract } from '@saccosphere/api-client'
 import { RedWarning } from '@saccosphere/ui'
 import { useAllSaccos } from '../../hooks/usePlatformData'
 
@@ -13,9 +13,10 @@ function MakeOffer() {
   const [sacco, setSacco] = useState('')
   const [cycle, setCycle] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY')
   const [note, setNote] = useState('')
+  const [modules, setModules] = useState<string[]>([])
   const make = useMutation({
-    mutationFn: () => contracts.makeOffer(sacco, cycle, note),
-    onSuccess: () => { setNote(''); cache.invalidateQueries({ queryKey: ['commercial-offers'] }) },
+    mutationFn: () => contracts.makeOffer(sacco, cycle, note, modules),
+    onSuccess: () => { setNote(''); setModules([]); cache.invalidateQueries({ queryKey: ['commercial-offers'] }) },
   })
   return <section className="grid gap-2 rounded border bg-white p-4">
     <h2 className="font-semibold">Make an offer</h2>
@@ -32,6 +33,11 @@ function MakeOffer() {
       <input className={`${input} flex-1`} placeholder="Note to the SACCO (optional)" value={note} onChange={e => setNote(e.target.value)} />
       <button className="rounded bg-blue-600 px-3 py-2 text-sm text-white disabled:opacity-50" disabled={!sacco || make.isPending} onClick={() => make.mutate()}>Send offer</button>
     </div>
+    <fieldset className="flex flex-wrap gap-3 text-sm"><legend className="text-xs text-gray-600">Intelligence modules in this offer (priced today; switched on when accepted)</legend>
+      {INTELLIGENCE_MODULES.filter(m => m !== 'NETWORK').map(m => <label key={m} className="flex items-center gap-1">
+        <input type="checkbox" checked={modules.includes(m)} onChange={e => setModules(e.target.checked ? [...modules, m] : modules.filter(x => x !== m))} />
+        {m[0] + m.slice(1).toLowerCase()}</label>)}
+    </fieldset>
     {make.isError && <p className="text-sm text-red-700">{(make.error as Error).message}</p>}
   </section>
 }
@@ -49,7 +55,7 @@ function OfferRow({ o }: { o: CommercialOffer }) {
   }
   return <tr className="border-t align-top">
     <td className="p-2">{o.number}<div className="text-xs text-gray-500">{o.sacco_name}</div></td>
-    <td className="p-2">{o.billing_cycle === 'ANNUAL' ? `${kes(o.yearly_price)} a year` : `${kes(o.monthly_fee)} a month`}<div className="text-xs text-gray-500">{o.tier_code}, {o.member_count} members</div></td>
+    <td className="p-2">{o.billing_cycle === 'ANNUAL' ? `${kes(o.yearly_price)} a year` : `${kes(o.monthly_fee)} a month`}<div className="text-xs text-gray-500">{o.tier_code}, {o.member_count} members</div>{o.intelligence_modules.length > 0 && <div className="text-xs text-gray-500">Plus {o.intelligence_modules.map(m => `${m.label} (${m.monthly_fee == null ? 'price to agree' : kes(m.monthly_fee) + ' a month'})`).join('; ')}</div>}</td>
     <td className="p-2">{o.status_label}{o.status === 'SENT' && <div className="text-xs">until {o.valid_until}</div>}</td>
     <td className="p-2">
       {o.acceptances.map(a => <div key={a.office}>{a.full_name} ({a.office_label}){a.code_confirmed ? ', code confirmed' : ''}</div>)}

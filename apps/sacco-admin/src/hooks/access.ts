@@ -55,6 +55,7 @@ export function canOpen(path:string, permissions?:string[]) {
   if (key === '/agriculture/coffee' && !availableApis.coffee) return false
   if (key === '/cash-counter' && !availableApis.teller) return false
   if (key === '/salaries' && !availableApis.salary) return false
+  if (key.startsWith('/intelligence')) return !!availableApis.intelligence && !!permissions?.includes('INTELLIGENCE_VIEW')
   if (!permissions?.length) return false
   if (!key || key === '/dashboard') return true
   if (key.startsWith('/members/') && key !== '/members/add') return permissions.includes('MEMBER_DETAIL_VIEW')
