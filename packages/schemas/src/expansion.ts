@@ -76,6 +76,9 @@ export const availableApis = {
   overdrafts: true,
   // F-32: the SACCO's own fee tariffs (/fees/ routes).
   fees: true,
+  // F-33: the member's own fixed deposits and salary deductions.
+  myDeposits: true,
+  mySweep: true,
   // F-26: the branch cash counter (/teller/ routes).
   teller: true,
   // F-27: salary processing (/salary/ routes).

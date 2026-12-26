@@ -208,6 +208,10 @@ function ProduceActions({ sacco, slug }: { sacco: string; slug: string }) {
         <SaccoAction label="My coffee" onPress={() => router.push({ pathname: '/sacco/[slug]/coffee', params: { slug } })} />}
       {availableApis.overdrafts && featureState(data, 'OVERDRAFTS').enabled &&
         <SaccoAction label="My overdraft" onPress={() => router.push({ pathname: '/sacco/[slug]/overdraft', params: { slug } })} />}
+      {availableApis.myDeposits && moduleOn(data, 'finance.voluntary_investment_products') &&
+        <SaccoAction label="My fixed deposits" onPress={() => router.push({ pathname: '/sacco/[slug]/deposits', params: { slug } })} />}
+      {availableApis.mySweep && featureState(data, 'SALARY_SWEEP').enabled &&
+        <SaccoAction label="Salary deductions" onPress={() => router.push({ pathname: '/sacco/[slug]/deductions', params: { slug } })} />}
       {availableApis.fees &&
         <SaccoAction label="Fees and charges" onPress={() => router.push({ pathname: '/sacco/[slug]/fees', params: { slug } })} />}
     </>

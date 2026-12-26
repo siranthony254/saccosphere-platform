@@ -856,6 +856,25 @@ export const salary={
     .parse(await apiCall('GET','/salary/overdraft/mine/',undefined,{saccoId:id(sacco)})),
   drawMyOverdraft:async(sacco:string,amount:string,idempotencyKey:string)=>
     overdraftDrawn.parse(await apiCall('POST','/salary/overdraft/mine/draw/',{amount:cashAmount(amount)},{saccoId:id(sacco),idempotencyKey})),
+  /** F-33: the member's own standing deductions and what was taken from recent salaries. */
+  mySweep:async(sacco:string)=>z.object({enabled:z.boolean(),keep_percent:money2,
+    instructions:z.array(z.object({id:uid,destination:z.string(),destination_label:z.string(),amount:money2,since:z.string()})),
+    recent:z.array(z.object({period:z.string(),kind:z.string(),kind_label:z.string(),wanted:money2,amount:money2,
+      status:z.enum(['TAKEN','SKIPPED']),status_label:z.string(),note:z.string()}))})
+    .parse(await apiCall('GET','/salary/sweep/mine/',undefined,{saccoId:id(sacco)})),
+}
+
+// F-33: the member's own fixed deposits and what happens when each term ends.
+export const ON_MATURITY=['HOLD','ROLL_OVER','PAY_TO_FOSA'] as const
+export type OnMaturity=typeof ON_MATURITY[number]
+const myDeposit=z.object({id:uid,product:z.string(),rate:money2,balance:money2,subscribed_at:z.string(),locked_until:z.string(),
+  on_maturity:z.enum(ON_MATURITY),on_maturity_label:z.string(),rollovers:z.number(),can_pay_to_fosa:z.boolean()})
+export type MyDeposit=z.infer<typeof myDeposit>
+export const myDeposits={
+  list:async(sacco:string)=>z.object({deposits:z.array(myDeposit)})
+    .parse(await apiCall('GET','/finance/my-deposits/',undefined,{saccoId:id(sacco)})),
+  setMaturity:async(sacco:string,key:string,on_maturity:OnMaturity)=>
+    myDeposit.parse(await apiCall('POST','/finance/my-deposits/'+id(key)+'/maturity/',{on_maturity:z.enum(ON_MATURITY).parse(on_maturity)},{saccoId:id(sacco)})),
 }
 
 // F-32: the SACCO's own fee tariffs.
