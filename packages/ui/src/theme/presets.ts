@@ -13,7 +13,28 @@
 // meaning independent of brand identity - an "Approve" button stays green
 // regardless of which theme is selected.
 
-export type AdminThemeId = 'indigo' | 'mint' | 'violet' | 'sunset' | 'minimal' | 'glass'
+export type AdminThemeId = 'indigo' | 'mint' | 'violet' | 'sunset' | 'minimal' | 'teal'
+
+/** Classic: solid cards on a soft glow. Glass: frosted cards over a slowly
+ *  moving backdrop tinted in the chosen colour. Any colour works with either. */
+export type AdminThemeStyle = 'classic' | 'glass'
+
+/** Colours for the Glass style, per colour preset. Applied as CSS variables
+ *  (see AdminThemeProvider and glassStyles.ts). */
+export interface AdminGlassTint {
+  /** Three stops of the light backdrop gradient, and the page colour behind it. */
+  wash: [string, string, string]
+  body: string
+  /** The two drifting colour clouds: inner and outer colour of each. */
+  blobA: [string, string]
+  blobB: [string, string]
+  /** Floating sidebar (stays dark so its white text reads). */
+  sidebar: string
+  /** "r g b" of the soft shadow under cards. */
+  shadow: string
+  /** The same backdrop in dark mode, plus the "r g b" of its smoked cards. */
+  dark: { wash: [string, string, string]; body: string; panel: string }
+}
 
 export interface AdminColorScale {
   50: string
@@ -33,10 +54,8 @@ export interface AdminThemePreset {
   glow: { primary: string; secondary: string } | null
   swatch: string
   accent: AdminColorScale
-  /** Frosted-glass look: a slowly moving green-teal backdrop with
-   *  see-through cards. Only apps that ship the glass styles offer it
-   *  (see AdminThemeProvider's `glass` prop). */
-  glass?: boolean
+  /** How this colour looks in the Glass style. */
+  glassTint: AdminGlassTint
 }
 
 export const ADMIN_THEME_PRESETS: AdminThemePreset[] = [
@@ -56,6 +75,15 @@ export const ADMIN_THEME_PRESETS: AdminThemePreset[] = [
       600: '#4F46E5',
       700: '#4338CA',
     },
+    glassTint: {
+      wash: ['#eff0fe', '#e4e7fb', '#e7eefa'],
+      body: '#eaecfc',
+      blobA: ['rgba(129, 140, 248, 0.5)', 'rgba(99, 102, 241, 0.22)'],
+      blobB: ['rgba(56, 189, 248, 0.26)', 'rgba(139, 92, 246, 0.24)'],
+      sidebar: 'rgba(30, 27, 75, 0.8)',
+      shadow: '67 56 202',
+      dark: { wash: ['#0a0b20', '#0f1030', '#0b1226'], body: '#08091c', panel: '20 22 50' },
+    },
   },
   {
     id: 'mint',
@@ -72,6 +100,15 @@ export const ADMIN_THEME_PRESETS: AdminThemePreset[] = [
       500: '#10B981',
       600: '#047857',
       700: '#064E3B',
+    },
+    glassTint: {
+      wash: ['#effcf6', '#e1f6ec', '#e5f4ef'],
+      body: '#e4f7ee',
+      blobA: ['rgba(52, 211, 153, 0.5)', 'rgba(16, 185, 129, 0.25)'],
+      blobB: ['rgba(45, 212, 191, 0.28)', 'rgba(5, 150, 105, 0.22)'],
+      sidebar: 'rgba(6, 46, 35, 0.8)',
+      shadow: '4 120 87',
+      dark: { wash: ['#041610', '#06201a', '#071a17'], body: '#03130e', panel: '12 32 26' },
     },
   },
   {
@@ -90,6 +127,15 @@ export const ADMIN_THEME_PRESETS: AdminThemePreset[] = [
       600: '#5018B8',
       700: '#3B0E8C',
     },
+    glassTint: {
+      wash: ['#f5f1fe', '#ece5fc', '#efe8fa'],
+      body: '#efe9fd',
+      blobA: ['rgba(167, 139, 250, 0.5)', 'rgba(139, 92, 246, 0.24)'],
+      blobB: ['rgba(236, 72, 153, 0.2)', 'rgba(124, 58, 237, 0.24)'],
+      sidebar: 'rgba(46, 16, 101, 0.8)',
+      shadow: '91 33 182',
+      dark: { wash: ['#0f0820', '#160c2e', '#120a26'], body: '#0c061a', panel: '30 18 54' },
+    },
   },
   {
     id: 'sunset',
@@ -107,11 +153,20 @@ export const ADMIN_THEME_PRESETS: AdminThemePreset[] = [
       600: '#EA580C',
       700: '#C2410C',
     },
+    glassTint: {
+      wash: ['#fff6ee', '#fdeee4', '#fdecef'],
+      body: '#fdf0e6',
+      blobA: ['rgba(251, 146, 60, 0.45)', 'rgba(249, 115, 22, 0.2)'],
+      blobB: ['rgba(244, 63, 94, 0.24)', 'rgba(251, 191, 36, 0.2)'],
+      sidebar: 'rgba(67, 20, 7, 0.8)',
+      shadow: '194 65 12',
+      dark: { wash: ['#1a0c06', '#22100a', '#1f0b10'], body: '#150905', panel: '44 22 14' },
+    },
   },
   {
     id: 'minimal',
     label: 'Minimal',
-    description: 'Flat — no glow or texture',
+    description: 'Quiet slate; flat in Classic',
     glow: null,
     swatch: '#64748B',
     accent: {
@@ -124,11 +179,20 @@ export const ADMIN_THEME_PRESETS: AdminThemePreset[] = [
       600: '#475569',
       700: '#334155',
     },
+    glassTint: {
+      wash: ['#f4f6f9', '#eceff4', '#eef1f5'],
+      body: '#eef1f5',
+      blobA: ['rgba(148, 163, 184, 0.4)', 'rgba(100, 116, 139, 0.18)'],
+      blobB: ['rgba(203, 213, 225, 0.45)', 'rgba(148, 163, 184, 0.2)'],
+      sidebar: 'rgba(15, 23, 42, 0.82)',
+      shadow: '51 65 85',
+      dark: { wash: ['#0b0f17', '#101622', '#0d121c'], body: '#090c13', panel: '22 28 40' },
+    },
   },
   {
-    id: 'glass',
-    label: 'Glass',
-    description: 'Green-teal frosted glass',
+    id: 'teal',
+    label: 'Teal',
+    description: 'Green-teal, the first Glass colour',
     glow: { primary: 'rgba(20,184,166,0.18)', secondary: 'rgba(16,185,129,0.12)' },
     swatch: '#14B8A6',
     accent: {
@@ -141,8 +205,19 @@ export const ADMIN_THEME_PRESETS: AdminThemePreset[] = [
       600: '#0F766E',
       700: '#115E59',
     },
-    glass: true,
+    glassTint: {
+      wash: ['#effcf7', '#e0f5f1', '#e3f1f8'],
+      body: '#e6f7f2',
+      blobA: ['rgba(45, 212, 191, 0.55)', 'rgba(16, 185, 129, 0.25)'],
+      blobB: ['rgba(14, 165, 233, 0.32)', 'rgba(20, 184, 166, 0.28)'],
+      sidebar: 'rgba(4, 47, 46, 0.78)',
+      shadow: '15 118 110',
+      dark: { wash: ['#04161a', '#062027', '#071a26'], body: '#04141a', panel: '13 28 38' },
+    },
   },
 ]
 
 export const DEFAULT_ADMIN_THEME: AdminThemeId = 'indigo'
+
+/** Both portals open in the Glass style until someone picks Classic. */
+export const DEFAULT_ADMIN_STYLE: AdminThemeStyle = 'glass'

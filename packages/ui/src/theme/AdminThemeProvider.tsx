@@ -1,10 +1,21 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { DARK_CSS, DARK_STYLE_ID } from './darkStyles'
 import { GLASS_CSS, GLASS_STYLE_ID } from './glassStyles'
-import { ADMIN_THEME_PRESETS, DEFAULT_ADMIN_THEME, type AdminThemeId, type AdminThemePreset } from './presets'
+import {
+  ADMIN_THEME_PRESETS,
+  DEFAULT_ADMIN_STYLE,
+  DEFAULT_ADMIN_THEME,
+  type AdminThemeId,
+  type AdminThemePreset,
+  type AdminThemeStyle,
+} from './presets'
 
 const STORAGE_KEY = 'saccosphere_admin_theme'
 const MODE_KEY = 'saccosphere_admin_mode'
+const STYLE_KEY = 'saccosphere_admin_style'
+/** Before Glass worked with every colour it was a theme of its own, saved as
+ *  'glass'. Anyone who chose it keeps the same look: Teal in the Glass style. */
+const OLD_GLASS_ID = 'glass'
 
 /** Light or dark, or follow the device's own setting. */
 export type AdminAppearance = 'light' | 'dark' | 'system'
@@ -30,6 +41,11 @@ interface AdminThemeContextValue {
   preset: AdminThemePreset
   setThemeId: (id: AdminThemeId) => void
   presets: AdminThemePreset[]
+  /** Classic or Glass. Always 'classic' in an app that does not offer Glass. */
+  style: AdminThemeStyle
+  setStyle: (style: AdminThemeStyle) => void
+  /** Whether this app offers the Glass style at all. */
+  offersGlass: boolean
   appearance: AdminAppearance
   setAppearance: (mode: AdminAppearance) => void
   /** What is showing now, after following the device if asked to. */
@@ -56,6 +72,7 @@ function readStoredThemeId(fallback: AdminThemeId, presets: AdminThemePreset[]):
   if (typeof window === 'undefined') return fallback
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY)
+    if (stored === OLD_GLASS_ID) return 'teal'
     if (stored && presets.some((p) => p.id === stored)) {
       return stored as AdminThemeId
     }
@@ -63,6 +80,18 @@ function readStoredThemeId(fallback: AdminThemeId, presets: AdminThemePreset[]):
     /* private mode / storage disabled */
   }
   return fallback
+}
+
+function readStoredStyle(): AdminThemeStyle {
+  if (typeof window === 'undefined') return DEFAULT_ADMIN_STYLE
+  try {
+    const stored = window.localStorage.getItem(STYLE_KEY)
+    if (stored === 'classic' || stored === 'glass') return stored
+    if (window.localStorage.getItem(STORAGE_KEY) === OLD_GLASS_ID) return 'glass'
+  } catch {
+    /* private mode / storage disabled */
+  }
+  return DEFAULT_ADMIN_STYLE
 }
 
 /**
@@ -78,20 +107,28 @@ export function AdminThemeProvider({
 }: {
   children: ReactNode
   defaultThemeId?: AdminThemeId
-  /** Offer the frosted-glass preset. Only set this in an app whose CSS
-   *  carries the `[data-admin-theme="glass"]` styles. */
+  /** Offer the frosted Glass style (in every colour). When offered, it is
+   *  what the app opens in until someone picks Classic. */
   glass?: boolean
 }) {
-  const presets = useMemo(
-    () => ADMIN_THEME_PRESETS.filter((p) => glass || !p.glass),
-    [glass]
-  )
+  const presets = ADMIN_THEME_PRESETS
   const [themeId, setThemeIdState] = useState<AdminThemeId>(() => readStoredThemeId(defaultThemeId, presets))
 
   const setThemeId = (id: AdminThemeId) => {
     setThemeIdState(id)
     try {
       window.localStorage.setItem(STORAGE_KEY, id)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const [storedStyle, setStyleState] = useState<AdminThemeStyle>(readStoredStyle)
+  const style: AdminThemeStyle = glass ? storedStyle : 'classic'
+  const setStyle = (next: AdminThemeStyle) => {
+    setStyleState(next)
+    try {
+      window.localStorage.setItem(STYLE_KEY, next)
     } catch {
       /* ignore */
     }
@@ -142,9 +179,23 @@ export function AdminThemeProvider({
     for (const [shade, value] of Object.entries(preset.accent)) {
       root.style.setProperty(`--accent-${shade}`, hexToRgbTriplet(value))
     }
-    // Lets app CSS restyle whole areas for one theme (the glass look).
+    // The Glass style's colours for this preset (see glassStyles.ts).
+    const t = preset.glassTint
+    const vars: Record<string, string> = {
+      'wash-1': t.wash[0], 'wash-2': t.wash[1], 'wash-3': t.wash[2], body: t.body,
+      'blob-a1': t.blobA[0], 'blob-a2': t.blobA[1], 'blob-b1': t.blobB[0], 'blob-b2': t.blobB[1],
+      sidebar: t.sidebar, shadow: t.shadow,
+      'dark-1': t.dark.wash[0], 'dark-2': t.dark.wash[1], 'dark-3': t.dark.wash[2],
+      'dark-body': t.dark.body, 'dark-panel': t.dark.panel,
+    }
+    for (const [name, value] of Object.entries(vars)) root.style.setProperty(`--glass-${name}`, value)
     root.dataset.adminTheme = preset.id
   }, [preset])
+
+  // Lets app CSS restyle whole areas for the Glass style.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.adminStyle = style
+  }, [style])
 
   // Add the glass styles once, only in apps that offer the theme.
   useLayoutEffect(() => {
@@ -156,8 +207,11 @@ export function AdminThemeProvider({
   }, [glass])
 
   const value = useMemo(
-    () => ({ themeId, preset, setThemeId, presets, appearance, setAppearance, dark }),
-    [themeId, preset, presets, appearance, dark]
+    () => ({
+      themeId, preset, setThemeId, presets, style, setStyle, offersGlass: glass,
+      appearance, setAppearance, dark,
+    }),
+    [themeId, preset, presets, style, glass, appearance, dark]
   )
 
   return <AdminThemeContext.Provider value={value}>{children}</AdminThemeContext.Provider>

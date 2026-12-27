@@ -15,9 +15,12 @@ export { PillTabs, type PillTab } from './PillTabs'
 export { Skeleton, SkeletonRows, EmptyState, LoadingBlock } from './Placeholders'
 export {
   ADMIN_THEME_PRESETS,
+  DEFAULT_ADMIN_STYLE,
   DEFAULT_ADMIN_THEME,
+  type AdminGlassTint,
   type AdminThemeId,
   type AdminThemePreset,
+  type AdminThemeStyle,
 } from './theme/presets'
 
 export { SupportContactForm } from './SupportContactForm'

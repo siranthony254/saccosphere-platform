@@ -1,4 +1,5 @@
 import { useAdminTheme, type AdminAppearance } from './AdminThemeProvider'
+import type { AdminThemeStyle } from './presets'
 
 const MODES: Array<{ id: AdminAppearance; label: string }> = [
   { id: 'light', label: 'Light' },
@@ -6,28 +7,52 @@ const MODES: Array<{ id: AdminAppearance; label: string }> = [
   { id: 'system', label: 'Match device' },
 ]
 
+const STYLES: Array<{ id: AdminThemeStyle; label: string }> = [
+  { id: 'glass', label: 'Glass' },
+  { id: 'classic', label: 'Classic' },
+]
+
+function Segmented<T extends string>({ label, options, value, onChange }: {
+  label: string
+  options: Array<{ id: T; label: string }>
+  value: T
+  onChange: (id: T) => void
+}) {
+  return (
+    <div>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">{label}</p>
+      <div role="radiogroup" aria-label={label} className="inline-flex gap-1 rounded-xl border border-[#e5ede9] bg-surface-2 p-1">
+        {options.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => onChange(o.id)}
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              value === o.id ? 'bg-white text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /**
  * Drop into any Settings page to let the signed-in admin pick their
  * background theme. Selecting one updates AdminThemeProvider's context
  * immediately, so every screen — this one included — reflects it right away.
  */
 export function ThemePicker() {
-  const { themeId, setThemeId, presets, appearance, setAppearance } = useAdminTheme()
+  const { themeId, setThemeId, presets, style, setStyle, offersGlass, appearance, setAppearance } = useAdminTheme()
 
   return (
     <div className="grid gap-4">
-    <div>
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">Appearance</p>
-      <div role="radiogroup" aria-label="Appearance" className="inline-flex gap-1 rounded-xl border border-[#e5ede9] bg-surface-2 p-1">
-        {MODES.map((m) => (
-          <button key={m.id} type="button" role="radio" aria-checked={appearance === m.id} onClick={() => setAppearance(m.id)}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-              appearance === m.id ? 'bg-white text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>
-            {m.label}
-          </button>
-        ))}
-      </div>
+    <div className="flex flex-wrap gap-6">
+      <Segmented label="Appearance" options={MODES} value={appearance} onChange={setAppearance} />
+      {offersGlass && <Segmented label="Style" options={STYLES} value={style} onChange={setStyle} />}
     </div>
+    <p className="-mt-2 text-xs text-ink-muted">
+      {style === 'glass'
+        ? 'Glass: frosted cards over a slowly moving backdrop in the colour you pick below.'
+        : 'Classic: solid cards on a soft glow in the colour you pick below.'}
+    </p>
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
       {presets.map((p) => {
         const active = p.id === themeId
@@ -45,9 +70,11 @@ export function ThemePicker() {
             <span
               className="w-8 h-8 rounded-full shrink-0 border border-black/10"
               style={{
-                background: p.glow
-                  ? `linear-gradient(135deg, ${p.swatch}, ${p.swatch}CC)`
-                  : '#E2E8F0',
+                background: style === 'glass'
+                  ? `radial-gradient(circle at 30% 30%, ${p.glassTint.blobA[0]}, transparent 70%), linear-gradient(135deg, ${p.glassTint.wash[0]}, ${p.swatch})`
+                  : p.glow
+                    ? `linear-gradient(135deg, ${p.swatch}, ${p.swatch}CC)`
+                    : '#E2E8F0',
               }}
             />
             <span className="min-w-0">

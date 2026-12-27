@@ -15,11 +15,11 @@ const DOT_GRID = 'radial-gradient(circle, rgba(15,23,42,0.07) 1px, transparent 1
  * per-page wiring needed.
  */
 export function AdminBackground({ children }: { children: ReactNode }) {
-  const { preset } = useAdminTheme()
+  const { preset, style } = useAdminTheme()
 
   // The glass look paints its moving backdrop behind the whole shell (see
   // the app's CSS), so this layer stays clear and adds nothing of its own.
-  if (preset.glass) {
+  if (style === 'glass') {
     return (
       <div className="relative flex-1 flex flex-col overflow-hidden bg-transparent">
         <div className="relative z-10 flex flex-col flex-1 min-h-0">{children}</div>

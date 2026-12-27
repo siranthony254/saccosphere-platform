@@ -92,16 +92,16 @@ ${D} .empty-art-tint { fill: rgb(var(--accent-400) / 0.22); }
 ${D} .admin-toast { background: rgba(17, 26, 43, 0.92) !important; color: #e5e9f0 !important; }
 ${D} .shadow-sm, ${D} .shadow, ${D} .shadow-md { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
 
-/* Glass theme in the dark: deep teal backdrop, smoked-glass cards. */
-${D}[data-admin-theme='glass'] body { background: #04141a; }
-${D}[data-admin-theme='glass'] .admin-shell { background: linear-gradient(135deg, #04161a 0%, #062027 50%, #071a26 100%); }
-${D}[data-admin-theme='glass'] .admin-topbar > div { background: rgba(9, 22, 30, 0.6); border-color: rgba(255, 255, 255, 0.08); }
-${D}[data-admin-theme='glass'] main :is(div, section, article, form):is(.bg-white, .bg-surface)[class*='rounded']:is(.border, [class*='border-']):not(.shadow-xl):not(.fixed *):not(.glass-card):not(:has(table)),
-${D}[data-admin-theme='glass'] .dash-glass .glass-card {
-  background: rgba(13, 28, 38, 0.6);
+/* Glass style in the dark: a deep backdrop in the chosen colour, smoked-glass cards. */
+${D}[data-admin-style='glass'] body { background: var(--glass-dark-body); }
+${D}[data-admin-style='glass'] .admin-shell { background: linear-gradient(135deg, var(--glass-dark-1) 0%, var(--glass-dark-2) 50%, var(--glass-dark-3) 100%); }
+${D}[data-admin-style='glass'] .admin-topbar > div { background: rgb(var(--glass-dark-panel) / 0.6); border-color: rgba(255, 255, 255, 0.08); }
+${D}[data-admin-style='glass'] main :is(div, section, article, form):is(.bg-white, .bg-surface)[class*='rounded']:is(.border, [class*='border-']):not(.shadow-xl):not(.fixed *):not(.glass-card):not(:has(table)),
+${D}[data-admin-style='glass'] .dash-glass .glass-card {
+  background: rgb(var(--glass-dark-panel) / 0.6);
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 10px 30px -14px rgba(0, 0, 0, 0.6);
 }
-${D}[data-admin-theme='glass'] main :is(.bg-white, .bg-surface):has(table),
-${D}[data-admin-theme='glass'] main table.bg-white { background: rgba(13, 24, 34, 0.94); }
+${D}[data-admin-style='glass'] main :is(.bg-white, .bg-surface):has(table),
+${D}[data-admin-style='glass'] main table.bg-white { background: rgb(var(--glass-dark-panel) / 0.94); }
 `
