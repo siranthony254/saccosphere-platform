@@ -8,7 +8,7 @@ import { defaultTerms } from '@saccosphere/schemas'
 import { Link, Outlet, useNavigate } from 'react-router-dom'
 import {
   type IconName, AdminBackground, AreaOverview, CommandPalette, FirstVisitGuide, GroupedNav, NavTopBar, RelatedLinks,
-  groupItems, relatedItems, useNavMemory, usePaletteShortcut, type NavItem,
+  groupItems, relatedItems, useAdminTheme, useNavMemory, usePaletteShortcut, type NavItem,
 } from '@saccosphere/ui'
 import { SACCO_ADMIN_AREAS, SACCO_ADMIN_KEYWORDS, SACCO_ADMIN_RELATED } from './navigation'
 import { useLayoutStore } from '../../store/useLayoutStore'
@@ -30,6 +30,9 @@ export function AppShell() {
   const logout = useLogout()
   const navigate = useNavigate()
   const { data: sacco } = useSacco()
+  // Offers the "Our SACCO" colour in Settings > Theme, built from this SACCO's brand colour.
+  const { setBrandColor } = useAdminTheme()
+  useEffect(() => { setBrandColor(sacco?.color ?? null) }, [sacco?.color, setBrandColor])
   const { data: applications } = useApplications({ status: 'PENDING' })
   const { data: loans } = useAdminLoans()
   const { data: kycQueue } = useKycQueue()

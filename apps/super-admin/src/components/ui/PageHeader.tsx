@@ -14,7 +14,7 @@ export function PageHeader({ title, subtitle, info, actions }: PageHeaderProps) 
     <div className="flex justify-between items-center mb-5">
       <div>
         <div className="flex items-center gap-1.5">
-          <div className="text-lg font-semibold text-ink">{title}</div>
+          <div className="page-title text-lg font-semibold text-ink">{title}</div>
           {info && <InfoTip text={info} label={`About ${title}`} />}
         </div>
         {subtitle && <div className="text-xs text-ink-muted">{subtitle}</div>}

@@ -8,6 +8,7 @@ export { AdminThemeProvider, useAdminTheme, type AdminAppearance } from './theme
 export { AdminBackground } from './theme/AdminBackground'
 export { ADMIN_TOAST_OPTIONS } from './theme/toastOptions'
 export { ThemePicker } from './theme/ThemePicker'
+export { brandPreset } from './theme/brand'
 export { RingGauge, ProgressBar, type RingTone } from './RingGauge'
 export { Switch } from './Switch'
 export { useCountUp } from './useCountUp'
@@ -17,6 +18,8 @@ export {
   ADMIN_THEME_PRESETS,
   DEFAULT_ADMIN_STYLE,
   DEFAULT_ADMIN_THEME,
+  type AdminContrast,
+  type AdminDensity,
   type AdminGlassTint,
   type AdminThemeId,
   type AdminThemePreset,

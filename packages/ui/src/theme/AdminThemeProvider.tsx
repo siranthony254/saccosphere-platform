@@ -1,18 +1,43 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { DARK_CSS, DARK_STYLE_ID } from './darkStyles'
 import { GLASS_CSS, GLASS_STYLE_ID } from './glassStyles'
+import { EXTRA_CSS, EXTRA_STYLE_ID } from './extraStyles'
+import { brandPreset } from './brand'
 import {
   ADMIN_THEME_PRESETS,
   DEFAULT_ADMIN_STYLE,
   DEFAULT_ADMIN_THEME,
   type AdminThemeId,
   type AdminThemePreset,
+  type AdminContrast,
+  type AdminDensity,
   type AdminThemeStyle,
 } from './presets'
 
 const STORAGE_KEY = 'saccosphere_admin_theme'
 const MODE_KEY = 'saccosphere_admin_mode'
 const STYLE_KEY = 'saccosphere_admin_style'
+const CONTRAST_KEY = 'saccosphere_admin_contrast'
+const DENSITY_KEY = 'saccosphere_admin_density'
+
+function readStored<T extends string>(key: string, allowed: T[], fallback: T): T {
+  if (typeof window === 'undefined') return fallback
+  try {
+    const stored = window.localStorage.getItem(key) as T | null
+    if (stored && allowed.includes(stored)) return stored
+  } catch {
+    /* private mode / storage disabled */
+  }
+  return fallback
+}
+
+function store(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    /* ignore */
+  }
+}
 /** Before Glass worked with every colour it was a theme of its own, saved as
  *  'glass'. Anyone who chose it keeps the same look: Teal in the Glass style. */
 const OLD_GLASS_ID = 'glass'
@@ -46,6 +71,13 @@ interface AdminThemeContextValue {
   setStyle: (style: AdminThemeStyle) => void
   /** Whether this app offers the Glass style at all. */
   offersGlass: boolean
+  contrast: AdminContrast
+  setContrast: (contrast: AdminContrast) => void
+  density: AdminDensity
+  setDensity: (density: AdminDensity) => void
+  /** The SACCO admin passes its SACCO's brand colour here; it adds the
+   *  "Our SACCO" colour to the choices. */
+  setBrandColor: (hex: string | null) => void
   appearance: AdminAppearance
   setAppearance: (mode: AdminAppearance) => void
   /** What is showing now, after following the device if asked to. */
@@ -73,7 +105,8 @@ function readStoredThemeId(fallback: AdminThemeId, presets: AdminThemePreset[]):
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY)
     if (stored === OLD_GLASS_ID) return 'teal'
-    if (stored && presets.some((p) => p.id === stored)) {
+    // 'brand' waits for the SACCO's colour to load, so it is kept as chosen.
+    if (stored && (stored === 'brand' || presets.some((p) => p.id === stored))) {
       return stored as AdminThemeId
     }
   } catch {
@@ -111,8 +144,14 @@ export function AdminThemeProvider({
    *  what the app opens in until someone picks Classic. */
   glass?: boolean
 }) {
-  const presets = ADMIN_THEME_PRESETS
-  const [themeId, setThemeIdState] = useState<AdminThemeId>(() => readStoredThemeId(defaultThemeId, presets))
+  const [brandColor, setBrandColor] = useState<string | null>(null)
+  const brand = useMemo(() => brandPreset(brandColor), [brandColor])
+  const presets = useMemo(() => (brand ? [...ADMIN_THEME_PRESETS, brand] : ADMIN_THEME_PRESETS), [brand])
+  const [themeId, setThemeIdState] = useState<AdminThemeId>(() => readStoredThemeId(defaultThemeId, ADMIN_THEME_PRESETS))
+  const [contrast, setContrastState] = useState<AdminContrast>(() => readStored(CONTRAST_KEY, ['standard', 'high'], 'standard'))
+  const [density, setDensityState] = useState<AdminDensity>(() => readStored(DENSITY_KEY, ['comfortable', 'compact'], 'comfortable'))
+  const setContrast = (next: AdminContrast) => { setContrastState(next); store(CONTRAST_KEY, next) }
+  const setDensity = (next: AdminDensity) => { setDensityState(next); store(DENSITY_KEY, next) }
 
   const setThemeId = (id: AdminThemeId) => {
     setThemeIdState(id)
@@ -166,8 +205,11 @@ export function AdminThemeProvider({
   }, [dark])
 
   const preset = useMemo(
-    () => presets.find((p) => p.id === themeId) ?? presets[0],
-    [themeId, presets]
+    () =>
+      presets.find((p) => p.id === themeId) ??
+      presets.find((p) => p.id === defaultThemeId) ??
+      presets[0],
+    [themeId, presets, defaultThemeId]
   )
 
   // Every `accent-*` Tailwind class (see both apps' tailwind.config.js)
@@ -190,7 +232,27 @@ export function AdminThemeProvider({
     }
     for (const [name, value] of Object.entries(vars)) root.style.setProperty(`--glass-${name}`, value)
     root.dataset.adminTheme = preset.id
+    // A colour's own page tone, sidebar and headings (Reserve, Ivory).
+    if (preset.canvas) {
+      root.style.setProperty('--admin-canvas', preset.canvas.light)
+      root.style.setProperty('--admin-canvas-dark', preset.canvas.dark)
+    }
+    if (preset.sidebar) root.style.setProperty('--admin-sidebar', preset.sidebar)
+    root.dataset.adminCanvas = preset.canvas ? 'on' : 'off'
+    root.dataset.adminSidebar = preset.sidebar ? 'on' : 'off'
+    root.dataset.adminSerif = preset.serifHeadings ? 'on' : 'off'
   }, [preset])
+
+  useLayoutEffect(() => {
+    if (!document.getElementById(EXTRA_STYLE_ID)) {
+      const style = document.createElement('style')
+      style.id = EXTRA_STYLE_ID
+      style.textContent = EXTRA_CSS
+      document.head.appendChild(style)
+    }
+    document.documentElement.dataset.adminContrast = contrast
+    document.documentElement.dataset.adminDensity = density
+  }, [contrast, density])
 
   // Lets app CSS restyle whole areas for the Glass style.
   useLayoutEffect(() => {
@@ -209,9 +271,10 @@ export function AdminThemeProvider({
   const value = useMemo(
     () => ({
       themeId, preset, setThemeId, presets, style, setStyle, offersGlass: glass,
+      contrast, setContrast, density, setDensity, setBrandColor,
       appearance, setAppearance, dark,
     }),
-    [themeId, preset, presets, style, glass, appearance, dark]
+    [themeId, preset, presets, style, glass, contrast, density, appearance, dark]
   )
 
   return <AdminThemeContext.Provider value={value}>{children}</AdminThemeContext.Provider>

@@ -13,7 +13,10 @@
 // meaning independent of brand identity - an "Approve" button stays green
 // regardless of which theme is selected.
 
-export type AdminThemeId = 'indigo' | 'mint' | 'violet' | 'sunset' | 'minimal' | 'teal'
+export type AdminThemeId =
+  | 'indigo' | 'mint' | 'violet' | 'sunset' | 'minimal' | 'teal' | 'reserve' | 'ivory'
+  /** Built at run time from the SACCO's own brand colour (see brand.ts). */
+  | 'brand'
 
 /** Classic: solid cards on a soft glow. Glass: frosted cards over a slowly
  *  moving backdrop tinted in the chosen colour. Any colour works with either. */
@@ -56,6 +59,13 @@ export interface AdminThemePreset {
   accent: AdminColorScale
   /** How this colour looks in the Glass style. */
   glassTint: AdminGlassTint
+  /** Classic style only: a page colour of its own instead of the cool grey,
+   *  for light and dark mode. */
+  canvas?: { light: string; dark: string }
+  /** Classic style only: a sidebar colour instead of the standard navy. */
+  sidebar?: string
+  /** Page and section headings in a serif face, for a quieter, formal look. */
+  serifHeadings?: boolean
 }
 
 export const ADMIN_THEME_PRESETS: AdminThemePreset[] = [
@@ -215,9 +225,72 @@ export const ADMIN_THEME_PRESETS: AdminThemePreset[] = [
       dark: { wash: ['#04161a', '#062027', '#071a26'], body: '#04141a', panel: '13 28 38' },
     },
   },
+  {
+    id: 'reserve',
+    label: 'Reserve',
+    description: 'Evergreen and gold, like the member app',
+    glow: { primary: 'rgba(212,184,120,0.18)', secondary: 'rgba(14,90,67,0.12)' },
+    swatch: '#0E5A43',
+    accent: {
+      50: '#FBF6EA',
+      100: '#F4EAD0',
+      200: '#E9D6A6',
+      300: '#D4B878',
+      400: '#BE9A52',
+      500: '#A07D38',
+      600: '#85672B',
+      700: '#6A5121',
+    },
+    glassTint: {
+      wash: ['#f7f4ea', '#eef1e8', '#f3eee0'],
+      body: '#f2efe4',
+      blobA: ['rgba(212, 184, 120, 0.45)', 'rgba(190, 154, 82, 0.18)'],
+      blobB: ['rgba(14, 90, 67, 0.28)', 'rgba(31, 138, 106, 0.18)'],
+      sidebar: 'rgba(4, 16, 13, 0.86)',
+      shadow: '14 90 67',
+      dark: { wash: ['#04100d', '#071a15', '#0b1611'], body: '#030c0a', panel: '12 28 23' },
+    },
+    canvas: { light: '#F4F1E8', dark: '#04100D' },
+    sidebar: '#04100D',
+    serifHeadings: true,
+  },
+  {
+    id: 'ivory',
+    label: 'Ivory',
+    description: 'Warm paper tones for long reading',
+    glow: { primary: 'rgba(14,90,67,0.08)', secondary: 'rgba(212,184,120,0.10)' },
+    swatch: '#E9E2D0',
+    accent: {
+      50: '#EDF5F1',
+      100: '#D3E8DE',
+      200: '#A8D1BF',
+      300: '#6FB295',
+      400: '#2F8A66',
+      500: '#13714F',
+      600: '#0E5A43',
+      700: '#0A4533',
+    },
+    glassTint: {
+      wash: ['#faf8f2', '#f5f1e6', '#f7f3ea'],
+      body: '#f6f3ec',
+      blobA: ['rgba(233, 214, 166, 0.45)', 'rgba(212, 184, 120, 0.16)'],
+      blobB: ['rgba(168, 209, 191, 0.35)', 'rgba(14, 90, 67, 0.1)'],
+      sidebar: 'rgba(38, 33, 24, 0.86)',
+      shadow: '92 74 40',
+      dark: { wash: ['#14120d', '#1a1711', '#16140f'], body: '#100e0a', panel: '34 30 22' },
+    },
+    canvas: { light: '#F6F3EC', dark: '#14120D' },
+    sidebar: '#262118',
+    serifHeadings: true,
+  },
 ]
 
 export const DEFAULT_ADMIN_THEME: AdminThemeId = 'indigo'
 
 /** Both portals open in the Glass style until someone picks Classic. */
 export const DEFAULT_ADMIN_STYLE: AdminThemeStyle = 'glass'
+
+/** Standard, or stronger text and borders for bright rooms and tired eyes. */
+export type AdminContrast = 'standard' | 'high'
+/** Comfortable spacing, or tighter rows so more records fit on screen. */
+export type AdminDensity = 'comfortable' | 'compact'

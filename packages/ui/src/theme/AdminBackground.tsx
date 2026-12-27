@@ -28,7 +28,7 @@ export function AdminBackground({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="relative flex-1 flex flex-col overflow-hidden bg-surface-2">
+    <div className="admin-canvas relative flex-1 flex flex-col overflow-hidden bg-surface-2">
       {preset.glow && (
         <>
           {/* Sidebar-to-content bleed: ties the dark sidebar to the content

@@ -1,5 +1,5 @@
 import { useAdminTheme, type AdminAppearance } from './AdminThemeProvider'
-import type { AdminThemeStyle } from './presets'
+import type { AdminContrast, AdminDensity, AdminThemeStyle } from './presets'
 
 const MODES: Array<{ id: AdminAppearance; label: string }> = [
   { id: 'light', label: 'Light' },
@@ -10,6 +10,16 @@ const MODES: Array<{ id: AdminAppearance; label: string }> = [
 const STYLES: Array<{ id: AdminThemeStyle; label: string }> = [
   { id: 'glass', label: 'Glass' },
   { id: 'classic', label: 'Classic' },
+]
+
+const CONTRASTS: Array<{ id: AdminContrast; label: string }> = [
+  { id: 'standard', label: 'Standard' },
+  { id: 'high', label: 'High' },
+]
+
+const DENSITIES: Array<{ id: AdminDensity; label: string }> = [
+  { id: 'comfortable', label: 'Comfortable' },
+  { id: 'compact', label: 'Compact' },
 ]
 
 function Segmented<T extends string>({ label, options, value, onChange }: {
@@ -40,18 +50,25 @@ function Segmented<T extends string>({ label, options, value, onChange }: {
  * immediately, so every screen — this one included — reflects it right away.
  */
 export function ThemePicker() {
-  const { themeId, setThemeId, presets, style, setStyle, offersGlass, appearance, setAppearance } = useAdminTheme()
+  const {
+    themeId, setThemeId, presets, style, setStyle, offersGlass,
+    contrast, setContrast, density, setDensity, appearance, setAppearance,
+  } = useAdminTheme()
 
   return (
     <div className="grid gap-4">
     <div className="flex flex-wrap gap-6">
       <Segmented label="Appearance" options={MODES} value={appearance} onChange={setAppearance} />
       {offersGlass && <Segmented label="Style" options={STYLES} value={style} onChange={setStyle} />}
+      <Segmented label="Contrast" options={CONTRASTS} value={contrast} onChange={setContrast} />
+      <Segmented label="Spacing" options={DENSITIES} value={density} onChange={setDensity} />
     </div>
     <p className="-mt-2 text-xs text-ink-muted">
       {style === 'glass'
         ? 'Glass: frosted cards over a slowly moving backdrop in the colour you pick below.'
         : 'Classic: solid cards on a soft glow in the colour you pick below.'}
+      {contrast === 'high' ? ' High contrast: darker text and firmer lines.' : ''}
+      {density === 'compact' ? ' Compact: tighter rows so more records fit.' : ''}
     </p>
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
       {presets.map((p) => {
