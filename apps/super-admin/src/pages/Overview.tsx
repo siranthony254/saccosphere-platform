@@ -8,7 +8,7 @@ import {
 } from '../hooks/usePlatformData'
 
 import { useEffect, useState } from 'react'
-import { Icon } from '@saccosphere/ui'
+import { Icon, Skeleton } from '@saccosphere/ui'
 import { useAuthStore } from '../store/useAuthStore'
 import { PageHeader } from '../components/ui/PageHeader'
 import { MetricCard } from '../components/ui/MetricCard'
@@ -84,7 +84,16 @@ export function Overview() {
   return (
     <div className="p-5">
       {overviewLoading ? (
-        <div className="p-6 text-ink-muted">Loading platform data...</div>
+        <div role="status" aria-label="Loading platform data">
+          <Skeleton className="h-3 w-28 mb-2" />
+          <Skeleton className="h-5 w-48 mb-6" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+            {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-[76px] rounded-[10px]" />)}
+          </div>
+          <div className="grid md:grid-cols-2 gap-4">
+            {[1, 2].map(i => <Skeleton key={i} className="h-40 rounded-[10px]" />)}
+          </div>
+        </div>
       ) : overviewError || !overview ? (
         <div className="p-6">
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-800">

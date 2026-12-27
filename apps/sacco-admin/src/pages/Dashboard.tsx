@@ -7,7 +7,7 @@ import { useSaccoAdminDashboard, useDisbursementsDashboard, useContributionsDash
 import { useLiquidityStatus, useNPLDashboard } from '../hooks/useLiquidityNpl'
 import { useSacco } from '../hooks/useSacco'
 import { useKycQueue } from '../hooks/useKyc'
-import { InfoTip, ProgressBar, RingGauge, useCountUp } from '@saccosphere/ui'
+import { InfoTip, ProgressBar, RingGauge, useCountUp, Skeleton } from '@saccosphere/ui'
 import { useAuthStore } from '../store/useAuthStore'
 import { Link } from 'react-router-dom'
 import { AddOnPreviews, Decisions, SectorToday } from '../components/DashboardExtras'
@@ -75,9 +75,16 @@ export function Dashboard() {
   const pendingKyc = kycQueue?.length ?? '—'
 
   if (isLoading) return (
-    <div className="p-5">
-      <div className="text-sm text-ink-muted">Loading dashboard...</div>
-      {[1,2,3,4].map(i => <div key={i} className="h-20 bg-ink-faint rounded-[10px] mb-3" />)}
+    <div className="p-5" role="status" aria-label="Loading dashboard">
+      <Skeleton className="h-3 w-28 mb-2" />
+      <Skeleton className="h-5 w-56 mb-6" />
+      <Skeleton className="h-24 w-full rounded-2xl mb-5" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+        {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-[76px] rounded-[10px]" />)}
+      </div>
+      <div className="grid md:grid-cols-2 gap-4">
+        {[1, 2].map(i => <Skeleton key={i} className="h-36 rounded-[10px]" />)}
+      </div>
     </div>
   )
 

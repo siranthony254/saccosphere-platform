@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { EmptyState, SkeletonRows } from '@saccosphere/ui'
 
 interface Column<T> {
   key: string
@@ -30,9 +31,9 @@ export function DataTable<T>({ columns, data, loading = false, emptyMessage = 'N
         </thead>
         <tbody className="divide-y divide-[#e5ede9]">
           {loading ? (
-            <tr><td colSpan={columns.length} className="py-8 text-center text-sm text-ink-muted">Loading...</td></tr>
+            <><tr><td colSpan={columns.length} className="sr-only" role="status">Loading…</td></tr><SkeletonRows columns={columns.length} /></>
           ) : data.length === 0 ? (
-            <tr><td colSpan={columns.length} className="py-8 text-center text-sm text-ink-muted">{emptyMessage}</td></tr>
+            <tr><td colSpan={columns.length}><EmptyState title={emptyMessage} compact /></td></tr>
           ) : (
             data.map((row, index) => (
               <tr key={keyExtractor(row, index)} className="hover:bg-surface-1 transition-colors">

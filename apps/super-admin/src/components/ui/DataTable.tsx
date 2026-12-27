@@ -1,4 +1,5 @@
 import { ReactNode } from 'react'
+import { EmptyState, SkeletonRows } from '@saccosphere/ui'
 
 interface Column<T> {
   key: string
@@ -52,15 +53,14 @@ export function DataTable<T>({
         </thead>
         <tbody>
           {loading ? (
-            <tr>
-              <td colSpan={columns.length} className="p-6 text-center text-ink-muted">
-                Loading...
-              </td>
-            </tr>
+            <>
+              <tr><td colSpan={columns.length} className="sr-only" role="status">Loading…</td></tr>
+              <SkeletonRows columns={columns.length} />
+            </>
           ) : data.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="p-6 text-center text-ink-muted text-xs">
-                {emptyMessage}
+              <td colSpan={columns.length}>
+                <EmptyState title={emptyMessage} compact />
               </td>
             </tr>
           ) : (
