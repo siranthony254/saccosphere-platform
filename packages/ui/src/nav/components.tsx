@@ -12,32 +12,38 @@ export type NavTone = keyof typeof TONES
 
 type Go = (path: string) => void
 
-function PageLink({ path, onNavigate, className, title, children, label }: {
-  path: string; onNavigate: Go; className: string; title?: string; label?: string; children: ReactNode
+function PageLink({ path, onNavigate, className, title, children, label, current = false }: {
+  path: string; onNavigate: Go; className: string; title?: string; label?: string; children: ReactNode; current?: boolean
 }) {
   const click = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
     event.preventDefault()
     onNavigate(path)
   }
-  return <a href={path} onClick={click} className={className} title={title} aria-label={label}>{children}</a>
+  return <a href={path} onClick={click} className={className} title={title} aria-label={label}
+    aria-current={current ? 'page' : undefined}>{children}</a>
 }
 
 /** The sidebar: areas that open and close, each with only the pages this
  *  person may open. The area holding the current page is always open. */
-export function GroupedNav({ sections, pathname, collapsed = false, tone, memory, onNavigate, areaPath }: {
-  sections: NavSection[]; pathname: string; collapsed?: boolean; tone: NavTone; memory: NavMemory
+// The current page: a lit pill in the theme colour with a small glowing bar at
+// its left edge. It follows the theme picked in Settings, like the buttons do.
+const NAV_ACTIVE = 'text-white font-medium bg-[rgb(var(--accent-500)/0.22)] shadow-[inset_0_0_0_1px_rgb(var(--accent-400)/0.25)] ' +
+  'before:absolute before:left-0 before:top-1/2 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-full ' +
+  'before:bg-[rgb(var(--accent-400))] before:shadow-[0_0_8px_rgb(var(--accent-400))]'
+
+export function GroupedNav({ sections, pathname, collapsed = false, memory, onNavigate, areaPath }: {
+  sections: NavSection[]; pathname: string; collapsed?: boolean; /** Kept for callers; the current page now follows the theme colour. */ tone: NavTone; memory: NavMemory
   onNavigate: Go; areaPath?: (id: string) => string
 }) {
   const { item: current, section: here } = sectionOf(sections, pathname)
-  const colours = TONES[tone]
   const row = (item: NavItem) => {
     const active = item === current
     return (
       <PageLink key={item.path} path={item.path} onNavigate={onNavigate} title={item.description}
-        label={`${item.label}: ${item.description}`}
-        className={`flex items-center gap-2 py-[6px] px-2.5 mx-1.5 rounded-md no-underline text-[13px] transition-colors ${
-          active ? colours.active : 'text-white/50 hover:bg-white/5 font-normal'}`}>
+        label={`${item.label}: ${item.description}`} current={active}
+        className={`relative flex items-center gap-2 py-[6px] px-2.5 mx-1.5 rounded-lg no-underline text-[13px] transition-[background-color,color,transform] duration-200 motion-reduce:transition-none ${
+          active ? NAV_ACTIVE : 'text-white/50 hover:bg-white/5 hover:text-white/80 hover:translate-x-0.5 motion-reduce:hover:translate-x-0 font-normal'}`}>
         <Icon name={item.icon} size={16} className="shrink-0" />
         {!collapsed && <>
           <span className="flex-1">{item.label}</span>
