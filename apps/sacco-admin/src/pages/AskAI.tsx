@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminAsk, type AdminAskAnswer, type AIPlan } from '@saccosphere/api-client'
@@ -16,17 +16,30 @@ const EXAMPLES = [
   'What did our last audited accounts show?',
 ]
 
+type Turn = { id: number; question: string; answer: AdminAskAnswer }
+
 /** /ask (F-39): the admin AI assistant, a paid add-on. */
 export function AskAI() {
   const [question, setQuestion] = useState('')
-  const [asked, setAsked] = useState('')
+  const [pending, setPending] = useState('')
+  // This visit's questions and answers only; nothing is kept after the page closes.
+  const [turns, setTurns] = useState<Turn[]>([])
+  const end = useRef<HTMLDivElement>(null)
   const client = useQueryClient()
   const plan = useQuery({ queryKey: ['ai-plan'], queryFn: adminAsk.plan, retry: false, enabled: availableApis.aiAllowance })
   const ask = useMutation({
     mutationFn: adminAsk.ask,
-    onSuccess: () => { setAsked(question.trim()); void client.invalidateQueries({ queryKey: ['ai-plan'] }) },
+    onMutate: asked => { setPending(asked.trim()) },
+    onSuccess: (answer, asked) => {
+      setTurns(list => [...list, { id: Date.now(), question: asked.trim(), answer }])
+      setQuestion('')
+      void client.invalidateQueries({ queryKey: ['ai-plan'] })
+    },
   })
   const ready = question.trim().length >= 3 && question.length <= 500 && !ask.isPending
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'end' })
+  }, [turns.length, ask.isPending])
 
   return <section className="grid max-w-3xl gap-5 p-6">
     <header className="grid gap-1">
@@ -39,6 +52,20 @@ export function AskAI() {
     </header>
 
     {plan.data && <PlanCard plan={plan.data} />}
+
+    {(turns.length > 0 || ask.isPending) && <div className="grid gap-4" aria-label="Your questions and answers this visit">
+      {turns.map(turn => <div key={turn.id} className="grid gap-2">
+        <QuestionBubble text={turn.question} />
+        <AnswerCard answer={turn.answer} />
+      </div>)}
+      {ask.isPending && <div className="grid gap-2">
+        <QuestionBubble text={pending} />
+        <Thinking />
+      </div>}
+      <p className="text-center text-[11px] text-ink-muted">Each question is answered on its own, from your latest figures.
+        This conversation is not kept after you leave the page.</p>
+    </div>}
+    <div ref={end} />
 
     <form className={card + ' grid gap-3'} onSubmit={event => { event.preventDefault(); if (ready) ask.mutate(question) }}>
       <label className="grid gap-1 text-sm">
@@ -58,7 +85,6 @@ export function AskAI() {
       {ask.error && <p role="alert" className="text-sm text-red-700">{errorMessage(ask.error)}</p>}
     </form>
 
-    {ask.data && <AnswerCard question={asked} answer={ask.data} />}
   </section>
 }
 
@@ -86,12 +112,28 @@ function PlanCard({ plan }: { plan: AIPlan }) {
   </div>
 }
 
-function AnswerCard({ question, answer }: { question: string; answer: AdminAskAnswer }) {
+function QuestionBubble({ text }: { text: string }) {
+  return <div className="flex justify-end">
+    <p className="chat-in max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-br-md px-4 py-2.5 text-sm text-white shadow-sm"
+      style={{ background: 'linear-gradient(135deg, rgb(var(--accent-500)), rgb(var(--accent-700)))' }}>{text}</p>
+  </div>
+}
+
+function Thinking() {
+  return <div className="flex" role="status">
+    <div className={card + ' chat-in flex items-center gap-1.5 rounded-2xl rounded-bl-md px-4 py-3'}>
+      <span className="sr-only">Working it out…</span>
+      {[0, 1, 2].map(i => <span key={i} aria-hidden className="typing-dot h-2 w-2 rounded-full bg-ink-muted"
+        style={{ animationDelay: `${i * 160}ms` }} />)}
+    </div>
+  </div>
+}
+
+function AnswerCard({ answer }: { answer: AdminAskAnswer }) {
   const live = answer.sources.filter(source => source.origin === 'LIVE')
   const past = answer.sources.filter(source => source.origin === 'PAST_REPORT')
   const files = answer.sources.filter(source => source.origin === 'REPORT_FILE')
-  return <article className={card + ' grid gap-3'} aria-live="polite">
-    <p className="text-xs text-ink-muted">{question}</p>
+  return <article className={card + ' chat-in mr-auto grid max-w-[92%] gap-3 rounded-2xl rounded-bl-md'} aria-live="polite">
     <p className="whitespace-pre-wrap">{answer.answer}</p>
     {!answer.checked && <p className="text-xs text-ink-muted">These are your latest figures instead.</p>}
     <div className="grid gap-1">

@@ -44,6 +44,32 @@ function greeting(hour: number) {
 
 const rateTone = (pct: number) => (pct >= 80 ? 'good' : pct >= 50 ? 'warn' : 'bad')
 
+// The first job waiting for this person, in a bold card at the top. It uses
+// the same list as "Pending actions", in the same order.
+function FocusCard({ first, total }: { first?: { path: string; label: string }; total: number }) {
+  return (
+    <div className="focus-card relative mb-5 overflow-hidden rounded-2xl p-5 text-white shadow-lg"
+      style={{ background: 'linear-gradient(120deg, rgb(var(--accent-700)) 0%, rgb(var(--accent-500)) 60%, rgb(var(--accent-400)) 100%)' }}>
+      <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
+      <div className="relative flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="text-[11px] font-semibold uppercase tracking-widest text-white/70">Today's focus</div>
+          {first ? <>
+            <div className="mt-1 text-xl font-semibold leading-snug">{first.label}</div>
+            <div className="mt-1 text-xs text-white/75">{total === 1 ? 'This is the only thing waiting for you.' : `${total} things are waiting for you. This one first.`}</div>
+          </> : <>
+            <div className="mt-1 text-xl font-semibold leading-snug">Nothing needs your attention right now</div>
+            <div className="mt-1 text-xs text-white/75">New applications, loans and documents to check will show here.</div>
+          </>}
+        </div>
+        {first && <Link to={first.path} className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink no-underline shadow-sm transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+          Open it
+        </Link>}
+      </div>
+    </div>
+  )
+}
+
 function MetricCard({ label, value, count, format, delta, deltaColor = 'text-mint-600' }: { label: string; value: string; count?: number; format?: (n: number) => string; delta?: string; deltaColor?: string }) {
   const rolled = useCountUp(count ?? 0)
   const display = count != null && format ? format(rolled) : value
@@ -120,6 +146,8 @@ export function Dashboard() {
         </div>
       </div>
 
+      {card('APPROVALS') && <FocusCard total={pendingActions.length}
+        first={pendingActions[0] && { path: pendingActions[0].path, label: pendingActions[0].text(pendingActions[0].count as number) }} />}
       {availableApis.agents && <Leadership />}
       {!card('MEMBERS') && <p className="mb-4 text-sm text-ink-muted">Your role has limited dashboard access. Open an available service from the menu.</p>}
       {/* Primary Metrics */}
