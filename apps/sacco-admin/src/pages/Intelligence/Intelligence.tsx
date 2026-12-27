@@ -5,7 +5,7 @@ import {
   intelligence, type InstitutionalData, type IntelligenceModuleRow, type MemberData, type PortfolioData,
   type RiskData, type TreasuryData,
 } from '@saccosphere/api-client'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, PillTabs } from '@saccosphere/ui'
 import { formatMoney } from '@saccosphere/config'
 import { errorMessage } from '../../hooks/apiErrors'
 import { usePermission } from '../../hooks/useCapabilities'
@@ -155,10 +155,9 @@ function ModulePage({ module }: { module: Computed }) {
     {view.error && <p role="alert" className="text-sm text-red-700">{errorMessage(view.error)}</p>}
     {(refresh.error || download.error) && <p role="alert" className="text-sm text-red-700">{errorMessage(refresh.error ?? download.error)}</p>}
     {view.data && !view.data.run && <p className="text-sm">No figures yet. They are worked out tonight{canRun ? ', or press Refresh now' : ''}.</p>}
-    {views.length > 1 && <div role="tablist" className="flex flex-wrap gap-2">
-      {views.map((v, i) => <button key={v.branch?.id ?? 'all'} role="tab" aria-selected={i === picked}
-        className={i === picked ? button : quiet} onClick={() => setPicked(i)}>{v.branch?.name ?? 'Whole SACCO'}</button>)}
-    </div>}
+    {views.length > 1 && <PillTabs label="Whole SACCO or one branch" value={views[picked]?.branch?.id ?? 'all'}
+      onChange={key => setPicked(Math.max(0, views.findIndex(v => (v.branch?.id ?? 'all') === key)))}
+      tabs={views.map(v => ({ key: v.branch?.id ?? 'all', label: v.branch?.name ?? 'Whole SACCO' }))} />}
     {current && module === 'PORTFOLIO' && <Portfolio data={current.data as PortfolioData} />}
     {current && module === 'RISK' && <><Risk data={current.data as RiskData} /><RiskScores /><RiskProof /><RiskSettings /></>}
     {current && module === 'TREASURY' && <Treasury data={current.data as TreasuryData} />}

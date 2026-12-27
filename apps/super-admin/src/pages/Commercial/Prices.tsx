@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { prices, type PriceChange, type PriceSection, type PriceValues } from '@saccosphere/api-client'
-import { RedWarning, Switch } from '@saccosphere/ui'
+import { RedWarning, Switch, PillTabs } from '@saccosphere/ui'
 import { useAllSaccos } from '../../hooks/usePlatformData'
 
 type Field = PriceSection['fields'][number]
@@ -47,10 +47,7 @@ export function Prices() {
       <RedWarning>{book.data.warning}</RedWarning>
       <p className="text-sm text-gray-700">A price rise starts at least <strong>{book.data.notice_days} days</strong> after it is approved
         (set in <Link className="underline" to="/commercial-terms">Commercial terms</Link>). A cut can start today.</p>
-      <nav className="flex flex-wrap gap-2" aria-label="Price lists">
-        {TABS.map(([key, label]) => <button key={key} onClick={() => setTab(key)}
-          className={'rounded-full px-3 py-1 text-sm ' + (tab === key ? 'bg-blue-600 text-white' : 'border bg-white')}>{label}</button>)}
-      </nav>
+      <PillTabs label="Price lists" value={tab} onChange={setTab} tabs={TABS.map(([key, label]) => ({ key, label }))} />
       {section && <SectionView section={section} noticeDays={book.data.notice_days} />}
       {tab === 'SACCO' && <OneSacco noticeDays={book.data.notice_days} />}
       {tab === 'CHANGES' && <Changes />}

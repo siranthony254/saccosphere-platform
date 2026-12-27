@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { dairy, milkRowErrors, type DairySettings, type MilkRecord, type MilkRow, type SupplyItem } from '@saccosphere/api-client'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, PillTabs } from '@saccosphere/ui'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { currencyCode, formatMoney } from '@saccosphere/config'
 import { errorMessage as message, needsStepUp as needsCode } from '../../hooks/apiErrors'
@@ -36,11 +36,8 @@ export function Dairy() {
       <h1 className="text-xl font-semibold">Dairy</h1>
       <p className="text-sm text-ink-muted">Milk brought in at each centre, the price paid per litre, and farm supplies farmers take on credit. Milk value, the fee and supplies owed are settled at the agriculture pay run.</p>
     </header>
-    <nav className="flex flex-wrap gap-2" role="tablist">
-      {tabs.filter(t => t[2]).map(([key, text]) =>
-        <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-          className={'rounded px-3 py-2 text-sm ' + (tab === key ? 'bg-violet-600 text-white' : 'border bg-white')}>{text}</button>)}
-    </nav>
+    <PillTabs label="Dairy sections" value={tab} onChange={setTab}
+      tabs={tabs.filter(t => t[2]).map(([key, text]) => ({ key, label: text }))} />
     {tab === 'today' && <Today />}
     {tab === 'record' && <RecordSheet settings={setup.data} onRecorded={() => setTab('records')} />}
     {tab === 'records' && <Records canEdit={can.record} />}

@@ -10,6 +10,7 @@ export { ThemePicker } from './theme/ThemePicker'
 export { RingGauge, ProgressBar, type RingTone } from './RingGauge'
 export { Switch } from './Switch'
 export { useCountUp } from './useCountUp'
+export { PillTabs, type PillTab } from './PillTabs'
 export {
   ADMIN_THEME_PRESETS,
   DEFAULT_ADMIN_THEME,

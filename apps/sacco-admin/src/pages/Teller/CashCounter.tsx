@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fees, generateIdempotencyKey, teller, type CounterAccount, type CounterRow, type Till } from '@saccosphere/api-client'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, PillTabs } from '@saccosphere/ui'
 import { currencyCode, formatMoney } from '@saccosphere/config'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { useCapabilities } from '../../hooks/useCapabilities'
@@ -43,11 +43,8 @@ export function CashCounter() {
       <h1 className="text-xl font-semibold">Cash counter</h1>
       <p className="text-sm text-ink-muted">Cash deposits and withdrawals at the branch. Every amount posts to the member's account at once and prints a receipt. A supervisor opens each till with cash from the vault, and the teller counts it back at the end of the day.</p>
     </header>
-    <nav className="flex flex-wrap gap-2" role="tablist">
-      {tabs.filter(t => t[2]).map(([key, text]) =>
-        <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-          className={'rounded px-3 py-2 text-sm ' + (tab === key ? 'bg-violet-600 text-white' : 'border bg-white')}>{text}</button>)}
-    </nav>
+    <PillTabs label="Cash counter sections" value={tab} onChange={setTab}
+      tabs={tabs.filter(t => t[2]).map(([key, text]) => ({ key, label: text }))} />
     {tab === 'till' && canTransact && <MyTill />}
     {tab === 'tills' && canView && <Tills />}
     {tab === 'vault' && canView && <Vault />}

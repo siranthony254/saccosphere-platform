@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { coffee, milkRowErrors, type CoffeeSeason, type CoffeeSettings, type RoundPreview, type Weighing, type WeighingRow } from '@saccosphere/api-client'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, PillTabs } from '@saccosphere/ui'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { currencyCode, formatMoney } from '@saccosphere/config'
 import { errorMessage as message, needsStepUp as needsCode } from '../../hooks/apiErrors'
@@ -35,11 +35,8 @@ export function Coffee() {
       <h1 className="text-xl font-semibold">Coffee</h1>
       <p className="text-sm text-ink-muted">Cherry is weighed at each factory while a season is open. Once the season is closed and the coffee sold, farmers are paid per kg in rounds; each round goes into the agriculture pay run, which takes off advances, loan instalments and levies.</p>
     </header>
-    <nav className="flex flex-wrap gap-2" role="tablist">
-      {tabs.filter(t => t[2]).map(([key, text]) =>
-        <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-          className={'rounded px-3 py-2 text-sm ' + (tab === key ? 'bg-violet-600 text-white' : 'border bg-white')}>{text}</button>)}
-    </nav>
+    <PillTabs label="Coffee sections" value={tab} onChange={setTab}
+      tabs={tabs.filter(t => t[2]).map(([key, text]) => ({ key, label: text }))} />
     {tab === 'today' && <Today />}
     {tab === 'weigh' && <WeighSheet settings={setup.data} onDone={() => setTab('weighings')} />}
     {tab === 'weighings' && <Weighings canEdit={can.record} />}
