@@ -13,7 +13,7 @@
 // meaning independent of brand identity - an "Approve" button stays green
 // regardless of which theme is selected.
 
-export type AdminThemeId = 'indigo' | 'mint' | 'violet' | 'sunset' | 'minimal'
+export type AdminThemeId = 'indigo' | 'mint' | 'violet' | 'sunset' | 'minimal' | 'glass'
 
 export interface AdminColorScale {
   50: string
@@ -33,6 +33,10 @@ export interface AdminThemePreset {
   glow: { primary: string; secondary: string } | null
   swatch: string
   accent: AdminColorScale
+  /** Frosted-glass look: a slowly moving green-teal backdrop with
+   *  see-through cards. Only apps that ship the glass styles offer it
+   *  (see AdminThemeProvider's `glass` prop). */
+  glass?: boolean
 }
 
 export const ADMIN_THEME_PRESETS: AdminThemePreset[] = [
@@ -120,6 +124,24 @@ export const ADMIN_THEME_PRESETS: AdminThemePreset[] = [
       600: '#475569',
       700: '#334155',
     },
+  },
+  {
+    id: 'glass',
+    label: 'Glass',
+    description: 'Green-teal frosted glass',
+    glow: { primary: 'rgba(20,184,166,0.18)', secondary: 'rgba(16,185,129,0.12)' },
+    swatch: '#14B8A6',
+    accent: {
+      50: '#F0FDFA',
+      100: '#CCFBF1',
+      200: '#99F6E4',
+      300: '#5EEAD4',
+      400: '#2DD4BF',
+      500: '#0D9488',
+      600: '#0F766E',
+      700: '#115E59',
+    },
+    glass: true,
   },
 ]
 

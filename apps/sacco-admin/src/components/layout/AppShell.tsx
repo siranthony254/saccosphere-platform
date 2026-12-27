@@ -136,9 +136,9 @@ export function AppShell() {
   const related = relatedItems(SACCO_ADMIN_RELATED, shown, pathname)
 
   return (
-    <div className="flex h-dvh overflow-hidden font-sans bg-surface-2 text-ink">
+    <div className="admin-shell flex h-dvh overflow-hidden font-sans bg-surface-2 text-ink">
       {/* Sidebar */}
-      <aside className={`bg-navy-950 flex min-h-0 flex-col transition-[width] duration-200 shrink-0 border-r border-white/5 ${sidebarCollapsed ? 'w-[60px]' : 'w-[210px]'}`}>
+      <aside className={`admin-sidebar bg-navy-950 flex min-h-0 flex-col transition-[width] duration-200 shrink-0 border-r border-white/5 ${sidebarCollapsed ? 'w-[60px]' : 'w-[210px]'}`}>
         {/* Logo */}
         <div className="pt-[18px] pb-[14px] px-4 border-b border-white/5">
           {!sidebarCollapsed && (
@@ -200,8 +200,10 @@ export function AppShell() {
             <strong>From SaccoSphere:</strong> {notice.message}
           </p>
         )}
-        <NavTopBar sections={sections} pathname={pathname} memory={memory} onNavigate={navigate}
-          onSearch={() => setSearching(true)} tone="mint" />
+        <div className="admin-topbar">
+          <NavTopBar sections={sections} pathname={pathname} memory={memory} onNavigate={navigate}
+            onSearch={() => setSearching(true)} tone="mint" />
+        </div>
         <CommandPalette open={searching} onClose={() => setSearching(false)} sections={sections} memory={memory} onNavigate={navigate} />
         <main className="min-h-0 flex-1 overflow-y-auto">
           <AdminNotices />

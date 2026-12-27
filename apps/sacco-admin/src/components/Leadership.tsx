@@ -21,7 +21,7 @@ function Comparison(){
     const order=sort==='branch'?a.branch.name.localeCompare(b.branch.name):Number(a[sort])-Number(b[sort])
     return desc?-order:order
   })
-  return <section className="rounded-xl bg-white p-4 overflow-auto mb-4 border">
+  return <section className="glass-card glass-solid rounded-xl bg-white p-4 overflow-auto mb-4 border">
     <label className="font-semibold">Branch comparison <input type="month" value={month} onChange={e=>choose(e.target.value)}/></label>
     {query.error && <p role="alert">{query.error.message}</p>}
     <table className="text-xs text-left whitespace-nowrap mt-3">
@@ -42,7 +42,7 @@ function Brief(){
   const today=day===nairobiToday()
   const query=useQuery({queryKey:['agents','brief',day],queryFn:async()=>today?leadership.today():(await leadership.history(day,day))[0]??null,enabled:!!day})
   const brief=query.data
-  return <section className="bg-white border rounded-xl p-4 mb-4 space-y-2">
+  return <section className="glass-card bg-white border rounded-xl p-4 mb-4 space-y-2">
     <label className="font-bold">Morning brief <input type="date" max={nairobiToday()} value={day} onChange={e=>choose(e.target.value)}/></label>
     {query.error && <p role="alert">{query.error.message}</p>}
     {query.isSuccess && !brief && <p>{today?'Today’s brief is not ready yet.':'No brief for this day.'}</p>}
