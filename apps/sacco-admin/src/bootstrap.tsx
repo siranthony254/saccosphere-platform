@@ -47,7 +47,7 @@ function App() {
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <AdminThemeProvider defaultThemeId="mint">
+      <AdminThemeProvider defaultThemeId="mint" glass>
         <ErrorBoundary>
           <App />
           <Toaster position="top-right" toastOptions={{ duration: 4000 }} />

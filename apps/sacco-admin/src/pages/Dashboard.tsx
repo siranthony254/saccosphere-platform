@@ -11,12 +11,40 @@ import { InfoTip } from '@saccosphere/ui'
 import { Link } from 'react-router-dom'
 import { AddOnPreviews, Decisions, SectorToday } from '../components/DashboardExtras'
 import { currencyCode } from '@saccosphere/config'
+import { useEffect, useState } from 'react'
 
-function MetricCard({ label, value, delta, deltaColor = 'text-mint-600' }: { label: string; value: string; delta?: string; deltaColor?: string }) {
+// Rolls a figure up from zero when it first shows. Skipped when the person
+// has asked their device for less motion, and the real value is always what
+// screen readers get.
+function useCountUp(target: number, ms = 900) {
+  const [shown, setShown] = useState(target)
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setShown(target)
+      return
+    }
+    let frame = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / ms)
+      setShown(target * (1 - Math.pow(1 - t, 3)))
+      if (t < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [target, ms])
+  return shown
+}
+
+function MetricCard({ label, value, count, format, delta, deltaColor = 'text-mint-600' }: { label: string; value: string; count?: number; format?: (n: number) => string; delta?: string; deltaColor?: string }) {
+  const rolled = useCountUp(count ?? 0)
+  const display = count != null && format ? format(rolled) : value
   return (
-    <div className="bg-white border border-[#e5ede9] rounded-[10px] p-[14px_16px]">
+    <div className="glass-card bg-white border border-[#e5ede9] rounded-[10px] p-[14px_16px]">
       <div className="text-[10px] text-ink-muted mb-1.5 font-medium uppercase tracking-widest">{label}</div>
-      <div className="text-[22px] font-semibold text-ink leading-none mb-1">{value}</div>
+      <div className="text-[22px] font-semibold text-ink leading-none mb-1 tabular-nums" aria-label={value}>
+        <span aria-hidden="true">{display}</span>
+      </div>
       {delta && <div className={`text-[11px] ${deltaColor}`}>{delta}</div>}
     </div>
   )
@@ -64,7 +92,7 @@ export function Dashboard() {
   ].filter(a => typeof a.count === 'number' && a.count > 0 && canOpen(a.path, permissions))
 
   return (
-    <div className="p-5">
+    <div className="dash-glass p-5">
       {/* Top bar */}
       <div className="flex justify-between items-center mb-5">
         <div>
@@ -76,7 +104,7 @@ export function Dashboard() {
         </div>
         <div className="flex gap-2">
           <div className="flex items-center gap-1.5 text-xs text-mint-600 bg-mint-50 px-2.5 py-1 rounded-md">
-            <div className="w-1.5 h-1.5 rounded-full bg-mint-600" />
+            <div className="live-dot w-1.5 h-1.5 rounded-full bg-mint-600" />
             Live
           </div>
         </div>
@@ -86,9 +114,9 @@ export function Dashboard() {
       {!card('MEMBERS') && <p className="mb-4 text-sm text-ink-muted">Your role has limited dashboard access. Open an available service from the menu.</p>}
       {/* Primary Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-        {card('MEMBERS') && d.total_members != null && <MetricCard label={'Total ' + terms.members} value={d.total_members.toLocaleString()} />}
-        {savings && card('SAVINGS') && d.total_savings_kes != null && <MetricCard label="Total savings" value={fmt(d.total_savings_kes)} />}
-        {card('LOANS') && d.active_loans_count != null && d.active_loans_kes != null && <MetricCard label="Active loans" value={d.active_loans_count.toLocaleString()} delta={`${fmt(d.active_loans_kes)} outstanding`} deltaColor="text-amber-600" />}
+        {card('MEMBERS') && d.total_members != null && <MetricCard label={'Total ' + terms.members} value={d.total_members.toLocaleString()} count={d.total_members} format={n => Math.round(n).toLocaleString()} />}
+        {savings && card('SAVINGS') && d.total_savings_kes != null && <MetricCard label="Total savings" value={fmt(d.total_savings_kes)} count={d.total_savings_kes} format={n => fmt(Math.round(n))} />}
+        {card('LOANS') && d.active_loans_count != null && d.active_loans_kes != null && <MetricCard label="Active loans" value={d.active_loans_count.toLocaleString()} count={d.active_loans_count} format={n => Math.round(n).toLocaleString()} delta={`${fmt(d.active_loans_kes)} outstanding`} deltaColor="text-amber-600" />}
         {card('ARREARS') && d.default_rate_pct != null && <MetricCard label="Default rate" value={`${d.default_rate_pct}%`} deltaColor="text-red-700" />}
       </div>
 
@@ -98,7 +126,7 @@ export function Dashboard() {
       {/* Liquidity & NPL Analytics Widgets */}
       <div className="grid md:grid-cols-2 gap-4 mb-5">
         {/* Liquidity Status Card */}
-        {card('LIQUIDITY') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
+        {card('LIQUIDITY') && <div className="glass-card bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="flex justify-between items-center mb-3">
             <div className="font-semibold text-sm text-ink">Liquidity Status & Reserves</div>
             {liquidity && (
@@ -128,7 +156,7 @@ export function Dashboard() {
         </div>}
 
         {/* NPL Non-Performing Loans Classification */}
-        {card('ARREARS') && permissions?.includes('NPL_DASHBOARD_VIEW') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
+        {card('ARREARS') && permissions?.includes('NPL_DASHBOARD_VIEW') && <div className="glass-card bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="flex justify-between items-center mb-3">
             <div className="font-semibold text-sm text-ink">Non-Performing Loans (NPL)</div>
             <span className="text-xs font-bold text-red-700">
@@ -158,7 +186,7 @@ export function Dashboard() {
 
       {/* Disbursements & Contributions */}
       <div className="grid md:grid-cols-2 gap-4 mb-5">
-        {card('FINANCIALS') && card('LOANS') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
+        {card('FINANCIALS') && card('LOANS') && <div className="glass-card bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="font-semibold text-sm text-ink mb-3">Disbursements</div>
           {disbursements ? (
             <div className="space-y-2">
@@ -179,7 +207,7 @@ export function Dashboard() {
             <div className="text-xs text-ink-muted">{payoutError ? 'Disbursements unavailable' : 'Loading disbursements…'}</div>
           )}
         </div>}
-        {savings && card('FINANCIALS') && card('SAVINGS') && <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
+        {savings && card('FINANCIALS') && card('SAVINGS') && <div className="glass-card bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="font-semibold text-sm text-ink mb-3">Contributions</div>
           {contributions ? (
             <div className="space-y-2">
@@ -211,7 +239,7 @@ export function Dashboard() {
       {card('APPROVALS') && (
       <div className="grid md:grid-cols-2 gap-4">
         <Decisions />
-        <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
+        <div className="glass-card bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="font-semibold text-sm text-ink mb-3">Pending actions</div>
           {pendingActions.length === 0 && <p className="text-xs text-ink-muted">Nothing needs your attention.</p>}
           {pendingActions.map(a => (

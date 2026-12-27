@@ -26,11 +26,11 @@ function hexToRgbTriplet(hex: string): string {
   return `${r} ${g} ${b}`
 }
 
-function readStoredThemeId(fallback: AdminThemeId): AdminThemeId {
+function readStoredThemeId(fallback: AdminThemeId, presets: AdminThemePreset[]): AdminThemeId {
   if (typeof window === 'undefined') return fallback
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY)
-    if (stored && ADMIN_THEME_PRESETS.some((p) => p.id === stored)) {
+    if (stored && presets.some((p) => p.id === stored)) {
       return stored as AdminThemeId
     }
   } catch {
@@ -48,11 +48,19 @@ function readStoredThemeId(fallback: AdminThemeId): AdminThemeId {
 export function AdminThemeProvider({
   children,
   defaultThemeId = DEFAULT_ADMIN_THEME,
+  glass = false,
 }: {
   children: ReactNode
   defaultThemeId?: AdminThemeId
+  /** Offer the frosted-glass preset. Only set this in an app whose CSS
+   *  carries the `[data-admin-theme="glass"]` styles. */
+  glass?: boolean
 }) {
-  const [themeId, setThemeIdState] = useState<AdminThemeId>(() => readStoredThemeId(defaultThemeId))
+  const presets = useMemo(
+    () => ADMIN_THEME_PRESETS.filter((p) => glass || !p.glass),
+    [glass]
+  )
+  const [themeId, setThemeIdState] = useState<AdminThemeId>(() => readStoredThemeId(defaultThemeId, presets))
 
   const setThemeId = (id: AdminThemeId) => {
     setThemeIdState(id)
@@ -64,8 +72,8 @@ export function AdminThemeProvider({
   }
 
   const preset = useMemo(
-    () => ADMIN_THEME_PRESETS.find((p) => p.id === themeId) ?? ADMIN_THEME_PRESETS[0],
-    [themeId]
+    () => presets.find((p) => p.id === themeId) ?? presets[0],
+    [themeId, presets]
   )
 
   // Every `accent-*` Tailwind class (see both apps' tailwind.config.js)
@@ -77,11 +85,13 @@ export function AdminThemeProvider({
     for (const [shade, value] of Object.entries(preset.accent)) {
       root.style.setProperty(`--accent-${shade}`, hexToRgbTriplet(value))
     }
+    // Lets app CSS restyle whole areas for one theme (the glass look).
+    root.dataset.adminTheme = preset.id
   }, [preset])
 
   const value = useMemo(
-    () => ({ themeId, preset, setThemeId, presets: ADMIN_THEME_PRESETS }),
-    [themeId, preset]
+    () => ({ themeId, preset, setThemeId, presets }),
+    [themeId, preset, presets]
   )
 
   return <AdminThemeContext.Provider value={value}>{children}</AdminThemeContext.Provider>
