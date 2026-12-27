@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { SupportInbox, type InboxStatus } from '@saccosphere/ui'
+import { SupportInbox, type InboxStatus, LoadingBlock } from '@saccosphere/ui'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card } from '../../components/ui/Card'
 import { useLateSaccos, useReplyToRequest, useSupportInbox, useSupportInboxRequest } from '../../hooks/useSupportInbox'
@@ -37,7 +37,7 @@ export function MemberRequests() {
         {late.isError ? (
           <p className="text-sm text-red-600">Could not load this list.</p>
         ) : late.isLoading ? (
-          <p className="text-sm text-ink-muted">Loading…</p>
+          <LoadingBlock />
         ) : !late.data?.length ? (
           <p className="text-sm text-ink-muted">No SACCO has a late reply.</p>
         ) : (

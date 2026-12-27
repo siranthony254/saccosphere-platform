@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fees, generateIdempotencyKey, teller, type CounterAccount, type CounterRow, type Till } from '@saccosphere/api-client'
-import { RedWarning, PillTabs } from '@saccosphere/ui'
+import { RedWarning, PillTabs, LoadingBlock } from '@saccosphere/ui'
 import { currencyCode, formatMoney } from '@saccosphere/config'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { useCapabilities } from '../../hooks/useCapabilities'
@@ -100,7 +100,7 @@ function MyTill() {
   const { data: access } = useCapabilities()
   const mine = useQuery({ queryKey: ['teller', 'mine'], queryFn: teller.myTill })
   const [last, setLast] = useState<CounterRow | null>(null)
-  if (mine.isLoading) return <p className="text-sm">Loading…</p>
+  if (mine.isLoading) return <LoadingBlock />
   if (mine.isError || !mine.data) return <p className="text-sm text-red-700">{message(mine.error) || 'Could not load your till.'}</p>
   const { till, warnings, withdrawals_enabled } = mine.data
   if (!till) return <div className="grid max-w-xl gap-3">
@@ -254,7 +254,7 @@ function Tills() {
   const [date, setDate] = useState('')
   const list = useQuery({ queryKey: ['teller', 'tills', date], queryFn: () => teller.tills(date ? { date } : {}) })
   const [open, setOpen] = useState<string | null>(null)
-  if (list.isLoading) return <p className="text-sm">Loading…</p>
+  if (list.isLoading) return <LoadingBlock />
   if (list.isError || !list.data) return <p className="text-sm text-red-700">{message(list.error) || 'Could not load tills.'}</p>
   const { tills, branches, can, warnings } = list.data
   const refresh = () => cache.invalidateQueries({ queryKey: ['teller'] })
@@ -332,7 +332,7 @@ function Explain({ till, onDone }: { till: Till; onDone: () => void }) {
 
 function TillDetail({ id }: { id: string }) {
   const detail = useQuery({ queryKey: ['teller', 'till', id], queryFn: () => teller.till(id) })
-  if (!detail.data) return <p>{detail.isError ? message(detail.error) : 'Loading…'}</p>
+  if (!detail.data) return (detail.isError ? <p role="alert">{message(detail.error)}</p> : <LoadingBlock />)
   return <div className="grid gap-2">
     <ul className="list-disc pl-5">{(detail.data.moves ?? []).map((m, i) => <li key={i}>{m.kind_label}: {cash(m.amount)} by {m.by}</li>)}</ul>
     <Receipts rows={detail.data.transactions ?? []} saccoName="" />

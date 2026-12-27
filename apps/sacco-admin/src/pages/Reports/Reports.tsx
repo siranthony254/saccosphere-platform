@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
 import { useSaccoAdminDashboard } from '../../hooks/useSaccoAdminDashboard'
 import { useDownloadReport } from '../../hooks/useReports'
-import { InfoTip } from '@saccosphere/ui'
+import { InfoTip, LoadingBlock } from '@saccosphere/ui'
 import { currencyCode } from '@saccosphere/config'
 
 export function Reports() {
@@ -115,7 +115,7 @@ export function Reports() {
         <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="font-semibold text-sm text-ink mb-3.5">Pending actions</div>
           {isLoading ? (
-            <div className="text-sm text-ink-muted py-4">Loading...</div>
+            <LoadingBlock />
           ) : (
             <div className="space-y-2">
               <div className="flex justify-between py-2 border-b border-surface-3">

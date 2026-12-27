@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { generateIdempotencyKey, salary, type OverdraftFacility, type OverdraftStatus } from '@saccosphere/api-client'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, LoadingBlock } from '@saccosphere/ui'
 import { currencyCode, formatMoney } from '@saccosphere/config'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { errorMessage, needsStepUp } from '../../hooks/apiErrors'
@@ -29,7 +29,7 @@ export function Overdrafts({ canManage }: { canManage: boolean }) {
           {{ ACTIVE: 'Active', PENDING_APPROVAL: 'Waiting for approval', ENDED: 'Ended', REJECTED: 'Refused' }[s]}
         </button>)}
     </div>
-    {rows.isLoading && <p className="text-sm">Loading…</p>}
+    {rows.isLoading && <LoadingBlock />}
     {rows.error && <p className="text-sm text-red-700">{errorMessage(rows.error)}</p>}
     {rows.data && (rows.data.facilities.length === 0 ? <p className="text-sm">None.</p> : <table className="w-full rounded border bg-white text-sm">
       <thead><tr className="text-left"><th className="p-2">Member</th><th className="p-2">Limit</th><th className="p-2">Owed</th>

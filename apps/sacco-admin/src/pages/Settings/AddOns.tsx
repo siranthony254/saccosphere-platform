@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { intelligence, type IntelligenceModuleRow } from '@saccosphere/api-client'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, LoadingBlock } from '@saccosphere/ui'
 import { formatMoney } from '@saccosphere/config'
 import { errorMessage } from '../../hooks/apiErrors'
 import { usePermission } from '../../hooks/useCapabilities'
@@ -38,7 +38,7 @@ export function AddOnsCard() {
       <p className="text-xs text-ink-muted mt-1">Paid extras for your SACCO. Members never pay for these. An add-on starts once
         SaccoSphere confirms your first payment; after that it is on your monthly invoice.</p>
     </div>
-    {data.isLoading && <p className="text-sm">Loading…</p>}
+    {data.isLoading && <LoadingBlock />}
     {data.error && <p role="alert" className="text-sm text-red-700">{errorMessage(data.error)}</p>}
     {data.data && rows.some(r => !r.held && r.price.is_placeholder) && <RedWarning>{data.data.price_warning}</RedWarning>}
     {data.data && rows.length === 0 && <p className="text-sm text-ink-muted">No add-ons are offered yet.</p>}

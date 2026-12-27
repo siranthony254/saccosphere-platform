@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { useUserRoles } from '../../hooks/useRoles'
-import { InfoTip } from '@saccosphere/ui'
+import { InfoTip, LoadingBlock } from '@saccosphere/ui'
 import { Badge } from '../../components/ui/Badge'
 
 const SENSITIVITY_VARIANT: Record<string, 'error' | 'warning' | 'neutral'> = {
@@ -417,7 +417,7 @@ function LegacyLookupTab() {
         {!userId ? (
           <div className="text-sm text-ink-muted">Enter a user ID to view their roles.</div>
         ) : isLoading ? (
-          <div className="text-sm text-ink-muted">Loading…</div>
+          <LoadingBlock />
         ) : isError ? (
           <div className="text-sm text-red-600">Could not load roles for this user.</div>
         ) : (roles ?? []).length === 0 ? (

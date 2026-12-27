@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
-import { InfoTip } from '@saccosphere/ui'
+import { InfoTip, LoadingBlock, SkeletonRows } from '@saccosphere/ui'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card } from '../../components/ui/Card'
 import { currencyCode } from '@saccosphere/config'
@@ -144,7 +144,7 @@ function DormantAccountsTab() {
         {!selectedSavingId ? (
           <div className="text-xs text-ink-muted p-2">Select a dormant account to view its outreach history and log a new attempt.</div>
         ) : isDetailLoading ? (
-          <div className="text-xs text-ink-muted p-2">Loading...</div>
+          <LoadingBlock className="p-2" />
         ) : (
           <div className="space-y-4 text-xs">
             <div className="bg-surface-2 p-3 rounded border">
@@ -254,7 +254,7 @@ function UfaaSurrenderTab() {
             </thead>
             <tbody className="divide-y divide-[#e5ede9]">
               {isLoading ? (
-                <tr><td colSpan={3} className="py-6 text-center text-ink-muted">Loading...</td></tr>
+                <><tr><td colSpan={3} className="sr-only" role="status">Loading…</td></tr><SkeletonRows columns={3} rows={3} /></>
               ) : candidates.length === 0 ? (
                 <tr><td colSpan={3} className="py-6 text-center text-ink-muted">No deposits are currently eligible for surrender.</td></tr>
               ) : (

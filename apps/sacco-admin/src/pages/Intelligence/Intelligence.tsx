@@ -5,7 +5,7 @@ import {
   intelligence, type InstitutionalData, type IntelligenceModuleRow, type MemberData, type PortfolioData,
   type RiskData, type TreasuryData,
 } from '@saccosphere/api-client'
-import { RedWarning, PillTabs } from '@saccosphere/ui'
+import { RedWarning, PillTabs, LoadingBlock } from '@saccosphere/ui'
 import { formatMoney } from '@saccosphere/config'
 import { errorMessage } from '../../hooks/apiErrors'
 import { usePermission } from '../../hooks/useCapabilities'
@@ -39,7 +39,7 @@ function Overview() {
       <p className="text-sm text-ink-muted">Deeper views of your loans, risk, cash, members and board measures, worked out every night.
         It comes in packs (Insight, Foresight or both): turn one on in <Link className="underline" to="/settings/add-ons">Settings, Add-ons</Link>.</p>
     </header>
-    {data.isLoading && <p className="text-sm">Loading…</p>}
+    {data.isLoading && <LoadingBlock />}
     {data.error && <p role="alert" className="text-sm text-red-700">{errorMessage(data.error)}</p>}
     {data.data && <div className="grid gap-4 md:grid-cols-2">
       {data.data.modules.filter(row => !row.is_pack && row.code !== 'ADMIN_AI').map(row => <ModuleCard key={row.code} row={row} />)}
@@ -151,7 +151,7 @@ function ModulePage({ module }: { module: Computed }) {
       </div>}
     </header>
     {view.data?.warning && <RedWarning>{view.data.warning}</RedWarning>}
-    {view.isLoading && <p className="text-sm">Loading…</p>}
+    {view.isLoading && <LoadingBlock />}
     {view.error && <p role="alert" className="text-sm text-red-700">{errorMessage(view.error)}</p>}
     {(refresh.error || download.error) && <p role="alert" className="text-sm text-red-700">{errorMessage(refresh.error ?? download.error)}</p>}
     {view.data && !view.data.run && <p className="text-sm">No figures yet. They are worked out tonight{canRun ? ', or press Refresh now' : ''}.</p>}
@@ -341,7 +341,7 @@ function NetworkConsent() {
     <header className="grid gap-1"><Link to="/intelligence" className="text-xs text-ink-muted">← Intelligence</Link>
       <h1 className="text-lg font-semibold">Network Intelligence</h1>
       <p className="text-sm text-ink-muted">Shared risk signals from SACCOs that choose to take part, with no member or SACCO named.</p></header>
-    {data.isLoading && <p className="text-sm">Loading…</p>}
+    {data.isLoading && <LoadingBlock />}
     {data.error && <p role="alert" className="text-sm text-red-700">{errorMessage(data.error)}</p>}
     {data.data && <>
       <RedWarning>{data.data.warning}</RedWarning>

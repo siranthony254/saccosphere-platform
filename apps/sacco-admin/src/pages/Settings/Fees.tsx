@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fees, type FeeBandInput, type FeeChargeRow, type FeeTariff } from '@saccosphere/api-client'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, LoadingBlock } from '@saccosphere/ui'
 import { currencyCode } from '@saccosphere/config'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { errorMessage, needsStepUp } from '../../hooks/apiErrors'
@@ -23,7 +23,7 @@ export function Fees() {
       <h1 className="text-lg font-semibold">Fees</h1>
       <p className="text-sm text-ink-muted">The fees your SACCO charges, by amount band. A change starts on the date you choose, after a second person approves it. Old tariffs are kept.</p>
     </header>
-    {data.isLoading && <p className="text-sm">Loading…</p>}
+    {data.isLoading && <LoadingBlock />}
     {data.error && <p role="alert" className="text-sm text-red-700">{errorMessage(data.error)}</p>}
     {data.data && <>
       <RedWarning>{data.data.warning}</RedWarning>

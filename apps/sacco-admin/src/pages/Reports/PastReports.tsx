@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { reportArchive, type ArchivedReport, type ReportKind } from '@saccosphere/api-client'
-import { RedWarning, Switch } from '@saccosphere/ui'
+import { RedWarning, Switch, LoadingBlock } from '@saccosphere/ui'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { errorMessage as message, needsStepUp as needsCode } from '../../hooks/apiErrors'
 
@@ -60,7 +60,7 @@ export function PastReports() {
           <Switch checked={showRemoved} onChange={e => setShowRemoved(e.target.checked)} /> Show removed reports
         </label>
       </div>
-      {list.isLoading && <p className="text-sm">Loading…</p>}
+      {list.isLoading && <LoadingBlock />}
       {list.error && <p role="alert" className="text-sm text-red-700">{message(list.error)}</p>}
       {list.data && list.data.reports.length === 0 && <p className="text-sm text-ink-muted">
         {showRemoved ? 'No removed reports.' : 'No past reports kept yet.'}{canManage && !showRemoved ? ' Use the form above to add the first one.' : ''}

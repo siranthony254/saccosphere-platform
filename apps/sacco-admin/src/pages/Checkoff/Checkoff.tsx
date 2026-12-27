@@ -5,7 +5,7 @@ import { toast } from 'react-hot-toast'
 import { api, nairobiToday } from '@saccosphere/api-client'
 import { formatKES } from '@saccosphere/config'
 import { useMembers } from '../../hooks/useMembers'
-import { InfoTip } from '@saccosphere/ui'
+import { InfoTip, LoadingBlock } from '@saccosphere/ui'
 import {
   useCheckoffEmployers,
   useCreateCheckoffEmployer,
@@ -230,7 +230,7 @@ function EmploymentsTab({ employers }: { employers: any[] }) {
           <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-2 shadow-sm md:col-span-2">
             <div className="font-bold text-sm text-ink mb-2">Member employments</div>
             {isLoading ? (
-              <div className="text-xs text-ink-muted py-4">Loading…</div>
+              <LoadingBlock />
             ) : employments.length === 0 ? (
               <div className="text-xs text-ink-muted py-4">No members enrolled with this employer yet.</div>
             ) : (
@@ -355,7 +355,7 @@ function SchedulesTab({ employers }: { employers: any[] }) {
           <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 space-y-2 shadow-sm">
             <div className="font-bold text-sm text-ink mb-2">Schedules</div>
             {isLoading ? (
-              <div className="text-xs text-ink-muted py-4">Loading…</div>
+              <LoadingBlock />
             ) : schedules.length === 0 ? (
               <div className="text-xs text-ink-muted py-4">No schedules generated yet.</div>
             ) : (
@@ -637,7 +637,7 @@ function DashboardsTab() {
       <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 shadow-sm">
         <div className="font-bold text-sm text-ink mb-3">Remittance timeliness</div>
         {tLoading ? (
-          <div className="text-xs text-ink-muted py-4">Loading…</div>
+          <LoadingBlock />
         ) : timeliness.length === 0 ? (
           <div className="text-xs text-ink-muted py-4">No remitted lines yet.</div>
         ) : (
@@ -667,7 +667,7 @@ function DashboardsTab() {
       <div className="bg-white border border-[#e5ede9] rounded-[10px] p-4 shadow-sm">
         <div className="font-bold text-sm text-ink mb-3">Arrears ageing</div>
         {aLoading ? (
-          <div className="text-xs text-ink-muted py-4">Loading…</div>
+          <LoadingBlock />
         ) : !arrears ? (
           <div className="text-xs text-ink-muted py-4">No data.</div>
         ) : (

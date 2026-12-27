@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { api, intelligence, type IntelligenceModule, type ModuleRequest, type SuperSaccoModules } from '@saccosphere/api-client'
 import { availableApis } from '@saccosphere/schemas'
-import { RedWarning, Switch } from '@saccosphere/ui'
+import { RedWarning, Switch, LoadingBlock } from '@saccosphere/ui'
 import { useAllSaccos } from '../../hooks/usePlatformData'
 
 const input = 'rounded border p-2 text-sm'
@@ -24,7 +24,7 @@ export function IntelligenceModules() {
         After that it is on the SACCO's monthly invoice.</p>
     </header>
     {availableApis.addOnOffers && <Offers />}
-    {data.isLoading && <p className="text-sm">Loading…</p>}
+    {data.isLoading && <LoadingBlock />}
     {data.error && <p role="alert" className="text-sm text-red-700">{(data.error as Error).message}</p>}
     {data.data && <>
       <RedWarning>{data.data.price_warning}</RedWarning>

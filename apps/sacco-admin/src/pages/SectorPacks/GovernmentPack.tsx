@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
-import { InfoTip } from '@saccosphere/ui'
+import { InfoTip, LoadingBlock } from '@saccosphere/ui'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ModuleGate } from '../../components/ui/ModuleGate'
 import { MemberPicker } from '../../components/ui/MemberPicker'
@@ -237,7 +237,7 @@ export function GovernmentPack() {
                 </div>
                 <div className="text-ink-muted mb-2">Visibility-only — never blocks anything. Does not refuse a transfer or any other action.</div>
                 {isDutyLoading ? (
-                  <div className="text-ink-muted py-4 text-center">Loading...</div>
+                  <LoadingBlock />
                 ) : (dutyData?.records ?? []).length === 0 ? (
                   <div className="text-ink-muted py-4 text-center">No duty-station transfers recorded for this member.</div>
                 ) : (
@@ -320,7 +320,7 @@ export function GovernmentPack() {
             {!pensionMembershipId ? (
               <div className="text-ink-muted py-4 text-center">Select a member to view their pension records.</div>
             ) : isPensionLoading ? (
-              <div className="text-ink-muted py-4 text-center">Loading...</div>
+              <LoadingBlock />
             ) : pensionRecords.length === 0 ? (
               <div className="text-ink-muted py-4 text-center">No pension records submitted for this member.</div>
             ) : (

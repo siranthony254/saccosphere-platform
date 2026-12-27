@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { salary, type SalaryLine, type SalaryRun, type SweepInstruction } from '@saccosphere/api-client'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, LoadingBlock } from '@saccosphere/ui'
 import { currencyCode, formatMoney } from '@saccosphere/config'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { errorMessage as message, needsStepUp as needsCode } from '../../hooks/apiErrors'
@@ -26,7 +26,7 @@ export function Salaries() {
       <h1 className="text-xl font-semibold">Salaries into FOSA</h1>
       <p className="text-sm text-ink-muted">When an employer pays its staff's salaries to the SACCO in one bank transfer, upload the salary file here. Each row is matched by payroll number to the member's FOSA account. A second person approves before the money goes into the accounts.</p>
     </header>
-    {list.isLoading && <p className="text-sm">Loading…</p>}
+    {list.isLoading && <LoadingBlock />}
     {list.error && <p className="text-sm text-red-700">{message(list.error)}</p>}
     {list.data && <>
       <div className="grid gap-2">{Object.entries(list.data.warnings).filter(([k]) => list.data.sweep_available || k !== 'sweep').map(([k, w]) => <RedWarning key={k}>{w}</RedWarning>)}</div>
@@ -112,7 +112,7 @@ function RunDetail({ id, canPrepare, onBack }: { id: string; canPrepare: boolean
     onError: (e, code) => { if (needsCode(e)) { setAsking(true); setCodeError(code ? 'That code did not work. Try again.' : null) } },
   })
   const cancel = useMutation({ mutationFn: () => salary.cancel(id), onSuccess: update })
-  if (!detail.data) return <p className="text-sm">{detail.isError ? message(detail.error) : 'Loading…'}</p>
+  if (!detail.data) return (detail.isError ? <p role="alert">{message(detail.error)}</p> : <LoadingBlock />)
   const run = detail.data
   const draft = run.status === 'DRAFT' && canPrepare
   const balanced = run.difference === '0.00'
@@ -239,7 +239,7 @@ function Standing({ canManage }: { canManage: boolean }) {
       <button className={status === 'ACTIVE' ? button : quiet} onClick={() => setStatus('ACTIVE')}>Active</button>
       <button className={status === 'ENDED' ? button : quiet} onClick={() => setStatus('ENDED')}>Ended</button>
     </div>
-    {rows.isLoading && <p className="text-sm">Loading…</p>}
+    {rows.isLoading && <LoadingBlock />}
     {rows.error && <p className="text-sm text-red-700">{message(rows.error)}</p>}
     {rows.data && (rows.data.length === 0 ? <p className="text-sm">None.</p> : <table className="w-full rounded border bg-white text-sm">
       <thead><tr className="text-left"><th className="p-2">Member</th><th className="p-2">Into</th><th className="p-2">Each salary</th><th className="p-2">Signed instruction</th><th className="p-2">{status === 'ACTIVE' ? 'Since' : 'Ended'}</th><th className="p-2" /></tr></thead>

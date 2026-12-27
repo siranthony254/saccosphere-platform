@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { gateway, nairobiToday, type AIProfit as Report } from '@saccosphere/api-client'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, LoadingBlock } from '@saccosphere/ui'
 
 const FLAGS: Record<Report['results'][number]['flag'], [string, string]> = {
   LOSS: ['Losing money', 'bg-red-50 text-red-700'],
@@ -24,7 +24,7 @@ export function AIProfit() {
       <input className="ml-3" type="month" value={month} onChange={e => setMonth(e.target.value)} /></label>
     <p className="text-gray-600">Each SACCO with the AI add-on pays one monthly price for its size. Its cost is every AI question
       its members and staff asked. Change plan prices, limits and AI costs on <Link className="underline" to="/prices">Prices</Link>.</p>
-    {report.isLoading && <p>Loading…</p>}
+    {report.isLoading && <LoadingBlock />}
     {report.error && <p role="alert" className="text-red-700">AI profit is unavailable for this month.</p>}
     {data && <>
       <RedWarning>{data.warning}</RedWarning>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
-import { InfoTip } from '@saccosphere/ui'
+import { InfoTip, LoadingBlock } from '@saccosphere/ui'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ModuleGate } from '../../components/ui/ModuleGate'
 import { currencyCode } from '@saccosphere/config'
@@ -260,7 +260,7 @@ export function FinancePack() {
             {subMembershipId && (
               <div className="border-t pt-3">
                 <div className="font-bold text-ink mb-2">This Member's Subscriptions</div>
-                {isSubsLoading ? <div className="text-ink-muted py-2">Loading...</div> : subscriptions.length === 0 ? (
+                {isSubsLoading ? <LoadingBlock /> : subscriptions.length === 0 ? (
                   <div className="text-ink-muted py-2">No subscriptions yet.</div>
                 ) : (
                   <div className="space-y-2">
@@ -408,7 +408,7 @@ export function FinancePack() {
               <span>Supporting evidence only.</span>
               <InfoTip text="This doesn't automatically affect a member's KYC status or loan eligibility — a reviewer may look at it separately, by hand." label="What this is used for" />
             </div>
-            {!profMembershipId ? <div className="text-ink-muted py-4 text-center">Select a member.</div> : isProfLoading ? <div className="text-ink-muted py-4 text-center">Loading...</div> : profVerifications.length === 0 ? (
+            {!profMembershipId ? <div className="text-ink-muted py-4 text-center">Select a member.</div> : isProfLoading ? <LoadingBlock /> : profVerifications.length === 0 ? (
               <div className="text-ink-muted py-4 text-center">No professional verifications for this member.</div>
             ) : (
               <div className="space-y-2">

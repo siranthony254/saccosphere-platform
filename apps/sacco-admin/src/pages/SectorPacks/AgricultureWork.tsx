@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api } from '@saccosphere/api-client'
 import { WorkflowForm, field } from '../../components/ui/WorkflowForm'
 import { currencyCode } from '@saccosphere/config'
+import { LoadingBlock } from '@saccosphere/ui'
 
 const ag = api.agriculture
 type Buyer = { id: string; name: string }
@@ -58,7 +59,7 @@ export function Arrears({ buyers }: { buyers: Buyer[] }) {
       {events.isError
         ? 'Arrears unavailable.'
         : events.isLoading
-          ? 'Loading…'
+          ? <LoadingBlock />
           : !events.data?.length
             ? 'No arrears.'
             : events.data.map((e) => (

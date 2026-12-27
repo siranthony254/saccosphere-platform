@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
-import { InfoTip } from '@saccosphere/ui'
+import { InfoTip, LoadingBlock } from '@saccosphere/ui'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ModuleGate } from '../../components/ui/ModuleGate'
 import { currencyCode } from '@saccosphere/config'
@@ -143,7 +143,7 @@ export function TechnologyPack() {
             {!remoteMembershipId ? (
               <div className="text-ink-muted py-4 text-center">Select a member to view their remote-employer verifications.</div>
             ) : isVerificationsLoading ? (
-              <div className="text-ink-muted py-4 text-center">Loading...</div>
+              <LoadingBlock />
             ) : verifications.length === 0 ? (
               <div className="text-ink-muted py-4 text-center">No remote-employer verifications for this member.</div>
             ) : (

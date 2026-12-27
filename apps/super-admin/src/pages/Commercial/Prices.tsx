@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { prices, type PriceChange, type PriceSection, type PriceValues } from '@saccosphere/api-client'
-import { RedWarning, Switch, PillTabs } from '@saccosphere/ui'
+import { RedWarning, Switch, PillTabs, LoadingBlock } from '@saccosphere/ui'
 import { useAllSaccos } from '../../hooks/usePlatformData'
 
 type Field = PriceSection['fields'][number]
@@ -41,7 +41,7 @@ export function Prices() {
         super admin approves it in <Link className="underline" to="/approvals">Maker-Checker &amp; Grants</Link>, then invoices,
         quotes, payments and the website use it from that date.</p>
     </header>
-    {book.isLoading && <p className="text-sm">Loading…</p>}
+    {book.isLoading && <LoadingBlock />}
     {book.error && <p role="alert" className="text-sm text-red-700">{(book.error as Error).message}</p>}
     {book.data && <>
       <RedWarning>{book.data.warning}</RedWarning>

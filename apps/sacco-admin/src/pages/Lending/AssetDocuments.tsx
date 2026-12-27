@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { WorkflowForm, field } from '../../components/ui/WorkflowForm'
+import { LoadingBlock } from '@saccosphere/ui'
 
 const types: Record<string, string[]> = {
   VEHICLE: [
@@ -31,7 +32,7 @@ export function AssetDocuments({
       {docs.isError ? (
         <p role="alert">Could not load documents.</p>
       ) : docs.isLoading ? (
-        'Loading…'
+        <LoadingBlock />
       ) : !docs.data?.length ? (
         'No documents uploaded.'
       ) : (

@@ -3,6 +3,7 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { field } from '../../components/ui/WorkflowForm'
 import { currencyCode } from '@saccosphere/config'
+import { LoadingBlock } from '@saccosphere/ui'
 
 const lending = api.lending
 type Verification = Awaited<ReturnType<typeof lending.getIncomeVerifications>>[number]
@@ -24,7 +25,7 @@ export function IncomeReview() {
         {queue.isError ? (
           <p role="alert">Review queue unavailable.</p>
         ) : queue.isLoading ? (
-          'Loading…'
+          <LoadingBlock />
         ) : !queue.data?.length ? (
           'No pending submissions.'
         ) : (

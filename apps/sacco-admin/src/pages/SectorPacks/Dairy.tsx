@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { dairy, milkRowErrors, type DairySettings, type MilkRecord, type MilkRow, type SupplyItem } from '@saccosphere/api-client'
-import { RedWarning, PillTabs } from '@saccosphere/ui'
+import { RedWarning, PillTabs, LoadingBlock } from '@saccosphere/ui'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { currencyCode, formatMoney } from '@saccosphere/config'
 import { errorMessage as message, needsStepUp as needsCode } from '../../hooks/apiErrors'
@@ -22,7 +22,7 @@ export function Dairy() {
   const setup = useQuery({ queryKey: ['dairy', 'setup'], queryFn: dairy.setup })
   const [tab, setTab] = useState<Tab>('today')
 
-  if (setup.isLoading) return <p className="p-6 text-sm">Loading…</p>
+  if (setup.isLoading) return <LoadingBlock className="p-6" />
   if (setup.isError || !setup.data) return <p className="p-6 text-sm text-red-700">{message(setup.error) || 'Could not load dairy.'}</p>
   if (!setup.data.set_up) return <Start data={setup.data} />
 

@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { formatKES } from '@saccosphere/config'
 import { formatBusinessDate } from '@saccosphere/api-client'
 import { MembershipPicker } from '../../components/ui/MembershipPicker'
-import { InfoTip } from '@saccosphere/ui'
+import { InfoTip, LoadingBlock } from '@saccosphere/ui'
 import {
   useRefundQueue,
   useMarkRefundBankPayout,
@@ -47,7 +47,7 @@ function LeavingTab() {
         <option value="">Open exits</option><option value="READY_FOR_REFUND">Ready for refund</option>
         <option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option>
       </select>
-      {list.isLoading && <p>Loading…</p>}
+      {list.isLoading && <LoadingBlock />}
       {list.error && <p role="alert">{list.error.message}</p>}
       {finalize.error && <p role="alert" className="text-red-700">{finalize.error.message}</p>}
       {finalize.isSuccess && <p role="status">Exit finalized. The refund is in the refund queue.</p>}

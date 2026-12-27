@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { bankStatements, type BankStatement } from '@saccosphere/api-client'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, LoadingBlock } from '@saccosphere/ui'
 import { formatMoney } from '@saccosphere/config'
 import { errorMessage } from '../../hooks/apiErrors'
 
@@ -23,7 +23,7 @@ export function BankStatements() {
       <p className="text-sm text-ink-muted">Download your statement from the bank and upload it here. Each line is matched to your
         books by amount and date, and the bank's closing balance is compared with your ledger.</p>
     </header>
-    {list.isLoading && <p className="text-sm">Loading…</p>}
+    {list.isLoading && <LoadingBlock />}
     {list.error && <p role="alert" className="text-sm text-red-700">{errorMessage(list.error)}</p>}
     {list.data && <>
       {list.data.warnings.map(text => <RedWarning key={text}>{text}</RedWarning>)}

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { gateway } from '@saccosphere/api-client'
+import { LoadingBlock } from '@saccosphere/ui'
 
 /** Every billed service this SACCO used in a month: AI, SMS, payments and the rest. */
 export function UsageMeter({ month }: { month: string }) {
@@ -8,7 +9,7 @@ export function UsageMeter({ month }: { month: string }) {
     <div className="bg-white rounded-lg p-4 space-y-2">
       <h2 className="font-semibold">All billed services</h2>
       <p className="text-xs text-ink-muted">Uses this month across every service. Your invoice is still worked out on the Billing page.</p>
-      {meter.isLoading && <p>Loading…</p>}
+      {meter.isLoading && <LoadingBlock />}
       {meter.error && <p role="alert">{meter.error.message}</p>}
       {meter.data && (
         <>

@@ -52,3 +52,17 @@ export function EmptyState({ title, hint, action, compact = false }: {
     </div>
   )
 }
+
+/**
+ * A short stack of placeholder bars for a card or section that is loading,
+ * with one hidden "Loading…" status so screen readers still hear it.
+ */
+export function LoadingBlock({ lines = 3, className = '' }: { lines?: number; className?: string }) {
+  const widths = ['w-2/3', 'w-11/12', 'w-1/2', 'w-5/6', 'w-1/3']
+  return (
+    <div role="status" className={`space-y-2.5 py-2 ${className}`}>
+      <span className="sr-only">Loading…</span>
+      {Array.from({ length: lines }, (_, i) => <Skeleton key={i} className={`h-3 ${widths[i % widths.length]}`} />)}
+    </div>
+  )
+}

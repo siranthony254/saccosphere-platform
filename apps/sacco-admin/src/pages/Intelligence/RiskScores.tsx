@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { intelligence, type RiskVersion } from '@saccosphere/api-client'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, LoadingBlock } from '@saccosphere/ui'
 import { formatMoney } from '@saccosphere/config'
 import { errorMessage } from '../../hooks/apiErrors'
 import { usePermission } from '../../hooks/useCapabilities'
@@ -29,7 +29,7 @@ export function RiskScores() {
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Loans by risk</h2>
       <div className="flex gap-2">{([undefined, 'HIGH', 'MEDIUM', 'LOW'] as (Band | undefined)[]).map(b =>
         <button key={b ?? 'all'} className={b === band ? button : quiet} onClick={() => { setBand(b); setOffset(0) }}>{b ? b[0] + b.slice(1).toLowerCase() : 'All'}</button>)}</div></div>
-    {data.isLoading && <p className="text-sm">Loading…</p>}
+    {data.isLoading && <LoadingBlock />}
     {data.error && <p role="alert" className="text-sm text-red-700">{errorMessage(data.error)}</p>}
     {data.data && data.data.results.length === 0 && <p className="text-sm text-ink-muted">No loans in this group.</p>}
     {data.data && data.data.results.length > 0 && <ul className="grid gap-2">{data.data.results.map(row => <li key={row.loan_id} className="rounded border p-2">
