@@ -13,16 +13,17 @@ import { LinearGradient } from 'expo-linear-gradient'
  * Two-stage launch animation shown on top of the app while it boots.
  *
  * Stage 1 (~2s): white background, brand logo zooming gently in and out.
- * Stage 2 (~2.6s): purple background, "SACCOSPHERE" in strong white caps with
+ * Stage 2 (~2.6s): deep evergreen background, "SACCOSPHERE" in strong white caps with
  * the tagline "THE FUTURE OF SACCOS" tracked out to the exact width of the
- * title (so its first/last letters line up) and introduced by a white
- * gradient wave sweeping left to right.
+ * title (so its first/last letters line up) and introduced by a
+ * gold gradient wave sweeping left to right (the Reserve theme's colours).
  *
  * Uses the built-in Animated API (native driver) — no worklets — so it can
  * never crash the startup path.
  */
 
-const PURPLE = '#6D28D9'
+const EVERGREEN = '#04100D'
+const GOLD = '#D4B878'
 const WHITE = '#FFFFFF'
 const TAGLINE = 'THE FUTURE OF SACCOS'
 
@@ -43,7 +44,7 @@ export function AnimatedSplash({ onFinish }: Props) {
   const logoOpacity = useRef(new Animated.Value(0)).current
   const logoScale = useRef(new Animated.Value(0.9)).current
   const stage1Opacity = useRef(new Animated.Value(1)).current
-  const purpleOpacity = useRef(new Animated.Value(0)).current
+  const brandOpacity = useRef(new Animated.Value(0)).current
   const titleOpacity = useRef(new Animated.Value(0)).current
   const titleY = useRef(new Animated.Value(14)).current
   const tagOpacity = useRef(new Animated.Value(0)).current
@@ -107,11 +108,11 @@ export function AnimatedSplash({ onFinish }: Props) {
     }
   }, [logoOpacity, logoScale, stage1Opacity])
 
-  // Stage 2 — purple in, title in, wave sweep + tagline, then finish.
+  // Stage 2 — evergreen in, title in, wave sweep + tagline, then finish.
   useEffect(() => {
     if (stage !== 2) return
 
-    Animated.timing(purpleOpacity, {
+    Animated.timing(brandOpacity, {
       toValue: 1,
       duration: 380,
       useNativeDriver: true,
@@ -186,9 +187,9 @@ export function AnimatedSplash({ onFinish }: Props) {
         />
       </Animated.View>
 
-      {/* Stage 2 — purple + wordmark */}
+      {/* Stage 2 — evergreen + wordmark */}
       <Animated.View
-        style={[styles.fill, styles.center, { backgroundColor: PURPLE, opacity: purpleOpacity }]}
+        style={[styles.fill, styles.center, { backgroundColor: EVERGREEN, opacity: brandOpacity }]}
       >
         <Animated.Text
           onLayout={(e) => setTitleWidth(e.nativeEvent.layout.width)}
@@ -232,7 +233,7 @@ export function AnimatedSplash({ onFinish }: Props) {
             }}
           >
             <LinearGradient
-              colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.92)', 'rgba(255,255,255,0)']}
+              colors={['rgba(212,184,120,0)', 'rgba(212,184,120,0.9)', 'rgba(212,184,120,0)']}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
               style={{ flex: 1 }}
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   tag: {
-    color: WHITE,
+    color: GOLD,
     fontSize: 13,
     fontWeight: '700',
   },

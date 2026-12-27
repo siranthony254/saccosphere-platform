@@ -24,7 +24,7 @@ export function SaccoAvatar({ name, color, initials, size = 'md' }: SaccoAvatarP
   return (
     <div
       className={`flex items-center justify-center font-bold text-white shrink-0 ${sizeClasses[size]}`}
-      style={{ background: color || '#6D28D9' }}
+      style={{ background: color || 'rgb(var(--accent-600))' }}
     >
       {initials || getInitials(name)}
     </div>

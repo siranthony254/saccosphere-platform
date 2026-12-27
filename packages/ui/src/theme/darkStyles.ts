@@ -63,6 +63,31 @@ ${D} .border-mint-200, ${D} .border-emerald-200 { border-color: rgba(52, 211, 15
 ${D} .border-blue-200, ${D} .border-indigo-200 { border-color: rgba(129, 140, 248, 0.3); }
 ${D} .border-violet-200, ${D} .border-violet-300 { border-color: rgb(var(--accent-400) / 0.35); }
 
+/* Rarer tints: the -100 shades, half-strength washes and their hovers. */
+${D} .bg-gray-200, ${D} .bg-gray-300 { background-color: #243047; }
+${D} .bg-red-100, ${D} .bg-red-50\\/50 { background-color: rgba(248, 113, 113, 0.16); }
+${D} .bg-amber-100, ${D} .bg-amber-50\\/50, ${D} .bg-orange-50,
+${D} .hover\\:bg-amber-50:hover, ${D} .hover\\:bg-amber-100:hover { background-color: rgba(251, 191, 36, 0.15); }
+${D} .bg-emerald-100 { background-color: rgba(52, 211, 153, 0.15); }
+${D} .bg-sky-100 { background-color: rgba(96, 165, 250, 0.16); }
+${D} .bg-indigo-100, ${D} .hover\\:bg-indigo-100:hover { background-color: rgba(129, 140, 248, 0.17); }
+${D} .bg-violet-25, ${D} .bg-violet-50\\/30, ${D} .hover\\:bg-violet-50\\/30:hover,
+${D} .hover\\:bg-violet-50\\/50:hover { background-color: rgb(var(--accent-400) / 0.08); }
+${D} .hover\\:bg-violet-50:hover, ${D} .hover\\:bg-violet-100:hover,
+${D} .hover\\:bg-violet-200:hover { background-color: rgb(var(--accent-400) / 0.2); }
+${D} .text-emerald-900 { color: #6ee7b7; }
+${D} .text-blue-600 { color: #93c5fd; }
+${D} .text-violet-800, ${D} .text-violet-900 { color: rgb(var(--accent-200)); }
+${D} .border-red-100 { border-color: rgba(248, 113, 113, 0.24); }
+${D} .border-green-300 { border-color: rgba(52, 211, 153, 0.3); }
+${D} .border-blue-100, ${D} .border-sky-200 { border-color: rgba(96, 165, 250, 0.28); }
+${D} .border-violet-100, ${D} .hover\\:border-violet-300:hover { border-color: rgb(var(--accent-400) / 0.3); }
+${D} [class*='divide-surface'] > :not([hidden]) ~ :not([hidden]) { border-color: rgba(148, 163, 184, 0.16); }
+
+/* Empty-state picture: a dark sheet instead of a white one. */
+${D} .empty-art-paper { fill: #1a2538; }
+${D} .empty-art-tint { fill: rgb(var(--accent-400) / 0.22); }
+
 /* Pop-up messages and shadows */
 ${D} .admin-toast { background: rgba(17, 26, 43, 0.92) !important; color: #e5e9f0 !important; }
 ${D} .shadow-sm, ${D} .shadow, ${D} .shadow-md { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }

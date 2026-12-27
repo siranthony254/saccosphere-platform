@@ -42,7 +42,7 @@ export default function ApplySuccessScreen() {
       >
         {/* Success ring */}
         <View className="items-center pt-10 mb-4">
-          <View className="w-16 h-16 rounded-full mb-4 items-center justify-center bg-violet-500/20">
+          <View className="w-16 h-16 rounded-full mb-4 items-center justify-center" style={{ backgroundColor: c.accentSoft }}>
             <View className="w-8 h-8 rounded-full items-center justify-center" style={{ backgroundColor: c.accent }}>
               <Icon name="check" size={18} color={c.onAccent} />
             </View>

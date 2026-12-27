@@ -53,12 +53,12 @@ export default function PaymentMethodSelector({
               width: 52,
               height: 52,
               borderRadius: 16,
-              backgroundColor: 'rgba(109, 40, 217, 0.15)',
+              backgroundColor: c.accentSoft,
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: 16,
               borderWidth: 1,
-              borderColor: 'rgba(109, 40, 217, 0.2)',
+              borderColor: c.border,
             }}
           >
             <Icon name={title.includes('Contribute') ? 'cash' : title.includes('Loan') ? 'file' : 'card'} size={24} color={c.accent} />

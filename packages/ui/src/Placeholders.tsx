@@ -37,12 +37,12 @@ export function EmptyState({ title, hint, action, compact = false }: {
   return (
     <div className={`flex flex-col items-center text-center ${compact ? 'gap-1.5 py-5' : 'gap-2 py-8'}`}>
       <svg aria-hidden width={compact ? 56 : 72} height={compact ? 44 : 56} viewBox="0 0 72 56" fill="none">
-        <rect x="10" y="14" width="52" height="34" rx="8" fill="rgb(var(--accent-100))" />
-        <rect x="16" y="8" width="40" height="30" rx="6" fill="white" stroke="rgb(var(--accent-300))" strokeWidth="1.5" />
+        <rect className="empty-art-tint" x="10" y="14" width="52" height="34" rx="8" fill="rgb(var(--accent-100))" />
+        <rect x="16" y="8" width="40" height="30" rx="6" className="empty-art-paper" fill="white" stroke="rgb(var(--accent-300))" strokeWidth="1.5" />
         <rect x="22" y="15" width="20" height="3" rx="1.5" fill="rgb(var(--accent-300))" />
-        <rect x="22" y="22" width="28" height="3" rx="1.5" fill="rgb(var(--accent-200))" />
-        <rect x="22" y="29" width="14" height="3" rx="1.5" fill="rgb(var(--accent-200))" />
-        <path d="M10 34h16l3 5h14l3-5h16v6a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8v-6Z" fill="rgb(var(--accent-200))" />
+        <rect className="empty-art-tint" x="22" y="22" width="28" height="3" rx="1.5" fill="rgb(var(--accent-200))" />
+        <rect className="empty-art-tint" x="22" y="29" width="14" height="3" rx="1.5" fill="rgb(var(--accent-200))" />
+        <path className="empty-art-tint" d="M10 34h16l3 5h14l3-5h16v6a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8v-6Z" fill="rgb(var(--accent-200))" />
         <circle cx="61" cy="9" r="2" fill="rgb(var(--accent-400))" />
         <circle cx="66" cy="16" r="1.2" fill="rgb(var(--accent-300))" />
       </svg>

@@ -9,7 +9,7 @@ import { useTheme } from '../../theme/ThemeProvider'
 // across the app's own themes and card backdrops.
 const SLIDES: HeroSlide[] = [
   {
-    colors: ['#4C1D95', '#6D28D9', '#8B5CF6'],
+    colors: ['#04100D', '#0E5A43', '#1F8A6A'],
     icon: 'bank',
     title: 'Every SACCO, one app',
     subtitle: 'Browse, join, and manage all your SACCO memberships from a single place.',
@@ -33,7 +33,7 @@ const SLIDES: HeroSlide[] = [
     subtitle: 'See what your membership earns as it is declared and paid out.',
   },
   {
-    colors: ['#3B0764', '#7E22CE', '#D946EF'],
+    colors: ['#14110A', '#5C4A1F', '#D4B878'],
     icon: 'security',
     title: 'Bank-grade security',
     subtitle: 'SASRA-regulated SACCOs, encrypted end to end.',

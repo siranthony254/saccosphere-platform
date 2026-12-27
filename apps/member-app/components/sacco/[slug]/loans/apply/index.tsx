@@ -231,8 +231,8 @@ export default function LoanStep1() {
             return (
               <TouchableOpacity
                 key={p.key}
-                className={`flex-row justify-between p-4 border rounded-2xl ${selected ? 'bg-violet-500/10' : ''}`}
-                style={selected ? { borderColor: c.accent } : { backgroundColor: c.surface, borderColor: c.border }}
+                className="flex-row justify-between p-4 border rounded-2xl"
+                style={selected ? { backgroundColor: c.accentSoft, borderColor: c.accent } : { backgroundColor: c.surface, borderColor: c.border }}
                 onPress={() => setProductKey(p.key)}
               >
                 <Text className="text-xs font-bold" style={{ color: selected ? c.text : c.textMuted }}>{p.label}</Text>

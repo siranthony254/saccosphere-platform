@@ -165,7 +165,7 @@ export default function PaymentProcessingScreen({
       {/* Info */}
       <View
         style={{
-          backgroundColor: 'rgba(109, 40, 217, 0.06)',
+          backgroundColor: c.accentSoft,
           borderLeftWidth: 3,
           borderLeftColor: c.accent,
           borderRadius: 8,

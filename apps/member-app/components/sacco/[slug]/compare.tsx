@@ -36,8 +36,8 @@ export default function LoanCompareScreen() {
         <Text className="text-xs mb-6 ml-8" style={{ color: c.textMuted }}>Across all your memberships</Text>
 
         {best && (
-          <View className="bg-violet-500/10 border border-violet-500/20 rounded-2xl p-4 mb-6">
-            <Text className="text-violet-200 text-xs leading-[20px]">
+          <View className="border rounded-2xl p-4 mb-6" style={{ backgroundColor: c.accentSoft, borderColor: c.border }}>
+            <Text className="text-xs leading-[20px]" style={{ color: c.textMuted }}>
               <Text className="font-semibold" style={{ color: c.text }}>Smart suggestion:</Text> For {currencyCode()} {parseFloat(amount).toLocaleString()} over {months} months,{' '}
               <Text className="font-bold" style={{ color: c.accent }}>{best.sacco_name}</Text> saves you the most in interest.
             </Text>
@@ -82,8 +82,8 @@ export default function LoanCompareScreen() {
           comparison?.map(item => (
             <View
               key={item.sacco_slug}
-              className={`rounded-2xl p-4 mb-4 border relative ${item === best ? 'border-violet-500/50 border-2' : ''}`}
-              style={{ backgroundColor: c.surface, ...(item === best ? {} : { borderColor: c.border }) }}
+              className={`rounded-2xl p-4 mb-4 border relative ${item === best ? 'border-2' : ''}`}
+              style={{ backgroundColor: c.surface, borderColor: item === best ? c.accent : c.border }}
             >
               {item === best && (
                 <View className="absolute -top-2.5 right-4 px-3 py-0.5 rounded-full" style={{ backgroundColor: c.accent }}>
@@ -112,7 +112,7 @@ export default function LoanCompareScreen() {
                 ))}
               </View>
               <TouchableOpacity
-                className={`rounded-xl p-3.5 items-center ${item === best ? '' : 'border border-violet-500/50'}`} style={(item === best) ? { backgroundColor: c.accent } : undefined}
+                className={`rounded-xl p-3.5 items-center ${item === best ? '' : 'border'}`} style={(item === best) ? { backgroundColor: c.accent } : { borderColor: c.accent }}
                 onPress={() => router.push({ pathname: '/sacco/[slug]/loans/apply', params: { slug: item.sacco_slug } })}
               >
                 <Text className="text-xs font-semibold" style={{ color: item === best ? c.onAccent : c.accent }}>

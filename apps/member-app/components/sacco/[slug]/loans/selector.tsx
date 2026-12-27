@@ -83,7 +83,7 @@ export default function SaccoLoanSelectorScreen() {
             width: 40,
             height: 40,
             borderRadius: 12,
-            backgroundColor: 'rgba(109, 40, 217, 0.1)',
+            backgroundColor: c.accentSoft,
             alignItems: 'center',
             justifyContent: 'center',
             marginBottom: 8,
@@ -105,9 +105,9 @@ export default function SaccoLoanSelectorScreen() {
         {canCompare && (
           <View
             style={{
-              backgroundColor: 'rgba(109, 40, 217, 0.06)',
+              backgroundColor: c.accentSoft,
               borderWidth: 1,
-              borderColor: 'rgba(109, 40, 217, 0.15)',
+              borderColor: c.border,
               borderRadius: 14,
               padding: 14,
               marginBottom: 16,
@@ -121,7 +121,7 @@ export default function SaccoLoanSelectorScreen() {
                 width: 36,
                 height: 36,
                 borderRadius: 10,
-                backgroundColor: 'rgba(109, 40, 217, 0.1)',
+                backgroundColor: c.accentSoft,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}

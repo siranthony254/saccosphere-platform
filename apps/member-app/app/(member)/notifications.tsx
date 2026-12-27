@@ -24,7 +24,6 @@ const CATEGORY_ICONS: Record<string, IconName> = {
 
 const CATEGORY_COLORS: Record<string, string> = {
   PAYMENT: 'rgba(16, 185, 129, 0.15)',
-  GUARANTOR: 'rgba(109, 40, 217, 0.15)',
   ALERT: 'rgba(245, 158, 11, 0.15)',
   LIQUIDITY_WARNING: 'rgba(245, 158, 11, 0.15)',
   NPL_WARNING: 'rgba(245, 158, 11, 0.15)',
@@ -117,7 +116,7 @@ export default function NotificationsScreen() {
 
 function NotifItem({ notification: n }: { notification: Notification }) {
   const { colors: c } = useTheme()
-  const iconBg = CATEGORY_COLORS[n.category] ?? c.surface
+  const iconBg = n.category === 'GUARANTOR' ? c.accentSoft : CATEGORY_COLORS[n.category] ?? c.surface
   const icon = CATEGORY_ICONS[n.category] ?? 'info'
   const timeAgo = getTimeAgo(n.created_at)
   const markRead = useMarkNotificationRead()

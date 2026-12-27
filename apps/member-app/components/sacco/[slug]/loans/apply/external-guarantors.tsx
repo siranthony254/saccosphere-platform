@@ -119,7 +119,7 @@ export default function ExternalGuarantorsScreen() {
                   <Text className="text-xs font-medium" style={{ color: c.text }}>{g.full_name || g.guarantor_name}</Text>
                   <Text className="text-[12px]" style={{ color: c.textMuted }}>{g.phone_number || g.guarantor_phone} · ID: ••••{String(g.id_number || '').slice(-4)} · {currencyCode()} {g.guarantee_amount}</Text>
                 </View>
-                <View className="px-2 py-1 rounded bg-violet-500/10 border border-violet-500/20">
+                <View className="px-2 py-1 rounded border" style={{ backgroundColor: c.accentSoft, borderColor: c.border }}>
                   <Text className="text-[12px] font-bold uppercase" style={{ color: c.accent }}>{g.status?.replace(/_/g,' ') || 'Unavailable'}</Text>
                 </View>
               </View>
