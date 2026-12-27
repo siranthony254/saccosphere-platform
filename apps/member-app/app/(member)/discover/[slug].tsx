@@ -41,6 +41,8 @@ export default function SaccoProfileScreen() {
     )
   }
 
+  const heroText = sacco.color ? '#FFFFFF' : c.onAccent
+
   return (
     <DeepSpaceBackground>
       <ScrollView
@@ -60,21 +62,22 @@ export default function SaccoProfileScreen() {
           </View>
         </View>
 
-        {/* Hero header */}
+        {/* Hero header. White text on the SACCO's own colour; the theme's
+            on-accent colour when it falls back to the accent (gold on Reserve). */}
         <View
           className="mx-4 mt-4 rounded-xl px-5 pb-5 pt-6 items-center"
           style={{ backgroundColor: sacco.color ?? c.accent }}
         >
           <View className="w-13 h-13 rounded-xl bg-white/15 items-center justify-center mb-2.5">
-            <Text className="text-white text-lg font-bold">{sacco.initials}</Text>
+            <Text className="text-lg font-bold" style={{ color: heroText }}>{sacco.initials}</Text>
           </View>
-          <Text className="text-white text-base font-bold mb-0.5">{sacco.name}</Text>
-          <Text className="text-white/60 text-xs mb-3 text-center">
+          <Text className="text-base font-bold mb-0.5" style={{ color: heroText }}>{sacco.name}</Text>
+          <Text className="text-xs mb-3 text-center" style={{ color: heroText, opacity: 0.65 }}>
             {sacco.established_year ? `Est. ${sacco.established_year} · ` : ''}
             {sacco.sasra_reg_no || 'SASRA Regulated'}
           </Text>
           <View className="bg-white/20 px-3 py-0.5 rounded-full">
-            <Text className="text-white text-xs font-semibold">SASRA Regulated</Text>
+            <Text className="text-xs font-semibold" style={{ color: heroText }}>SASRA Regulated</Text>
           </View>
         </View>
 
