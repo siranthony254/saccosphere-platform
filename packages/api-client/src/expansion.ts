@@ -66,6 +66,7 @@ export const snapshotStatus = () => rows('/intelligence/super/snapshot-status/',
 
 const kes=z.string().regex(/^\d+\.\d{2}$/)
 const period=(month:string)=>z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).parse(month)
+const meterRow=z.object({service:z.string(),label:z.string(),uses:z.number().int(),cost:kes})
 const budget=z.object({monthly_limit:kes,spent_this_month:kes,warn_at_percent:z.number(),status:z.enum(['OK','WARNED','BLOCKED']),currency:z.literal('KES')})
 export const gateway={
   settings:async()=>budget.parse(await apiCall('GET','/aigateway/settings/')),
@@ -73,12 +74,31 @@ export const gateway={
   usage:async(month:string)=>z.object({by_task:z.array(z.object({task:z.string(),calls:z.number(),cost:kes})),total:kes})
     .parse(await apiCall('GET','/aigateway/usage/',undefined,{params:{month:period(month)}})),
   platform:(month:string)=>rows('/aigateway/super/usage/',z.object({sacco_id:z.string().uuid(),sacco_name:z.string(),cost:kes,calls:z.number(),failure_rate:z.union([z.string(),z.number()])}),{month:period(month)}),
+  // One meter for every billed service (AI, SMS, payments, ...). Invoices still come from billing.
+  meter:async(month:string)=>z.object({month:z.string(),services:z.array(meterRow),total:kes,currency:z.literal('KES')})
+    .parse(await apiCall('GET','/aigateway/meter/',undefined,{params:{month:period(month)}})),
+  platformMeter:async(month:string)=>z.object({month:z.string(),services:z.array(meterRow),currency:z.literal('KES'),
+    saccos:z.array(z.object({sacco_id:z.string().uuid(),sacco_name:z.string(),services:z.array(meterRow)}))})
+    .parse(await apiCall('GET','/aigateway/super/meter/',undefined,{params:{month:period(month)}})),
+}
+export type MeterRow=z.infer<typeof meterRow>
+
+const policyLevel=z.enum(['BRANCH','REGION','SACCO'])
+const policy=z.object({action_type:z.string(),label:z.string(),approver_level:policyLevel,approver_level_label:z.string(),
+  required_approvals:z.number().int(),source:z.string(),bands:z.number().int(),fixed:z.boolean()})
+export type ApprovalPolicyRow=z.infer<typeof policy>
+const policyList=z.object({policies:z.array(policy),warning:z.string()})
+export const approvalPolicies={
+  list:async()=>policyList.parse(await apiCall('GET','/approvals/policies/')),
+  // Stricter applies at once; less strict waits for a second person (202).
+  setLevel:async(action_type:string,approver_level:string)=>queuedApproval.or(policyList).parse(
+    await apiCall('PATCH','/approvals/policies/level/',{action_type:required(action_type),approver_level:policyLevel.parse(approver_level)})),
 }
 
 const transferRef = z.union([z.string(),z.object({name:z.string()})])
 const transfer = z.object({
   id:z.string().uuid(),member:transferRef,from_branch:transferRef,to_branch:transferRef,
-  status:z.string(),effective_date:z.string().nullable(),
+  status:z.string(),effective_date:z.string().nullable(),source:z.string().optional(),
 })
 export const transfers = {
   list:()=>rows('/branches/transfers/',transfer),
@@ -86,10 +106,15 @@ export const transfers = {
     membership_id:id(member),to_branch_id:id(to),reason:required(reason)
   })),
   mine:async(sacco:string)=>{
-    const result=await apiCall<unknown>('GET','/members/me/branch-transfer/',undefined,{saccoId:id(sacco)})
+    let result=await apiCall<unknown>('GET','/members/me/branch-transfer/',undefined,{saccoId:id(sacco),params:{sacco_id:id(sacco)}})
+    if(result && typeof result==='object' && 'open_request' in result) result=(result as {open_request:unknown}).open_request
     if(result===null || (Array.isArray(result)&&!result.length) || (typeof result==='object' && result && 'data' in result && result.data===null)) return null
     return z.object({status:z.string()}).parse(result)
   },
+  // The member withdraws their own open request.
+  cancel:(sacco:string)=>apiCall('DELETE','/members/me/branch-transfer/',undefined,{saccoId:id(sacco),params:{sacco_id:id(sacco)}}),
+  // Staff turn down a request a member made.
+  decline:(transfer:string,reason:string)=>apiCall('POST','/branches/transfers/'+id(transfer)+'/decline/',{reason:required(reason)}),
   ask:(sacco:string,to:string,reason:string)=>apiCall('POST','/members/me/branch-transfer/',{
     sacco_id:id(sacco),to_branch_id:id(to),reason:required(reason)
   },{saccoId:id(sacco)}),
@@ -808,6 +833,16 @@ const overdraftFacility=z.object({
 })
 const overdraftDrawn=z.object({draw_id:uid,amount:money2,facility:overdraftFacility})
 export type OverdraftFacility=z.infer<typeof overdraftFacility>
+const myAdvance=z.object({
+  enabled:z.boolean(),eligible:z.boolean(),reason:z.string(),reason_code:z.string().default(''),
+  salaries_needed:z.number(),salaries_counted:z.number(),limit_percent:money2,average_salary:money2,
+  limit:money2,already_owed:money2,available:money2,
+  products:z.array(z.object({id:uid,name:z.string(),interest_rate:money2,max_term_months:z.number(),
+    min_amount:money2,max_amount:money2.nullable(),pays_into_fosa:z.boolean(),requires_guarantors:z.boolean()})),
+  open:z.array(z.object({loan_id:uid,product:z.string(),amount:money2,outstanding:money2,status:z.string(),
+    status_label:z.string(),applied_on:z.string()})),
+})
+export type MyAdvance=z.infer<typeof myAdvance>
 const salaryBase='/salary/runs/'
 export const salary={
   runs:async()=>z.object({runs:z.array(salaryRun),employers:z.array(named),can_prepare:z.boolean(),warnings:z.record(z.string(),z.string()),
@@ -857,6 +892,9 @@ export const salary={
     .parse(await apiCall('GET','/salary/overdraft/mine/',undefined,{saccoId:id(sacco)})),
   drawMyOverdraft:async(sacco:string,amount:string,idempotencyKey:string)=>
     overdraftDrawn.parse(await apiCall('POST','/salary/overdraft/mine/draw/',{amount:cashAmount(amount)},{saccoId:id(sacco),idempotencyKey})),
+  /** F-29: the member's own salary advance limit, the products, and advances still open.
+   *  The member applies through api.loans.apply with one of the products. */
+  myAdvance:async(sacco:string)=>myAdvance.parse(await apiCall('GET','/salary/advance/mine/',undefined,{saccoId:id(sacco)})),
   /** F-33: the member's own standing deductions and what was taken from recent salaries. */
   mySweep:async(sacco:string)=>z.object({enabled:z.boolean(),keep_percent:money2,
     instructions:z.array(z.object({id:uid,destination:z.string(),destination_label:z.string(),amount:money2,since:z.string()})),

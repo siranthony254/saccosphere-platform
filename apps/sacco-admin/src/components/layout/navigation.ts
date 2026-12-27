@@ -31,7 +31,7 @@ export const SACCO_ADMIN_AREAS: NavGroup[] = [
     paths: ['/sms', '/contact-saccosphere'] },
   { id: 'settings', label: 'Settings', icon: 'settings',
     description: 'How the SACCO is set up: rules, fees, staff roles, branches and billing.',
-    paths: ['/settings', '/settings/rules', '/settings/fees', '/roles', '/branches', '/ai-settings', '/billing'] },
+    paths: ['/settings', '/settings/rules', '/settings/approvals', '/settings/fees', '/roles', '/branches', '/ai-settings', '/billing'] },
 ]
 
 /** Pages people usually need next from a page, shown as shortcuts on it. */
@@ -58,7 +58,8 @@ export const SACCO_ADMIN_RELATED: Record<string, string[]> = {
   '/returns': ['/reports/archive', '/ledger', '/aml', '/reports'],
   '/aml': ['/returns', '/members'],
   '/governance': ['/dividends', '/sms'],
-  '/approvals': ['/roles', '/dashboard'],
+  '/approvals': ['/settings/approvals', '/roles', '/dashboard'],
+  '/settings/approvals': ['/approvals', '/roles', '/branches'],
   '/roles': ['/branches', '/approvals'],
   '/settings': ['/settings/rules', '/settings/fees', '/roles', '/branches'],
   '/settings/fees': ['/cash-counter', '/settings/rules'],
@@ -78,7 +79,8 @@ export const SACCO_ADMIN_KEYWORDS: Record<string, string> = {
   '/approvals': 'maker checker second person approve',
   '/dividends': 'interest on deposits profit share',
   '/settings/fees': 'charges tariff counter fee',
-  '/settings/rules': 'rule book limits notice periods',
+  '/settings/rules': 'rule book limits notice periods minimum loan AGM meeting exit',
+  '/settings/approvals': 'approver level branch region maker checker who approves',
   '/branches': 'regions offices',
   '/roles': 'staff permissions access users',
   '/checkoff': 'employer deductions remittance',

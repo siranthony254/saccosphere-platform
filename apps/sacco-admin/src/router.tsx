@@ -1,5 +1,6 @@
 import { Agents } from './pages/Agents'
 import { AISettings } from './pages/AISettings'
+import { ApprovalLevels } from './pages/Settings/ApprovalLevels'
 import { Branches } from './pages/Branches'
 import { CashCounter } from './pages/Teller/CashCounter'
 import { Salaries } from './pages/Salary/Salaries'
@@ -119,6 +120,7 @@ export const router = createBrowserRouter([
       { path: 'analytics/liquidity-npl', element: <LiquidityNPLDashboard /> },
       { path: 'settings', element: <Settings /> },
       { path: 'settings/rules', element: <RuleBook /> },
+      { path: 'settings/approvals', element: <ApprovalLevels /> },
       { path: 'settings/fees', element: <Fees /> },
       { path: 'member-requests', element: <MemberRequests /> },
       { path: 'contact-saccosphere', element: <ContactSaccoSphere /> },

@@ -197,7 +197,7 @@ export default function AccountScreen() {
   )
 }
 
-/** "My milk" / "My coffee" / "My overdraft" when this SACCO has them switched on, and its fees. */
+/** "My milk" / "My coffee" / "My overdraft" / "Salary advance" when this SACCO has them switched on, and its fees. */
 function ProduceActions({ sacco, slug }: { sacco: string; slug: string }) {
   const { data } = useSaccoCapabilities(sacco)
   return (
@@ -208,6 +208,8 @@ function ProduceActions({ sacco, slug }: { sacco: string; slug: string }) {
         <SaccoAction label="My coffee" onPress={() => router.push({ pathname: '/sacco/[slug]/coffee', params: { slug } })} />}
       {availableApis.overdrafts && featureState(data, 'OVERDRAFTS').enabled &&
         <SaccoAction label="My overdraft" onPress={() => router.push({ pathname: '/sacco/[slug]/overdraft', params: { slug } })} />}
+      {availableApis.myAdvance && featureState(data, 'SALARY_ADVANCES').enabled &&
+        <SaccoAction label="Salary advance" onPress={() => router.push({ pathname: '/sacco/[slug]/advance', params: { slug } })} />}
       {availableApis.myDeposits && moduleOn(data, 'finance.voluntary_investment_products') &&
         <SaccoAction label="My fixed deposits" onPress={() => router.push({ pathname: '/sacco/[slug]/deposits', params: { slug } })} />}
       {availableApis.mySweep && featureState(data, 'SALARY_SWEEP').enabled &&

@@ -90,6 +90,12 @@ function LoanDetailModal({ loanId, borrowerName, onClose }: { loanId: string; bo
         // never accepts/forwards a verification_code to submit_approval_request,
         // so a 428 here can't be cleared by entering a code on this screen —
         // only by already having a fresh step-up from another gated action.
+        // F-15 follow-up: a credit-only lender tells the guarantors first and
+        // waits the legal notice days; the reply says when recovery opens.
+        if (err?.code === 'GUARANTOR_NOTICE_SENT' || err?.code === 'GUARANTOR_NOTICE_RUNNING') {
+          setRecoveryStatus({ type: 'success', message: err.message })
+          return
+        }
         const message = err?.status === 428
           ? 'This action needs a very recent step-up verification. Approve or confirm another sensitive action first (e.g. in the Approvals queue), then retry within a few minutes.'
           : err?.message || 'Failed to initiate guarantor recovery.'

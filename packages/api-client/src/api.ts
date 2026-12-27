@@ -4881,6 +4881,11 @@ export const api = {
     escalate: (id: string) =>
       apiCall<any>('POST', `/management/complaints/${uuid(id)}/escalate/`),
 
+    // F-15 follow-up: tell the member in writing the complaint was received.
+    // Credit-only lenders must do this by acknowledge_due_at. 409 if done.
+    acknowledge: (id: string) =>
+      apiCall<any>('POST', `/management/complaints/${uuid(id)}/acknowledge/`),
+
     exportStatistics: async (params: { period_start: string; period_end: string }) => {
       const response = await axiosInstance.get('/management/complaints/statistics/export/', {
         params,

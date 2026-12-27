@@ -38,7 +38,7 @@ const pages: Record<string, string[]> = {
   '/governance':['MEETING_VIEW','MEETING_MANAGE','ELECTION_MANAGE','ELECTION_RESULTS_VIEW'],
   '/credit-bureau':['CREDIT_SCORE_EXPLANATION_RESOLVE','CRB_SUBMISSION_BATCH_LIST','CRB_LISTING_DISPUTE_LIST','REPAYMENT_PASSPORT_VERIFY'],
   '/lending':['LENDING_ASSET_VIEW','INCOME_VERIFICATION_VIEW','LOAN_TRANCHE_VIEW','LENDING_DATA_TAPE_EXPORT'],
-  '/branches':['BRANCH_VIEW'], '/agents':['AGENT_VIEW'], '/ai-settings':['AI_SETTINGS_VIEW'], '/settings/rules':['RULEBOOK_VIEW'],
+  '/branches':['BRANCH_VIEW'], '/agents':['AGENT_VIEW'], '/ai-settings':['AI_SETTINGS_VIEW'], '/settings/rules':['RULEBOOK_VIEW'], '/settings/approvals':['APPROVAL_POLICY_VIEW'],
   '/reports/archive':['REPORT_ARCHIVE_VIEW'], '/agriculture/dairy':['AGRICULTURE_DAIRY_VIEW'], '/agriculture/coffee':['AGRICULTURE_COFFEE_VIEW'],
   '/cash-counter':['TELLER_TRANSACT','TELLER_VIEW'], '/salaries':['SALARY_RUN_VIEW'],
 }
@@ -50,6 +50,7 @@ export function canOpen(path:string, permissions?:string[]) {
   if (key === '/agents' && !availableApis.agents) return false
   if (key === '/ai-settings' && !availableApis.aiSettings) return false
   if (key === '/settings/rules' && !availableApis.rulebook) return false
+  if (key === '/settings/approvals' && !availableApis.approvalPolicies) return false
   if (key === '/reports/archive' && !availableApis.reportArchive) return false
   if (key === '/agriculture/dairy' && !availableApis.dairy) return false
   if (key === '/agriculture/coffee' && !availableApis.coffee) return false

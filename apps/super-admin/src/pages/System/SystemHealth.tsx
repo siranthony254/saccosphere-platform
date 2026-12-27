@@ -1,6 +1,7 @@
 import { availableApis } from '@saccosphere/schemas'
 import { AgentOverview } from './AgentOverview'
 import { AIUsage } from './AIUsage'
+import { UsageMeter } from './UsageMeter'
 import { SnapshotStatus } from './SnapshotStatus'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
@@ -142,6 +143,7 @@ export function SystemHealth() {
 
       {availableApis.snapshots && <SnapshotStatus />}
       {availableApis.aiSettings && <AIUsage />}
+      {availableApis.usageMeter && <UsageMeter />}
       {availableApis.agents && <AgentOverview />}
       <div className="grid grid-cols-2 gap-4 mb-5">
         <MetricCard
