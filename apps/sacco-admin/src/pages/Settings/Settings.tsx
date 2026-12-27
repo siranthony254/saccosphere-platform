@@ -29,6 +29,8 @@ import {
 } from '../../hooks/useLoanTypes'
 import { api } from '@saccosphere/api-client'
 import { currencyCode } from '@saccosphere/config'
+import { availableApis } from '@saccosphere/schemas'
+import { AddOnsCard } from './AddOns'
 
 // FILE is intentionally excluded: the backend rejects creating a FILE-type
 // field outright (there's no upload path for a custom-field answer to ever
@@ -1310,6 +1312,7 @@ function ReminderPolicyCard() {
 
 export function Settings() {
   const canSave = usePermission('SACCO_SETTINGS_MANAGE')
+  const canSeeAddOns = usePermission('INTELLIGENCE_VIEW')
   const { data, isLoading, error, isPending, save } = useSaccoSettings()
   const [showStepUp, setShowStepUp] = useState(false)
   const [stepUpError, setStepUpError] = useState<string | null>(null)
@@ -1493,6 +1496,8 @@ export function Settings() {
           )}
         </div>
       </div>
+
+      {availableApis.intelligence && canSeeAddOns && <AddOnsCard />}
 
       <SupportContactCard />
 

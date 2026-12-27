@@ -66,7 +66,7 @@ export const publicBranch = branchRef.omit({code:true}).extend({county:z.string(
 // GET /api/v1/health/apis/ (backend health/apis.py); each app loads that list
 // at start (loadAvailableApis in api-client) and hides screens the server
 // cannot serve. Until it answers, everything counts as available.
-export const API_KEYS = ['featureSwitches', 'roleTemplates', 'branches', 'branchTransfers', 'snapshots', 'aiSettings', 'agents', 'bankQueue', 'rulebook', 'reportArchive', 'dairy', 'coffee', 'overdrafts', 'fees', 'myDeposits', 'mySweep', 'teller', 'salary', 'intelligence', 'prices', 'adminAsk', 'aiAllowance', 'aiTiers', 'aiProfit', 'assistantAllowance'] as const
+export const API_KEYS = ['featureSwitches', 'roleTemplates', 'branches', 'branchTransfers', 'snapshots', 'aiSettings', 'agents', 'bankQueue', 'rulebook', 'reportArchive', 'dairy', 'coffee', 'overdrafts', 'fees', 'myDeposits', 'mySweep', 'teller', 'salary', 'intelligence', 'prices', 'adminAsk', 'aiAllowance', 'aiTiers', 'aiProfit', 'assistantAllowance', 'addOnOffers', 'addOnPreviews', 'intelligenceHistory', 'bankStatements'] as const
 export type ApiKey = typeof API_KEYS[number]
 export const availableApis: Record<ApiKey, boolean> = Object.fromEntries(API_KEYS.map(key => [key, true])) as Record<ApiKey, boolean>
 export function setAvailableApis(keys: readonly string[]) {

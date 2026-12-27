@@ -10,6 +10,7 @@ import { formatMoney } from '@saccosphere/config'
 import { errorMessage } from '../../hooks/apiErrors'
 import { usePermission } from '../../hooks/useCapabilities'
 import { RiskScores, RiskSettings } from './RiskScores'
+import { History, RiskProof } from './History'
 
 const button = 'rounded bg-violet-600 px-3 py-2 text-sm text-white disabled:opacity-50'
 const quiet = 'rounded border px-3 py-2 text-sm disabled:opacity-50'
@@ -35,15 +36,15 @@ function Overview() {
   return <section className="grid gap-5 p-6">
     <header className="grid gap-1">
       <h1 className="text-lg font-semibold">Intelligence</h1>
-      <p className="text-sm text-ink-muted">Deeper views of your loans, risk, cash, members and board measures, worked out every night, and an AI assistant for your staff.
-        Each module is a paid add-on: ask for one here, and SaccoSphere switches it on once it approves your request.</p>
+      <p className="text-sm text-ink-muted">Deeper views of your loans, risk, cash, members and board measures, worked out every night.
+        It comes in packs (Insight, Foresight or both): turn one on in <Link className="underline" to="/settings/add-ons">Settings, Add-ons</Link>.</p>
     </header>
     {data.isLoading && <p className="text-sm">Loading…</p>}
     {data.error && <p role="alert" className="text-sm text-red-700">{errorMessage(data.error)}</p>}
-    {data.data && data.data.modules.some(m => !m.held && m.price.is_placeholder) && <RedWarning>{data.data.price_warning}</RedWarning>}
     {data.data && <div className="grid gap-4 md:grid-cols-2">
-      {data.data.modules.map(row => <ModuleCard key={row.code} row={row} />)}
+      {data.data.modules.filter(row => !row.is_pack && row.code !== 'ADMIN_AI').map(row => <ModuleCard key={row.code} row={row} />)}
     </div>}
+    {data.data?.modules.some(row => row.enabled && !row.is_pack && row.code !== 'ADMIN_AI' && row.code !== 'NETWORK') && <History />}
   </section>
 }
 
@@ -80,6 +81,9 @@ function RequestBox({ row }: { row: IntelligenceModuleRow }) {
     onSuccess: refresh })
   const withdraw = useMutation({ mutationFn: (id: string) => intelligence.withdrawRequest(id), onSuccess: refresh })
   const pending = row.open_request
+  // F-41: SACCOs buy packs in Settings, Add-ons; a module held on its own can still be stopped here.
+  if (!row.held && !pending) return row.blocked ? null
+    : <p className="text-sm text-ink-muted">{row.covered_by ? 'In your pack.' : <>Comes with a pack: <Link className="underline" to="/settings/add-ons">see Add-ons</Link>.</>}</p>
   if (pending) return <div className="grid gap-1 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
     <p>You asked to {pending.action === 'ON' ? 'start using' : 'stop using'} this module on {pending.requested_at.slice(0, 10)}.
       Waiting for SaccoSphere to approve.</p>
@@ -156,7 +160,7 @@ function ModulePage({ module }: { module: Computed }) {
         className={i === picked ? button : quiet} onClick={() => setPicked(i)}>{v.branch?.name ?? 'Whole SACCO'}</button>)}
     </div>}
     {current && module === 'PORTFOLIO' && <Portfolio data={current.data as PortfolioData} />}
-    {current && module === 'RISK' && <><Risk data={current.data as RiskData} /><RiskScores /><RiskSettings /></>}
+    {current && module === 'RISK' && <><Risk data={current.data as RiskData} /><RiskScores /><RiskProof /><RiskSettings /></>}
     {current && module === 'TREASURY' && <Treasury data={current.data as TreasuryData} />}
     {current && module === 'MEMBER' && <Members data={current.data as MemberData} />}
     {current && module === 'INSTITUTIONAL' && <><Institutional data={current.data as InstitutionalData} /><Targets /></>}
@@ -241,6 +245,12 @@ function Treasury({ data }: { data: TreasuryData }) {
       <Tile label="Collected of what fell due" value={pct(data.collection_rate_pct)} hint="Last 12 weeks" />
       <Tile label="Member savings" value={formatMoney(data.member_savings)} />
     </div>
+    {data.bank_statement && <p className="text-sm text-ink-muted">
+      Last bank statement ({data.bank_statement.bank_name}{data.bank_statement.account_last4 && ` ····${data.bank_statement.account_last4}`},
+      {' '}{data.bank_statement.as_of}): closing balance <strong>{formatMoney(data.bank_statement.closing_balance)}</strong>
+      {data.bank_statement.difference && Number(data.bank_statement.difference) !== 0 &&
+        <span className="text-red-700">, {formatMoney(data.bank_statement.difference)} different from your books</span>}.{' '}
+      <Link className="underline" to="/bank-statements">Bank account statements</Link></p>}
     <div role="tablist" className="flex flex-wrap gap-2">{data.scenarios.map(s =>
       <button key={s.code} role="tab" aria-selected={s.code === code} className={s.code === code ? button : quiet} onClick={() => setCode(s.code)}>{s.label}</button>)}</div>
     {scenario.first_week_short && <p role="alert" className="text-sm font-semibold text-red-700">Cash runs short in the week of {scenario.first_week_short}.</p>}

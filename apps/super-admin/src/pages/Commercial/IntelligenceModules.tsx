@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { intelligence, type IntelligenceModule, type ModuleRequest, type SuperSaccoModules } from '@saccosphere/api-client'
+import { api, intelligence, type IntelligenceModule, type ModuleRequest, type SuperSaccoModules } from '@saccosphere/api-client'
+import { availableApis } from '@saccosphere/schemas'
 import { RedWarning } from '@saccosphere/ui'
 import { useAllSaccos } from '../../hooks/usePlatformData'
 
@@ -17,10 +18,12 @@ export function IntelligenceModules() {
   const data = useQuery({ queryKey: KEY, queryFn: intelligence.catalogue, retry: false })
   return <section className="grid gap-5 p-6">
     <header className="grid gap-1">
-      <h1 className="text-lg font-semibold">Intelligence modules</h1>
-      <p className="text-sm text-gray-600">Paid add-ons. Each is off for every SACCO until a request from the SACCO is approved here,
-        you switch it on for them, or an accepted offer includes it. The monthly price is billed on the SACCO's monthly invoice.</p>
+      <h1 className="text-lg font-semibold">Intelligence and the AI assistant</h1>
+      <p className="text-sm text-gray-600">Paid add-ons for SACCOs; members never pay. Both are closed to SACCOs until you open them below.
+        When a SACCO turns one on, its first invoice goes out at once; the add-on starts when you confirm that payment here or in Billing.
+        After that it is on the SACCO's monthly invoice.</p>
     </header>
+    {availableApis.addOnOffers && <Offers />}
     {data.isLoading && <p className="text-sm">Loading…</p>}
     {data.error && <p role="alert" className="text-sm text-red-700">{(data.error as Error).message}</p>}
     {data.data && <>
@@ -32,7 +35,12 @@ export function IntelligenceModules() {
           <th className="p-2">SACCOs with it</th><th className="p-2">Waiting requests</th><th className="p-2">Price history</th></tr></thead>
         <tbody>{data.data.modules.map(m => <tr key={m.code} className="border-t align-top">
           <td className="p-2"><div className="font-medium">{m.label}</div><div className="text-xs text-gray-500">{m.description}</div></td>
-          <td className="p-2">{kes(m.price.monthly_fee)}{m.price.is_placeholder && <div className="text-xs font-semibold text-red-700">Placeholder</div>}
+          <td className="p-2">{m.price.bands.length > 0 ? <div className="grid gap-0.5 text-xs">
+              {m.price.bands.map(b => <div key={b.slot}>{b.max_members === null ? 'Larger' : `Up to ${b.max_members.toLocaleString('en-KE')} members`}: {kes(b.monthly_fee)}
+                {b.is_placeholder && <span className="ml-1 font-semibold text-red-700">placeholder</span>}</div>)}
+              <Link className="underline" to="/prices">Change on Prices &amp; services</Link></div>
+            : kes(m.price.monthly_fee)}
+            {m.price.bands.length === 0 && m.price.is_placeholder && <div className="text-xs font-semibold text-red-700">Placeholder</div>}
             {m.pending_price_change && <div className="text-xs text-amber-800">Waiting for approval: {kes(m.pending_price_change.values.monthly_fee as string | null)} from {m.pending_price_change.effective_from}</div>}</td>
           <td className="p-2">{m.saccos_holding}</td>
           <td className="p-2">{m.open_requests}</td>
@@ -134,17 +142,47 @@ function ModuleSwitches({ sacco, data }: { sacco: string; data: SuperSaccoModule
   </div>
 }
 
+/** F-41: open or close each add-on to SACCOs. Closing never takes it from a SACCO that has it. */
+function Offers() {
+  const cache = useQueryClient()
+  const list = useQuery({ queryKey: ['intelligence', 'offers'], queryFn: intelligence.offers, retry: false })
+  const [note, setNote] = useState('')
+  const change = useMutation({
+    mutationFn: (body: { code: 'INTELLIGENCE' | 'ADMIN_AI'; open: boolean }) => intelligence.setOffer(body.code, body.open, note),
+    onSuccess: () => { setNote(''); cache.invalidateQueries({ queryKey: ['intelligence'] }) },
+  })
+  return <section className="grid gap-2 rounded border bg-white p-4">
+    <h2 className="font-semibold">Offered to SACCOs</h2>
+    <p className="text-sm text-gray-600">While an add-on is open, SACCOs see it in Settings, Add-ons, and those without Intelligence see a preview
+      of what it would show them, with a reminder now and then.</p>
+    {list.error && <p role="alert" className="text-sm text-red-700">{(list.error as Error).message}</p>}
+    {list.data?.results.map(row => <div key={row.code} className="flex flex-wrap items-center gap-3 rounded border p-3 text-sm">
+      <span className="font-medium">{row.label}</span>
+      <span className={'rounded-full px-2 py-0.5 text-xs ' + (row.is_open ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600')}>
+        {row.is_open ? 'Open to SACCOs' : 'Closed'}</span>
+      {row.changed_at && <span className="text-xs text-gray-500">Changed {row.changed_at.slice(0, 10)}{row.note && ` · ${row.note}`}</span>}
+      <button className={`${row.is_open ? quiet : button} ml-auto`} disabled={change.isPending}
+        onClick={() => change.mutate({ code: row.code, open: !row.is_open })}>{row.is_open ? 'Close' : 'Open'}</button>
+    </div>)}
+    <input className={input} placeholder="Note (optional), e.g. why it is opened or closed" value={note} onChange={e => setNote(e.target.value)} />
+    {change.isError && <p role="alert" className="text-sm text-red-700">{(change.error as Error).message}</p>}
+  </section>
+}
+
+type RequestFilter = 'PENDING' | 'PAYMENT' | undefined
+
 function Requests() {
   const cache = useQueryClient()
-  const [status, setStatus] = useState<'PENDING' | undefined>('PENDING')
+  const [status, setStatus] = useState<RequestFilter>('PENDING')
   const list = useQuery({ queryKey: ['intelligence', 'requests', status], queryFn: () => intelligence.superRequests(status), retry: false })
   const done = () => { cache.invalidateQueries({ queryKey: ['intelligence'] }) }
   return <section className="grid gap-2 rounded border bg-white p-4">
     <div className="flex flex-wrap items-center gap-2">
       <h2 className="font-semibold">Requests from SACCOs</h2>
       {list.data && list.data.pending > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">{list.data.pending} waiting</span>}
-      <select className={`${input} ml-auto`} value={status ?? ''} onChange={e => setStatus(e.target.value === 'PENDING' ? 'PENDING' : undefined)}>
-        <option value="PENDING">Waiting</option><option value="">All recent</option>
+      {list.data && list.data.awaiting_payment > 0 && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-900">{list.data.awaiting_payment} awaiting payment</span>}
+      <select className={`${input} ml-auto`} value={status ?? ''} onChange={e => setStatus((e.target.value || undefined) as RequestFilter)}>
+        <option value="PENDING">Waiting for you</option><option value="PAYMENT">Awaiting payment</option><option value="">All recent</option>
       </select>
     </div>
     {list.error && <p role="alert" className="text-sm text-red-700">{(list.error as Error).message}</p>}
@@ -161,6 +199,12 @@ function RequestRow({ row, onDone }: { row: ModuleRequest; onDone: () => void })
     onSuccess: onDone,
   })
   const open = row.status === 'PENDING'
+  const [method, setMethod] = useState<'mpesa' | 'bank'>('mpesa')
+  const [reference, setReference] = useState(row.payment_reference_given)
+  const confirm = useMutation({
+    mutationFn: () => api.superAdmin.markInvoicePaid(row.invoice!.id, { amount: Number(row.invoice!.total_amount), payment_ref: reference, payment_method: method }),
+    onSuccess: onDone,
+  })
   return <div className="grid gap-2 rounded border p-3 text-sm">
     <div className="flex flex-wrap items-center gap-2">
       <strong>{row.sacco.name}</strong><span>asks to {row.action === 'ON' ? 'start using' : 'stop using'} <strong>{row.label}</strong></span>
@@ -173,8 +217,23 @@ function RequestRow({ row, onDone }: { row: ModuleRequest; onDone: () => void })
     {open && <div className="flex flex-wrap gap-2">
       {row.action === 'ON' && <input className={input} inputMode="decimal" placeholder="Agreed KES a month (optional)" value={price} onChange={e => setPrice(e.target.value)} />}
       <input className={`${input} flex-1`} placeholder="Message to the SACCO (required to decline)" value={note} onChange={e => setNote(e.target.value)} />
-      <button className={button} disabled={decide.isPending} onClick={() => decide.mutate(true)}>Approve</button>
+      <button className={button} disabled={decide.isPending} onClick={() => decide.mutate(true)}>
+        {row.action === 'ON' ? 'Approve and send the first invoice' : 'Approve'}</button>
       <button className={quiet} disabled={decide.isPending || !note.trim()} onClick={() => decide.mutate(false)}>Decline</button>
+    </div>}
+    {row.status === 'PAYMENT' && row.invoice && <div className="grid gap-2 rounded border border-blue-100 bg-blue-50 p-3">
+      <p>First invoice <strong>{row.invoice.number}</strong>: KES {Number(row.invoice.total_amount).toLocaleString('en-KE', { minimumFractionDigits: 2 })},
+        due {row.invoice.due_date}. {row.payment_reference_given ? `The SACCO says it paid: ${row.payment_reference_given}.` : 'The SACCO has not said it paid yet.'}</p>
+      <p className="text-xs text-gray-600">Confirm only once the money is in SaccoSphere's account. The add-on starts at once.</p>
+      <div className="flex flex-wrap gap-2">
+        <select className={input} value={method} onChange={e => setMethod(e.target.value as 'mpesa' | 'bank')}>
+          <option value="mpesa">M-Pesa</option><option value="bank">Bank transfer</option></select>
+        <input className={`${input} flex-1`} placeholder="Payment reference" value={reference} onChange={e => setReference(e.target.value)} />
+        <button className={button} disabled={!reference.trim() || confirm.isPending} onClick={() => confirm.mutate()}>Confirm payment received</button>
+        <input className={`${input} flex-1`} placeholder="Message to the SACCO (required to decline)" value={note} onChange={e => setNote(e.target.value)} />
+        <button className={quiet} disabled={decide.isPending || !note.trim()} onClick={() => decide.mutate(false)}>Decline and cancel the invoice</button>
+      </div>
+      {confirm.isError && <p role="alert" className="text-sm text-red-700">{(confirm.error as Error).message}</p>}
     </div>}
     {open && row.action === 'ON' && row.price_shown === null && <p className="text-xs text-red-700">No price is set for this module. Enter the agreed price, or it will be flagged for a manual invoice each month.</p>}
     {decide.isError && <p role="alert" className="text-sm text-red-700">{(decide.error as Error).message}</p>}

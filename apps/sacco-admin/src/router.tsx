@@ -26,6 +26,8 @@ import { Reports } from './pages/Reports/Reports'
 import { Settings } from './pages/Settings/Settings'
 import { RuleBook } from './pages/Settings/RuleBook'
 import { Fees } from './pages/Settings/Fees'
+import { AddOnsPage } from './pages/Settings/AddOns'
+import { BankStatements } from './pages/Ledger/BankStatements'
 import { Intelligence } from './pages/Intelligence/Intelligence'
 import { MemberRequests } from './pages/Support/MemberRequests'
 import { ContactSaccoSphere } from './pages/Support/ContactSaccoSphere'
@@ -125,6 +127,8 @@ export const router = createBrowserRouter([
       { path: 'settings', element: <Settings /> },
       { path: 'settings/rules', element: <RuleBook /> },
       { path: 'settings/fees', element: <Fees /> },
+      ...(availableApis.intelligence ? [{ path: 'settings/add-ons', element: <AddOnsPage /> }] : []),
+      ...(availableApis.bankStatements ? [{ path: 'bank-statements', element: <BankStatements /> }] : []),
       { path: 'member-requests', element: <MemberRequests /> },
       { path: 'contact-saccosphere', element: <ContactSaccoSphere /> },
       { path: 'kyc', element: <KycReview /> },

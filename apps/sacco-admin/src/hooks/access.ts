@@ -41,6 +41,7 @@ const pages: Record<string, string[]> = {
   '/branches':['BRANCH_VIEW'], '/agents':['AGENT_VIEW'], '/ai-settings':['AI_SETTINGS_VIEW'], '/ask':['ADMIN_AI_ASK'], '/settings/rules':['RULEBOOK_VIEW'],
   '/reports/archive':['REPORT_ARCHIVE_VIEW'], '/agriculture/dairy':['AGRICULTURE_DAIRY_VIEW'], '/agriculture/coffee':['AGRICULTURE_COFFEE_VIEW'],
   '/cash-counter':['TELLER_TRANSACT','TELLER_VIEW'], '/salaries':['SALARY_RUN_VIEW'],
+  '/bank-statements':['BANK_STATEMENT_VIEW'], '/settings/add-ons':['INTELLIGENCE_VIEW'],
 }
 const sectors = ['agriculture','transport','education','healthcare','government','technology','finance','retail','treasury','welfare']
 
@@ -56,6 +57,8 @@ export function canOpen(path:string, permissions?:string[]) {
   if (key === '/agriculture/coffee' && !availableApis.coffee) return false
   if (key === '/cash-counter' && !availableApis.teller) return false
   if (key === '/salaries' && !availableApis.salary) return false
+  if (key === '/bank-statements' && !availableApis.bankStatements) return false
+  if (key === '/settings/add-ons' && !availableApis.intelligence) return false
   if (key.startsWith('/intelligence')) return !!availableApis.intelligence && !!permissions?.includes('INTELLIGENCE_VIEW')
   if (!permissions?.length) return false
   if (!key || key === '/dashboard') return true

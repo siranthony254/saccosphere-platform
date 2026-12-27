@@ -222,6 +222,13 @@ export const INTELLIGENCE_MODULES: readonly (readonly [string, string, Release])
   ['Network Intelligence', 'Shared risk signals from SACCOs that sign up to take part, with no member or SACCO named', 'networkIntelligence'],
 ] as const
 
+// F-41: what SACCOs buy. Prices are by member count and shown in the admin portal.
+export const INTELLIGENCE_PACKS: readonly (readonly [string, string])[] = [
+  ['Insight', 'Portfolio, Member and Institutional Intelligence: what happened and why'],
+  ['Foresight', 'Predictive Risk and Treasury Intelligence: what is coming, in time to act'],
+  ['Full Intelligence', 'Insight and Foresight together, for less than the two apart'],
+] as const
+
 export const PROFESSIONAL_SERVICES = [
   ['Additional staff training', 'Per session or package'],
   ['Extensive data migration', 'Project quotation'],

@@ -983,17 +983,25 @@ export const fees={
 
 // F-37: Intelligence add-on modules. Each is off until SaccoSphere switches it
 // on for the SACCO; figures are worked out nightly and read here.
-export const INTELLIGENCE_MODULES=['PORTFOLIO','RISK','TREASURY','MEMBER','INSTITUTIONAL','NETWORK','ADMIN_AI'] as const
+// F-41: INSIGHT, FORESIGHT and FULL are packs of modules, priced by member-count band.
+export const INTELLIGENCE_MODULES=['PORTFOLIO','RISK','TREASURY','MEMBER','INSTITUTIONAL','NETWORK','ADMIN_AI','INSIGHT','FORESIGHT','FULL'] as const
 export type IntelligenceModule=typeof INTELLIGENCE_MODULES[number]
+export const INTELLIGENCE_PACKS=['INSIGHT','FORESIGHT','FULL'] as const
 const intelModule=z.enum(INTELLIGENCE_MODULES)
 const pctStr=z.string().regex(/^-?\d+\.\d{2}$/)
-const intelPrice=z.object({monthly_fee:money2.nullable(),is_placeholder:z.boolean(),effective_from:z.string().nullable()})
+const priceBand=z.object({slot:z.number().int(),max_members:z.number().int().nullable(),monthly_fee:money2.nullable(),is_placeholder:z.boolean()})
+const intelPrice=z.object({monthly_fee:money2.nullable(),is_placeholder:z.boolean(),effective_from:z.string().nullable(),
+  by_member_count:z.boolean().default(false),bands:z.array(priceBand).default([])})
+const firstInvoice=z.object({id:uid,number:z.string(),total_amount:money2,status:z.string(),due_date:z.string()})
 const moduleRequest=z.object({
   id:uid,sacco:z.object({id:uid,name:z.string()}),module:intelModule,label:z.string(),action:z.enum(['ON','OFF']),
-  action_label:z.string(),status:z.enum(['PENDING','APPROVED','REJECTED','CANCELLED']),status_label:z.string(),
+  action_label:z.string(),status:z.enum(['PENDING','PAYMENT','APPROVED','REJECTED','CANCELLED']),status_label:z.string(),
   price_shown:money2.nullable(),price_was_placeholder:z.boolean(),note:z.string(),requested_by:z.string().nullable(),
   requested_at:z.string(),decided_by:z.string().nullable(),decided_at:z.string().nullable(),decision_note:z.string(),
   agreed_monthly_fee:money2.nullable(),
+  // F-41: the first invoice; the add-on starts once it is marked paid.
+  invoice:firstInvoice.nullable().default(null),payment_reference_given:z.string().default(''),
+  payment_reported_at:z.string().nullable().default(null),payment_notice:z.string().default(''),
 })
 export type ModuleRequest=z.infer<typeof moduleRequest>
 const intelModuleRow=z.object({
@@ -1001,6 +1009,8 @@ const intelModuleRow=z.object({
   held:z.boolean(),price:intelPrice,sacco_only:z.boolean(),
   last_run:z.object({business_date:z.string(),finished_at:z.string().nullable()}).nullable(),warning:z.string().nullable(),
   open_request:moduleRequest.nullable().default(null),blocked:z.boolean().default(false),
+  is_pack:z.boolean().default(false),modules:z.array(z.string()).default([]),offered:z.boolean().default(true),
+  covered_by:z.string().nullable().default(null),payment_notice:z.string().default(''),
 })
 export type IntelligenceModuleRow=z.infer<typeof intelModuleRow>
 const group=z.object({name:z.string(),loans:z.number(),balance:money2,par30_pct:pctStr,npl_pct:pctStr})
@@ -1018,7 +1028,10 @@ const treasuryWeek=z.object({week_start:z.string(),week_end:z.string(),repayment
 export const treasuryData=z.object({as_of:z.string(),opening_cash:money2,pending_payouts:money2,member_savings:money2,
   collection_rate_pct:pctStr.nullable(),history_days:z.number(),liquidity_minimum_pct:pctStr,
   scenarios:z.array(z.object({code:z.string(),label:z.string(),weeks:z.array(treasuryWeek),first_week_short:z.string().nullable(),
-    first_week_below_minimum:z.string().nullable(),closing_cash:money2}))})
+    first_week_below_minimum:z.string().nullable(),closing_cash:money2})),
+  // F-42: the newest uploaded bank statement, shown beside opening cash.
+  bank_statement:z.object({id:uid,bank_name:z.string(),account_last4:z.string(),closing_balance:money2,as_of:z.string(),
+    ledger_balance:money2.nullable(),difference:money2.nullable()}).nullable().default(null)})
 export const memberData=z.object({as_of:z.string(),members:z.number(),
   segments:z.array(z.object({segment:z.string(),label:z.string(),members:z.number(),share_pct:pctStr})),
   saving_bands:z.array(z.object({band:z.string(),members:z.number()})),borrowing_bands:z.array(z.object({band:z.string(),members:z.number()})),
@@ -1061,6 +1074,12 @@ const superSaccoModules=z.object({sacco:z.object({id:uid,name:z.string()}),price
     monthly_fee_override:money2.nullable(),price_is_placeholder:z.boolean(),blocked:z.boolean()})),
   history:z.array(z.object({module:intelModule,started_at:z.string(),ended_at:z.string(),end_reason:z.string()}))})
 export type SuperSaccoModules=z.infer<typeof superSaccoModules>
+const addOnPreview=z.object({pack:intelModule,label:z.string(),modules:z.array(z.string()),as_of:z.string(),
+  figures:z.record(z.string(),z.union([z.number(),z.string()]).nullable()),message:z.string()})
+export type AddOnPreview=z.infer<typeof addOnPreview>
+const addOnOffer=z.object({code:z.enum(['INTELLIGENCE','ADMIN_AI']),label:z.string(),is_open:z.boolean(),note:z.string(),
+  changed_at:z.string().nullable()})
+export type AddOnOffer=z.infer<typeof addOnOffer>
 const intelPath=(module:IntelligenceModule)=>'/intelligence/'+intelModule.parse(module).toLowerCase()+'/'
 export const intelligence={
   modules:async()=>z.object({modules:z.array(intelModuleRow),price_warning:z.string()}).parse(await apiCall('GET','/intelligence/modules/')),
@@ -1093,8 +1112,24 @@ export const intelligence={
   ask:async(body:{module:IntelligenceModule;action:'ON'|'OFF';accept_price?:boolean;note?:string})=>
     moduleRequest.parse(await apiCall('POST','/intelligence/requests/',body)),
   withdrawRequest:async(requestId:string)=>moduleRequest.parse(await apiCall('POST','/intelligence/requests/'+id(requestId)+'/withdraw/')),
+  /** F-41: the SACCO says it paid the first invoice. Nothing starts until SaccoSphere confirms it. */
+  paymentSent:async(requestId:string,reference:string)=>moduleRequest.parse(await apiCall('POST',
+    '/intelligence/requests/'+id(requestId)+'/payment-sent/',{reference:required(reference)})),
+  previews:async()=>z.object({results:z.array(addOnPreview)}).parse(await apiCall('GET','/intelligence/add-ons/previews/')),
+  patterns:async()=>z.object({results:z.array(z.object({kind:z.string(),label:z.string(),month:z.string(),
+    data:z.record(z.string(),z.unknown())})),min_group:z.number()}).parse(await apiCall('GET','/intelligence/history/patterns/')),
+  patternHistory:async(kind:string)=>z.object({kind:z.string(),label:z.string(),history:z.array(z.object({month:z.string(),
+    data:z.record(z.string(),z.unknown())}))}).parse(await apiCall('GET','/intelligence/history/patterns/',undefined,{params:{kind:required(kind)}})),
+  riskProof:async()=>z.object({warning:z.string(),results:z.array(z.object({scored_on:z.string(),bands:z.array(z.object({
+    band:z.enum(['HIGH','MEDIUM','LOW']),loans:z.number(),fell_behind:z.number().nullable(),fell_behind_pct:z.string().nullable(),
+    waiting:z.number()}))}))}).parse(await apiCall('GET','/intelligence/risk/proof/')),
   // Super admin.
-  superRequests:async(status?:'PENDING'|'APPROVED'|'REJECTED'|'CANCELLED')=>z.object({results:z.array(moduleRequest),pending:z.number()})
+  offers:async()=>z.object({results:z.array(addOnOffer)}).parse(await apiCall('GET','/intelligence/super/offers/')),
+  /** Opens or closes an add-on to SACCOs. SACCOs that hold it keep it. */
+  setOffer:async(code:'INTELLIGENCE'|'ADMIN_AI',isOpen:boolean,note='')=>z.object({code:z.string(),is_open:z.boolean(),note:z.string()})
+    .parse(await apiCall('POST','/intelligence/super/offers/',{code,is_open:isOpen,note})),
+  superRequests:async(status?:'PENDING'|'PAYMENT'|'APPROVED'|'REJECTED'|'CANCELLED')=>z.object({results:z.array(moduleRequest),
+    pending:z.number(),awaiting_payment:z.number().default(0)})
     .parse(await apiCall('GET','/intelligence/super/requests/',undefined,{params:status?{status}:{}})),
   decideRequest:async(requestId:string,body:{approve:boolean;note?:string;agreed_monthly_fee?:string})=>
     moduleRequest.parse(await apiCall('POST','/intelligence/super/requests/'+id(requestId)+'/decide/',{...body,
@@ -1112,6 +1147,43 @@ export const intelligence={
   switchModule:async(sacco:string,body:{module:IntelligenceModule;action:'ON'|'OFF';terms_reference?:string;monthly_fee_override?:string;reason?:string})=>
     superSaccoModules.parse(await apiCall('POST','/intelligence/super/saccos/'+id(sacco)+'/modules/',{...body,
       monthly_fee_override:body.monthly_fee_override?.trim()?cashAmount(body.monthly_fee_override):null})),
+}
+
+// F-42: bank statements uploaded in place of a bank connection.
+const statement=z.object({
+  id:uid,bank_name:z.string(),account_last4:z.string(),
+  gl_account:z.object({id:uid,code:z.string(),name:z.string()}).nullable(),
+  period_start:z.string().nullable(),period_end:z.string().nullable(),
+  opening_balance:money2.nullable(),closing_balance:money2.nullable(),money_in:money2,money_out:money2,
+  line_count:z.number(),matched_count:z.number(),ledger_balance:money2.nullable(),difference:money2.nullable(),
+  original_name:z.string(),status:z.enum(['READ','FAILED','REMOVED']),status_label:z.string(),
+  uploaded_by:z.string().nullable(),uploaded_at:z.string(),
+})
+export type BankStatement=z.infer<typeof statement>
+const gapLine=z.object({id:uid,date:z.string(),description:z.string(),reference:z.string().optional(),money_in:money2,money_out:money2})
+export const bankStatements={
+  list:async(all=false)=>z.object({statements:z.array(statement),
+    accounts:z.array(z.object({id:uid,code:z.string(),name:z.string(),key:z.string().nullable()})),
+    can_upload:z.boolean(),accepted:z.array(z.string()),max_mb:z.number(),match_days:z.number(),warnings:z.array(z.string())})
+    .parse(await apiCall('GET','/bank-statements/statements/',undefined,{params:all?{status:'ALL'}:{}})),
+  detail:async(key:string)=>statement.extend({bank_only:z.array(gapLine),bank_only_count:z.number(),
+    books_only:z.array(gapLine),books_only_count:z.number(),warnings:z.array(z.string())})
+    .parse(await apiCall('GET','/bank-statements/statements/'+id(key)+'/')),
+  upload:async(u:{file:File;bank_name:string;account_number?:string;gl_account_id?:string})=>{
+    const form=new FormData()
+    form.append('file',u.file)
+    form.append('bank_name',required(u.bank_name))
+    if(u.account_number?.trim()) form.append('account_number',u.account_number.trim())
+    if(u.gl_account_id) form.append('gl_account_id',id(u.gl_account_id))
+    return statement.parse(await apiCall('POST','/bank-statements/statements/',form))
+  },
+  rematch:async(key:string)=>statement.parse(await apiCall('POST','/bank-statements/statements/'+id(key)+'/rematch/')),
+  remove:async(key:string)=>statement.parse(await apiCall('POST','/bank-statements/statements/'+id(key)+'/remove/')),
+  download:async(key:string)=>{
+    const response=await axiosInstance.get('/bank-statements/statements/'+id(key)+'/file/',{responseType:'blob'})
+    const name=String(response.headers?.['content-disposition']??'').match(/filename="?([^";]+)"?/i)?.[1]??'statement'
+    return {blob:response.data as Blob,filename:name}
+  },
 }
 
 // Which optional API areas this server has (backend health/apis.py). A server

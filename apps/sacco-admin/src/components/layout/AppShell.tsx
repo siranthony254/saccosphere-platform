@@ -88,6 +88,7 @@ export function AppShell() {
     { path: '/suspense', label: 'Suspense Account', icon: 'alert-triangle', badge: null, description: "M-Pesa payments that arrived but couldn't be matched to a member automatically — clear them to the right person or refund them." },
     { path: '/insider-lending', label: 'Insider Lending', icon: 'user-check', badge: null, description: "Board/staff/relative loan declarations, payslip-based affordability inputs, and the insider loan report." },
     { path: '/statement-import', label: 'Bank Statement Import', icon: 'upload', badge: null, description: "Upload a paybill/bank statement to reconcile it against what the platform actually recorded." },
+    { path: '/bank-statements', label: 'Bank account statements', icon: 'landmark', badge: null, description: "Upload your bank account statement (Excel, CSV or PDF) to see what is in the bank but not in the books, and the other way round." },
     { path: '/aml', label: 'AML & Fraud', icon: 'shield-check', badge: null, description: 'Flags suspicious transactions and member activity that may need to be reported to authorities.' },
     { path: '/governance', label: 'AGM & Governance', icon: 'landmark', badge: null, description: "Run annual general meetings, elections and committee votes, and keep a record of what was decided." },
     // P24: sector-pack nav items are gated on the tenant's resolved

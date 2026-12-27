@@ -9,7 +9,7 @@ import { useSacco } from '../hooks/useSacco'
 import { useKycQueue } from '../hooks/useKyc'
 import { InfoTip } from '@saccosphere/ui'
 import { Link } from 'react-router-dom'
-import { Decisions, SectorToday } from '../components/DashboardExtras'
+import { AddOnPreviews, Decisions, SectorToday } from '../components/DashboardExtras'
 import { currencyCode } from '@saccosphere/config'
 
 function MetricCard({ label, value, delta, deltaColor = 'text-mint-600' }: { label: string; value: string; delta?: string; deltaColor?: string }) {
@@ -93,6 +93,7 @@ export function Dashboard() {
       </div>
 
       <SectorToday />
+      <AddOnPreviews />
 
       {/* Liquidity & NPL Analytics Widgets */}
       <div className="grid md:grid-cols-2 gap-4 mb-5">
