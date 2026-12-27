@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { reportArchive, type KindInput, type ReportKind } from '@saccosphere/api-client'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, Switch } from '@saccosphere/ui'
 
 const input = 'rounded border p-2 text-sm'
 const button = 'rounded bg-violet-600 px-3 py-2 text-sm text-white disabled:opacity-50'
@@ -124,7 +124,7 @@ function KindForm({ kind, orgTypes, sectors, onSave, onDone }: {
     <fieldset className="flex flex-wrap gap-3"><legend className="mb-1">Sectors (none ticked = all)</legend>
       {sectors.map(t => <label key={t.code} className="flex items-center gap-1"><input type="checkbox" checked={sectorList.includes(t.code)} onChange={() => setSectorList(v => flip(v, t.code))} />{t.label}</label>)}
     </fieldset>
-    {kind && <label className="flex items-center gap-2"><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} />Offered for new uploads (reports already kept stay either way)</label>}
+    {kind && <label className="flex items-center gap-2"><Switch checked={active} onChange={e => setActive(e.target.checked)} />Offered for new uploads (reports already kept stay either way)</label>}
     {save.isError && <p className="text-red-700">{message(save.error)}</p>}
     <div><button className={button} disabled={name.trim().length < 3 || save.isPending} onClick={() => save.mutate()}>{kind ? 'Save changes' : 'Add kind'}</button></div>
   </div>

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { reportArchive, type ArchivedReport, type ReportKind } from '@saccosphere/api-client'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, Switch } from '@saccosphere/ui'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { errorMessage as message, needsStepUp as needsCode } from '../../hooks/apiErrors'
 
@@ -57,7 +57,7 @@ export function PastReports() {
           </select>
         </label>
         <label className="flex items-center gap-2 pb-2">
-          <input type="checkbox" checked={showRemoved} onChange={e => setShowRemoved(e.target.checked)} /> Show removed reports
+          <Switch checked={showRemoved} onChange={e => setShowRemoved(e.target.checked)} /> Show removed reports
         </label>
       </div>
       {list.isLoading && <p className="text-sm">Loading…</p>}

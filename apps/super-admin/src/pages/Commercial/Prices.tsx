@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { prices, type PriceChange, type PriceSection, type PriceValues } from '@saccosphere/api-client'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, Switch } from '@saccosphere/ui'
 import { useAllSaccos } from '../../hooks/usePlatformData'
 
 type Field = PriceSection['fields'][number]
@@ -121,7 +121,7 @@ function Editor({ section, code, current, sacco, noticeDays, onDone }: {
   return <div className="grid gap-3 rounded border border-blue-200 bg-blue-50 p-3">
     {section.fields.map(f => <label key={f.key} className="grid gap-1 text-sm">
       <span className="font-medium">{f.label}</span>
-      {f.type === 'bool' ? <input type="checkbox" className="h-4 w-4" checked={!!values[f.key]} onChange={e => set(f.key, e.target.checked)} />
+      {f.type === 'bool' ? <Switch checked={!!values[f.key]} onChange={e => set(f.key, e.target.checked)} />
         : f.type === 'tiers' ? <TiersEditor tiers={values[f.key] as Tier[]} onChange={t => set(f.key, t)} />
         : <input className={input} inputMode={f.type === 'text' ? undefined : 'decimal'} value={values[f.key] == null ? '' : String(values[f.key])}
             onChange={e => set(f.key, e.target.value)} />}

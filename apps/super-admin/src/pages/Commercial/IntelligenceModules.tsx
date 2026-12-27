@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { api, intelligence, type IntelligenceModule, type ModuleRequest, type SuperSaccoModules } from '@saccosphere/api-client'
 import { availableApis } from '@saccosphere/schemas'
-import { RedWarning } from '@saccosphere/ui'
+import { RedWarning, Switch } from '@saccosphere/ui'
 import { useAllSaccos } from '../../hooks/usePlatformData'
 
 const input = 'rounded border p-2 text-sm'
@@ -76,7 +76,7 @@ function SetPrice() {
       </select>
       <input className={input} inputMode="decimal" placeholder="KES a month" value={fee} onChange={e => setFee(e.target.value)} />
       <input className={input} type="date" value={from} min={today()} onChange={e => setFrom(e.target.value)} />
-      <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={placeholder} onChange={e => setPlaceholder(e.target.checked)} />Still a placeholder</label>
+      <label className="flex items-center gap-1 text-sm"><Switch checked={placeholder} onChange={e => setPlaceholder(e.target.checked)} />Still a placeholder</label>
       <input className={`${input} flex-1`} placeholder="Note (optional)" value={note} onChange={e => setNote(e.target.value)} />
       <input className={`${input} flex-1`} placeholder="Reason (required)" value={reason} onChange={e => setReason(e.target.value)} />
       <button className={button} disabled={!reason.trim() || save.isPending} onClick={() => save.mutate()}>Send for approval</button>

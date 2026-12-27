@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
-import { InfoTip } from '@saccosphere/ui'
+import { InfoTip, Switch } from '@saccosphere/ui'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Badge } from '../../components/ui/Badge'
 import { currencyCode } from '@saccosphere/config'
@@ -210,7 +210,7 @@ export function Welfare() {
             </select>
           </div>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={isLendable} onChange={(e) => setIsLendable(e.target.checked)} />
+            <Switch checked={isLendable} onChange={(e) => setIsLendable(e.target.checked)} />
             <span>Fund balance is lendable</span>
           </label>
           {isLendable && (

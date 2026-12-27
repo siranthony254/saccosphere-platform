@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { branches } from '@saccosphere/api-client'
 import type { Branch } from '@saccosphere/schemas'
 import { usePermission } from '../hooks/useCapabilities'
+import { Switch } from '@saccosphere/ui'
 
 const field = 'border rounded p-2 bg-white'
 export function Branches() {
@@ -81,7 +82,7 @@ export function Branches() {
           </select>
           <input className={field} required name="code" placeholder="Code" defaultValue={region?.code} readOnly={!!region}/>
           <input className={field} required name="name" placeholder="Name" defaultValue={region?.name}/>
-          {region && <label><input type="checkbox" name="active" defaultChecked={region.is_active??true}/> Active</label>}
+          {region && <label><Switch name="active" defaultChecked={region.is_active??true}/> Active</label>}
           <button className={field}>Save region</button>
         </form>
       </>}

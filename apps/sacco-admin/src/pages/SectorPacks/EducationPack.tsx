@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
 import { useSacco } from '../../hooks/useSacco'
 import { ModuleGate } from '../../components/ui/ModuleGate'
-import { InfoTip } from '@saccosphere/ui'
+import { InfoTip, Switch } from '@saccosphere/ui'
 import { currencyCode } from '@saccosphere/config'
 import { MemberPicker, type PickedMember } from '../../components/ui/MemberPicker'
 
@@ -586,7 +586,7 @@ export function EducationPack() {
                     </div>
                   </div>
                   <label className="flex items-center gap-1.5">
-                    <input type="checkbox" checked={feeBilledPerTerm} onChange={(e) => setFeeBilledPerTerm(e.target.checked)} />
+                    <Switch checked={feeBilledPerTerm} onChange={(e) => setFeeBilledPerTerm(e.target.checked)} />
                     Institution bills per term (release in instalments)
                   </label>
                   <button

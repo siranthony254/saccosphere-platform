@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pilot, PILOT_STAGES, type PilotDetail, type PilotEdit, type PilotRow } from '@saccosphere/api-client'
+import { Switch } from '@saccosphere/ui'
 
 // Pilot SACCOs: what each SACCO is sent (the email and its private page, both
 // editable and previewed here), whether they opened it, and what they answered.
@@ -193,7 +194,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
         <input className={field} type="datetime-local" value={(edit.meeting_at ?? p.meeting_at ?? '').slice(0, 16)}
           onChange={e => setEdit({ ...edit, meeting_at: e.target.value ? new Date(e.target.value).toISOString() : null })} />
       </label>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.do_not_contact ?? p.do_not_contact}
+      <label className="flex items-center gap-2 text-sm"><Switch checked={edit.do_not_contact ?? p.do_not_contact}
         onChange={e => setEdit({ ...edit, do_not_contact: e.target.checked })} /> Do not contact</label>
       <button type="button" className={primary + ' w-fit'} disabled={save.isPending || !unsaved} onClick={() => save.mutate()}>Save changes</button>
     </div>,

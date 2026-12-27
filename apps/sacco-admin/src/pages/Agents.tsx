@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { agents, type Agent } from '@saccosphere/api-client'
 import { useCapabilities } from '../hooks/useCapabilities'
+import { Switch } from '@saccosphere/ui'
 
 const box='border bg-white rounded-xl p-4 space-y-3'
 const input='border rounded p-2 bg-white'
@@ -88,7 +89,7 @@ function Schedule({agent}:{agent?:Agent}){
   return <>
     <label>From <input required type="time" name="start" defaultValue={agent?.working_hours.start} className={input}/></label>
     <label>Until <input required type="time" name="end" defaultValue={agent?.working_hours.end} className={input}/></label>
-    <label><input type="checkbox" name="weekdays" defaultChecked={agent?.working_hours.weekdays_only}/> Weekdays only</label>
+    <label><Switch name="weekdays" defaultChecked={agent?.working_hours.weekdays_only}/> Weekdays only</label>
     <label>Monthly cap (KES) <input name="cap" required pattern="[0-9]+[.][0-9]{2}" placeholder="3000.00" defaultValue={agent?.monthly_cap} className={input}/></label>
   </>
 }

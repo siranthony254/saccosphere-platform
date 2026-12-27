@@ -4,7 +4,7 @@ import { settingsForm } from '../../hooks/settingsForm'
 import { useState, useEffect } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { SupportContactForm, ThemePicker, InfoTip } from '@saccosphere/ui'
+import { SupportContactForm, ThemePicker, InfoTip, Switch } from '@saccosphere/ui'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { toast } from 'react-hot-toast'
 import { useSaccoSettings } from '../../hooks/useSaccoSettings'
@@ -286,16 +286,14 @@ function SavingsTypesCard() {
         </div>
         <div className="flex items-center gap-5 mt-3">
           <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-            <input
-              type="checkbox"
+            <Switch
               checked={form.is_active}
               onChange={e => setForm(p => ({ ...p, is_active: e.target.checked }))}
             />
             Active
           </label>
           <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-            <input
-              type="checkbox"
+            <Switch
               checked={form.allows_multiple_accounts}
               onChange={e => setForm(p => ({ ...p, allows_multiple_accounts: e.target.checked }))}
             />
@@ -540,16 +538,14 @@ function LoanTypesCard() {
         </div>
         <div className="flex items-center gap-5 mt-3">
           <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-            <input
-              type="checkbox"
+            <Switch
               checked={form.is_active}
               onChange={e => setForm(p => ({ ...p, is_active: e.target.checked }))}
             />
             Active
           </label>
           <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-            <input
-              type="checkbox"
+            <Switch
               checked={form.requires_guarantors}
               onChange={e => setForm(p => ({ ...p, requires_guarantors: e.target.checked }))}
             />
@@ -557,8 +553,7 @@ function LoanTypesCard() {
           </label>
           {advances && (
             <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-              <input
-                type="checkbox"
+              <Switch
                 checked={form.salary_advance}
                 onChange={e => setForm(p => ({ ...p, salary_advance: e.target.checked, pays_into_fosa: e.target.checked || p.pays_into_fosa }))}
               />
@@ -567,8 +562,7 @@ function LoanTypesCard() {
           )}
           {advances && (
             <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-              <input
-                type="checkbox"
+              <Switch
                 checked={form.pays_into_fosa}
                 onChange={e => setForm(p => ({ ...p, pays_into_fosa: e.target.checked }))}
               />
@@ -788,7 +782,7 @@ function PaymentSetupCard() {
           </div>
 
           <label className="flex items-center gap-1.5 text-xs text-ink-muted mt-3">
-            <input type="checkbox" checked={ownApp} onChange={e => setOwnApp(e.target.checked)} />
+            <Switch checked={ownApp} onChange={e => setOwnApp(e.target.checked)} />
             Use my own Daraja app (advanced — otherwise SaccoSphere's shared app is used)
           </label>
           {ownApp && (
@@ -932,7 +926,7 @@ function MemberFieldsCard() {
           </select>
         </div>
         <label className="flex items-center gap-1.5 text-xs text-ink-muted pb-2.5">
-          <input type="checkbox" checked={required} onChange={e => setRequired(e.target.checked)} />
+          <Switch checked={required} onChange={e => setRequired(e.target.checked)} />
           Required
         </label>
       </div>
@@ -1243,8 +1237,7 @@ function ReminderPolicyCard() {
             {REMINDER_STEPS.map(s => (
               <div key={s.code} className="flex items-center justify-between px-3 py-2 bg-surface-2 rounded-lg">
                 <label className="flex items-center gap-2 text-sm text-ink">
-                  <input
-                    type="checkbox"
+                  <Switch
                     checked={!!enabled[s.code]}
                     onChange={e => setEnabled(prev => ({ ...prev, [s.code]: e.target.checked }))}
                   />
@@ -1278,7 +1271,7 @@ function ReminderPolicyCard() {
               <input type="number" min={1} className="w-full p-2 border border-[#e5ede9] rounded-lg text-sm focus:ring-2 focus:ring-violet-500 focus:outline-none" value={maxPerDay} onChange={e => setMaxPerDay(e.target.value)} />
             </div>
             <label className="flex items-center gap-1.5 text-xs text-ink-muted self-end pb-2.5">
-              <input type="checkbox" checked={stkPrompts} onChange={e => setStkPrompts(e.target.checked)} />
+              <Switch checked={stkPrompts} onChange={e => setStkPrompts(e.target.checked)} />
               Include an STK push prompt with reminders
             </label>
           </div>
