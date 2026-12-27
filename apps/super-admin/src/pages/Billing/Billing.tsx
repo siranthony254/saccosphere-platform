@@ -11,7 +11,7 @@ import { useInvoices, useInvoice, useDownloadInvoice, useIsAddingCharge, useMark
 import { useAllSaccos } from '../../hooks/usePlatformData'
 import { PageHeader } from '../../components/ui/PageHeader'
 
-const STATUS_OPTIONS = ['', 'draft', 'sent', 'paid', 'overdue', 'suspended']
+const STATUS_OPTIONS = ['', 'draft', 'sent', 'paid', 'overdue', 'suspended', 'cancelled']
 const PAYMENT_METHODS: Array<'mpesa' | 'bank' | 'internal'> = ['mpesa', 'bank', 'internal']
 
 export function Billing() {

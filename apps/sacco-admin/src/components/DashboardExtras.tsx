@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { api, coffee, dairy } from '@saccosphere/api-client'
+import { api, coffee, dairy, intelligence } from '@saccosphere/api-client'
 import { availableApis } from '@saccosphere/schemas'
 import { canOpen } from '../hooks/access'
 import { useCapabilities } from '../hooks/useCapabilities'
@@ -82,6 +82,22 @@ function CoffeeCard() {
       {s.pending_round && <p className="mt-1 text-amber-800">A pay round is waiting for approval.</p>}
     </div>}
   </Link>
+}
+
+/** F-41: what an Intelligence pack the SACCO does not hold would show (counts only). Shown only while it is offered. */
+export function AddOnPreviews() {
+  const { adminPermissions } = useCapabilities()
+  const show = !!availableApis.addOnPreviews && !!adminPermissions?.includes('INTELLIGENCE_VIEW')
+  const data = useQuery({ queryKey: ['intelligence', 'previews'], queryFn: intelligence.previews, enabled: show, retry: false })
+  const rows = (data.data?.results ?? []).filter(row => row.message)
+  if (!show || rows.length === 0) return null
+  return <div className="mb-5 grid gap-4 md:grid-cols-2">
+    {rows.map(row => <Link key={row.pack} to="/settings/add-ons" className={box + ' block text-sm hover:border-violet-300'}>
+      <div className="font-semibold">What {row.label} would show you</div>
+      <p className="mt-1 text-ink-muted">{row.message}</p>
+      <p className="mt-2 text-xs text-ink-faint">As of {row.as_of}. Turn it on in Settings, Add-ons.</p>
+    </Link>)}
+  </div>
 }
 
 /** Sector work that runs every day, shown only where the module, the API and the person's access all allow it. */

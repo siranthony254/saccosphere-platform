@@ -333,9 +333,10 @@ const invoiceTotals = z.record(z.object({
 const invoiceSchema = z.object({
   sacco_id:z.string().uuid(), sacco_name:z.string().trim().min(1),
   id:z.string().uuid(), invoice_number:z.string().min(1),
-  invoice_type:z.enum(['RECURRING','ONBOARDING','CONNECT_ACTIVATION','MANUAL_CHARGE','ANNUAL_SUBSCRIPTION']),
+  // F-41: ADD_ON_FIRST_PAYMENT is the first month of an add-on; it can be cancelled.
+  invoice_type:z.enum(['RECURRING','ONBOARDING','CONNECT_ACTIVATION','MANUAL_CHARGE','ANNUAL_SUBSCRIPTION','ADD_ON_FIRST_PAYMENT']),
   billing_month:z.string().date(), total_amount:billingAmount,
-  status:z.enum(['draft','sent','paid','overdue','suspended']),
+  status:z.enum(['draft','sent','paid','overdue','suspended','cancelled']),
   due_date:z.string().date(), sent_at:z.string().nullable(), paid_at:z.string().nullable(),
   line_items_count:z.number().int().nonnegative(), days_overdue:z.number().int().nonnegative(), pdf_url:z.string(),
   // F-17 VAT. Older servers send none of these: no VAT.
@@ -346,7 +347,7 @@ const invoiceSchema = z.object({
 // Each one-time invoice type holds only its own kind of line; monthly invoices hold none of them.
 const oneTimeLine:Record<string,string> = {
   ONBOARDING:'onboarding_fee', CONNECT_ACTIVATION:'connect_activation_fee', MANUAL_CHARGE:'manual_charge',
-  ANNUAL_SUBSCRIPTION:'annual_subscription_fee',
+  ANNUAL_SUBSCRIPTION:'annual_subscription_fee', ADD_ON_FIRST_PAYMENT:'add_on_first_payment',
 }
 const invoiceLine = z.object({
   transaction_type:z.string().min(1), gross_amount:billingAmount, net_amount:billingAmount,
@@ -6282,6 +6283,16 @@ export const api = {
         message: text, ...(conversationId ? { conversation_id: uuid(conversationId) } : {}),
       }, { saccoId: uuid(saccoId) }))
     },
+
+    // F-40: the member's free questions, used and left, per day, week, month and conversation.
+    getAllowance: async (saccoId: string, conversationId?: string) => validated(z.object({
+      tier: z.string().nullable(), has_add_on: z.boolean(), available: z.boolean(),
+      limits: z.record(z.enum(['day', 'week', 'month', 'session']), z.object({
+        limit: z.number(), used: z.number(), renews_on: z.string().nullable(),
+      })),
+    }), await apiCall('GET', '/assistant/allowance/', undefined, {
+      saccoId: uuid(saccoId), ...(conversationId ? { params: { conversation_id: uuid(conversationId) } } : {}),
+    })),
 
     getConversations: async (saccoId: string) => validated(z.array(z.object({
       id: z.string().uuid(), created_at: z.string(), last_active_at: z.string(),

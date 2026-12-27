@@ -1,5 +1,7 @@
 import { availableApis } from '@saccosphere/schemas'
 import { FeatureSwitches } from './pages/Saccos/FeatureSwitches'
+import { IntelligenceModules } from './pages/Commercial/IntelligenceModules'
+import { Prices } from './pages/Commercial/Prices'
 import { CountryRules } from './pages/Rules/CountryRules'
 import { PilotOutreach } from './pages/Leads/PilotOutreach'
 import { Countries } from './pages/Countries/Countries'
@@ -65,6 +67,7 @@ export const router = createBrowserRouter([
       { path: 'approvals', element: <ApprovalsList /> },
       { path: 'rules', element: availableApis.rulebook ? <CountryRules /> : <Navigate to="/overview" replace /> },
       { path: 'settings/rules', element: <Navigate to="/rules" replace /> },
+      { path: 'intelligence', element: availableApis.intelligence ? <IntelligenceModules /> : <Navigate to="/overview" replace /> },
       { path: 'features', element: availableApis.featureSwitches ? <FeatureSwitches /> : <Navigate to="/overview" replace /> },
       { path: 'sectors', element: <SectorManagement /> },
       { path: 'migration-toolkit', element: <MigrationToolkit /> },
@@ -73,6 +76,7 @@ export const router = createBrowserRouter([
       { path: 'pilot', element: <PilotOutreach /> },
       { path: 'countries', element: <Countries /> },
       { path: 'commercial-terms', element: <CommercialTerms /> },
+      { path: 'prices', element: availableApis.prices ? <Prices /> : <Navigate to="/overview" replace /> },
       { path: 'contracts', element: <Contracts /> },
       { path: 'report-kinds', element: availableApis.reportArchive ? <ReportKinds /> : <Navigate to="/overview" replace /> },
       { path: 'demo-requests', element: <DemoRequests /> },

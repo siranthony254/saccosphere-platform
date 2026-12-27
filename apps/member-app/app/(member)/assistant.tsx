@@ -4,6 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@saccosphere/api-client'
+import { availableApis } from '@saccosphere/schemas'
 import { Icon } from '../../components/ui/Icon'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { useTheme } from '../../theme/ThemeProvider'
@@ -81,6 +82,20 @@ function SaccoChat({ saccoId, name, switchSacco }: { saccoId: string; name: stri
     enabled: !!conversationId && localMessages === null,
   })
 
+  // F-40: how many questions are left before the member's free (or plan)
+  // allowance runs out. The tightest window is the one shown.
+  const { data: allowance } = useQuery({
+    queryKey: ['assistant-allowance', saccoId, conversationId ?? null],
+    queryFn: () => api.assistant.getAllowance(saccoId, conversationId ?? undefined),
+    enabled: availableApis.assistantAllowance,
+    retry: false,
+  })
+  const tightest = allowance && Object.entries(allowance.limits)
+    .filter(([, w]) => w.limit > 0)
+    .map(([period, w]) => ({ period, left: Math.max(w.limit - w.used, 0) }))
+    .sort((a, b) => a.left - b.left)[0]
+  const PERIOD: Record<string, string> = { session: 'in this chat', day: 'today', week: 'this week', month: 'this month' }
+
   const messages: Bubble[] = localMessages ?? history ?? []
   const loading = (selection === undefined && isHistoryLoading) || isMessagesLoading
   const historyError = (selection === undefined && listError) || (localMessages === null && !!conversationId && messagesError)
@@ -96,6 +111,7 @@ function SaccoChat({ saccoId, name, switchSacco }: { saccoId: string; name: stri
     mutationFn: (text: string) => api.assistant.sendMessage(saccoId, text, conversationId ?? undefined),
     onSuccess: result => {
       setSelection(result.conversation_id)
+      void queryClient.invalidateQueries({ queryKey: ['assistant-allowance', saccoId] })
       void queryClient.invalidateQueries({ queryKey: ['assistant-conversations', saccoId] })
       void queryClient.invalidateQueries({ queryKey: ['assistant-messages', saccoId, result.conversation_id] })
       setMessages((prev) => [
@@ -109,6 +125,9 @@ function SaccoChat({ saccoId, name, switchSacco }: { saccoId: string; name: stri
         setDisabledReason("You'll need an active SACCO membership before you can chat with the assistant.")
       } else if (error?.code === 'ASSISTANT_DISABLED') {
         setDisabledReason("Your SACCO hasn't turned the assistant on yet.")
+      } else if (error?.code === 'AI_ALLOWANCE_USED' || error?.code === 'AI_PAUSED') {
+        void queryClient.invalidateQueries({ queryKey: ['assistant-allowance', saccoId] })
+        setMessages((prev) => [...(prev ?? []), { id: `${Date.now()}-limit`, role: 'ASSISTANT', content: error?.message || "You've used all your questions for now. Please try again later." }])
       } else if (error?.code === 'ASSISTANT_UNAVAILABLE' || error?.code === 'AI_UNAVAILABLE') {
         setMessages((prev) => [...(prev ?? []), { id: `${Date.now()}-err`, role: 'ASSISTANT', content: "I'm having trouble replying right now — please try again in a moment." }])
       } else {
@@ -227,6 +246,13 @@ function SaccoChat({ saccoId, name, switchSacco }: { saccoId: string; name: stri
           )}
         </ScrollView>
 
+        {!disabledReason && !loading && !historyError && tightest && (
+          <Text style={{ color: tightest.left ? c.textMuted : c.text, fontSize: 12, textAlign: 'center', paddingTop: 6 }}>
+            {tightest.left
+              ? `${tightest.left} ${allowance?.has_add_on ? '' : 'free '}question${tightest.left === 1 ? '' : 's'} left ${PERIOD[tightest.period] ?? ''}`
+              : `No questions left ${PERIOD[tightest.period] ?? ''}`}
+          </Text>
+        )}
         {!disabledReason && !loading && !historyError && (
           <View style={{ flexDirection: 'row', gap: 8, padding: 12, borderTopWidth: 0.5, borderTopColor: c.border, paddingBottom: insets.bottom + 12 }}>
             <TextInput

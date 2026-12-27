@@ -1,5 +1,6 @@
 import { availableApis } from '@saccosphere/schemas'
 import { AgentOverview } from './AgentOverview'
+import { AIProfit } from './AIProfit'
 import { AIUsage } from './AIUsage'
 import { UsageMeter } from './UsageMeter'
 import { SnapshotStatus } from './SnapshotStatus'
@@ -144,6 +145,7 @@ export function SystemHealth() {
       {availableApis.snapshots && <SnapshotStatus />}
       {availableApis.aiSettings && <AIUsage />}
       {availableApis.usageMeter && <UsageMeter />}
+      {availableApis.aiProfit && <AIProfit />}
       {availableApis.agents && <AgentOverview />}
       <div className="grid grid-cols-2 gap-4 mb-5">
         <MetricCard

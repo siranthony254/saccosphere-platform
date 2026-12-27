@@ -16,6 +16,7 @@ import {
   CONNECT_CHARGE_TYPES,
   CONNECT_SERVICES,
   INTELLIGENCE_MODULES,
+  INTELLIGENCE_PACKS,
   PROFESSIONAL_SERVICES,
   SUPPORT_UPGRADES,
   BILLING_STRUCTURE,
@@ -97,7 +98,7 @@ const PRICING_FAQ = [
   {
     q: 'Is AI included?',
     a: isLive('adminAi')
-      ? 'Your members’ AI assistant in the app is free and never billed. AI on your SACCO admin dashboards (Connect AI and the Intelligence modules) is an optional paid add-on, quoted before it is switched on. You set a monthly limit, so AI can never lead to a surprise bill. Later we plan to offer members optional paid AI plans for deeper analysis.'
+      ? 'Your members’ AI assistant in the app is free and never billed. The AI assistant for your SACCO staff is an optional paid add-on, priced by your number of members and shown before it is switched on. Intelligence is a separate add-on. You set a monthly limit, so AI can never lead to a surprise bill. Later we plan to offer members optional paid AI plans for deeper analysis.'
       : 'Your members’ AI assistant in the app is free and never billed. AI for your SACCO admin dashboards is coming soon as an optional paid add-on, quoted before it is switched on. Later we plan to offer members optional paid AI plans for deeper analysis.',
   },
   {
@@ -389,19 +390,21 @@ export default async function PricingPage() {
       <section id="intelligence" className="scroll-mt-28 border-b border-rule bg-surface py-20">
         <div className="mx-auto max-w-page px-6 sm:px-10">
           <PartHeading
-            part="Part E · SaccoSphere Intelligence"
+            part="Part E · Intelligence"
             title="Decision support beyond standard reporting"
-            intro="Optional premium modules that help SACCO leadership understand performance, spot risk early and make better-informed decisions."
+            intro="Optional packs that help SACCO leadership understand performance, spot risk early and make better-informed decisions. Intelligence is worked out from your own records and is separate from the AI assistant."
           />
+          <RowTable head={['Pack', 'What it includes']} rows={INTELLIGENCE_PACKS.map(([name, body]) => [name, body])} />
+          <div className="mt-6" />
           <RowTable
             head={['Module', 'What it tells you']}
             rows={INTELLIGENCE_MODULES.map(([name, body]) => [name, body])}
             soon={INTELLIGENCE_MODULES.filter(([, , release]) => !isLive(release)).map(([name]) => name)}
           />
           <p className="mt-6 max-w-2xl text-[13.5px] leading-relaxed text-ink-soft">
-            Pricing depends on the module, your SACCO’s size and data, and the support and reporting you need.
-            You receive a monthly or annual module subscription, or a project quotation, before activation.
-            Standard loan reports, late-loan tracking and management dashboards stay part of the Core.
+            Each pack has a monthly price set by your SACCO’s number of members, shown in your admin portal before you turn it on.
+            A pack starts once the first month’s invoice is paid. If you have both Intelligence and the AI assistant, the assistant can
+            use your Intelligence figures in its answers. Standard loan reports, late-loan tracking and management dashboards stay part of the Core.
           </p>
         </div>
       </section>

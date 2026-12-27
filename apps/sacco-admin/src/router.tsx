@@ -1,6 +1,7 @@
 import { Agents } from './pages/Agents'
 import { AISettings } from './pages/AISettings'
 import { ApprovalLevels } from './pages/Settings/ApprovalLevels'
+import { AskAI } from './pages/AskAI'
 import { Branches } from './pages/Branches'
 import { CashCounter } from './pages/Teller/CashCounter'
 import { Salaries } from './pages/Salary/Salaries'
@@ -26,6 +27,9 @@ import { Reports } from './pages/Reports/Reports'
 import { Settings } from './pages/Settings/Settings'
 import { RuleBook } from './pages/Settings/RuleBook'
 import { Fees } from './pages/Settings/Fees'
+import { AddOnsPage } from './pages/Settings/AddOns'
+import { BankStatements } from './pages/Ledger/BankStatements'
+import { Intelligence } from './pages/Intelligence/Intelligence'
 import { MemberRequests } from './pages/Support/MemberRequests'
 import { ContactSaccoSphere } from './pages/Support/ContactSaccoSphere'
 import { KycReview } from './pages/Kyc/KycReview'
@@ -98,6 +102,7 @@ export const router = createBrowserRouter([
       { path: 'cash-counter', element: <CashCounter /> },
       { path: 'salaries', element: <Salaries /> },
       { path: 'ai-settings', element: <AISettings /> },
+      ...(availableApis.adminAsk ? [{ path: 'ask', element: <AskAI /> }] : []),
       { path: 'agents', element: <Agents /> },
       { path: 'dashboard', element: <Dashboard /> },
       // The menu areas' overview pages; AppShell draws them.
@@ -118,10 +123,14 @@ export const router = createBrowserRouter([
       { path: 'reports/sasra', element: <SASRAReturns /> },
       { path: 'reports/archive', element: <PastReports /> },
       { path: 'analytics/liquidity-npl', element: <LiquidityNPLDashboard /> },
+      { path: 'intelligence', element: <Intelligence /> },
+      { path: 'intelligence/:module', element: <Intelligence /> },
       { path: 'settings', element: <Settings /> },
       { path: 'settings/rules', element: <RuleBook /> },
       { path: 'settings/approvals', element: <ApprovalLevels /> },
       { path: 'settings/fees', element: <Fees /> },
+      ...(availableApis.intelligence ? [{ path: 'settings/add-ons', element: <AddOnsPage /> }] : []),
+      ...(availableApis.bankStatements ? [{ path: 'bank-statements', element: <BankStatements /> }] : []),
       { path: 'member-requests', element: <MemberRequests /> },
       { path: 'contact-saccosphere', element: <ContactSaccoSphere /> },
       { path: 'kyc', element: <KycReview /> },

@@ -279,9 +279,9 @@ export default function PlatformPage() {
         id="intelligence"
         preview={<AdminPreview screen="intelligence" />}
         icon={IconTarget}
-        eyebrow="SaccoSphere Intelligence · AI"
+        eyebrow="Intelligence"
         title="See problems coming, not just what happened"
-        intro="Optional AI-powered reports and forecasts for your board and managers, on top of the standard reports every SACCO gets."
+        intro="Optional reports and forecasts for your board and managers, worked out every night from your own records, on top of the standard reports every SACCO gets. Choose Insight, Foresight or both. The AI assistant for staff is a separate add-on."
         features={[
           { text: 'Portfolio: which kinds of loans carry the most risk', release: 'portfolioIntelligence' },
           { text: 'Risk: early warning of members likely to fall behind, for your staff to review', release: 'riskIntelligence' },

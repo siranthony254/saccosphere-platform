@@ -1,5 +1,5 @@
-import { AdminAsk } from '../components/AdminAsk'
 import { UsageMeter } from '../components/UsageMeter'
+import { Link } from 'react-router-dom'
 import { availableApis } from '@saccosphere/schemas'
 import { useState } from 'react'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
@@ -38,6 +38,6 @@ export function AISettings() {
       <strong>Total KES {usage.data.total}</strong>
     </div>}
     {availableApis.usageMeter && canSeeBilling && <UsageMeter month={month} />}
-    <AdminAsk />
+    {availableApis.adminAsk && <p>Questions to the AI assistant are counted here. <Link className="underline" to="/ask">Ask AI</Link></p>}
   </section>
 }
