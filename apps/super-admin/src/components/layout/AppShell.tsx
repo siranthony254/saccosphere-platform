@@ -75,9 +75,9 @@ export function AppShell() {
   }
 
   return (
-    <div className="flex h-dvh overflow-hidden font-sans bg-surface-2 text-ink">
+    <div className="admin-shell flex h-dvh overflow-hidden font-sans bg-surface-2 text-ink">
       {/* Sidebar — dark slate, distinct from SACCO admin */}
-      <aside className="w-[220px] bg-navy-950 flex min-h-0 flex-col shrink-0 border-r border-white/5">
+      <aside className="admin-sidebar w-[220px] bg-navy-950 flex min-h-0 flex-col shrink-0 border-r border-white/5">
         {/* Logo */}
         <div className="pt-[18px] pb-[14px] px-4 border-b border-white/5">
           <div className="font-bold text-base text-white font-serif">SaccoSphere</div>
@@ -115,8 +115,10 @@ export function AppShell() {
 
       {/* Main */}
       <AdminBackground>
-        <NavTopBar sections={sections} pathname={pathname} memory={memory} onNavigate={navigate}
-          onSearch={() => setSearching(true)} tone="indigo" />
+        <div className="admin-topbar">
+          <NavTopBar sections={sections} pathname={pathname} memory={memory} onNavigate={navigate}
+            onSearch={() => setSearching(true)} tone="indigo" />
+        </div>
         <CommandPalette open={searching} onClose={() => setSearching(false)} sections={sections} memory={memory} onNavigate={navigate} />
         <main className="min-h-0 flex-1 overflow-y-auto">
           <AdminNotices />
@@ -124,7 +126,7 @@ export function AppShell() {
             areaPath={id => '/area/' + id} portal="super admin portal" />}
           {pathname.startsWith('/area/')
             ? <AreaOverview section={sections.find(section => section.id === pathname.split('/')[2])} onNavigate={navigate} />
-            : <><RelatedLinks items={relatedItems(SUPER_ADMIN_RELATED, navItems, pathname)} onNavigate={navigate} /><Outlet /></>}
+            : <><RelatedLinks items={relatedItems(SUPER_ADMIN_RELATED, navItems, pathname)} onNavigate={navigate} /><div key={pathname} className="page-enter"><Outlet /></div></>}
         </main>
       </AdminBackground>
     </div>

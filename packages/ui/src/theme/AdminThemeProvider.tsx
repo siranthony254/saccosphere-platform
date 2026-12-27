@@ -1,4 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { GLASS_CSS, GLASS_STYLE_ID } from './glassStyles'
 import { ADMIN_THEME_PRESETS, DEFAULT_ADMIN_THEME, type AdminThemeId, type AdminThemePreset } from './presets'
 
 const STORAGE_KEY = 'saccosphere_admin_theme'
@@ -88,6 +89,15 @@ export function AdminThemeProvider({
     // Lets app CSS restyle whole areas for one theme (the glass look).
     root.dataset.adminTheme = preset.id
   }, [preset])
+
+  // Add the glass styles once, only in apps that offer the theme.
+  useLayoutEffect(() => {
+    if (!glass || document.getElementById(GLASS_STYLE_ID)) return
+    const style = document.createElement('style')
+    style.id = GLASS_STYLE_ID
+    style.textContent = GLASS_CSS
+    document.head.appendChild(style)
+  }, [glass])
 
   const value = useMemo(
     () => ({ themeId, preset, setThemeId, presets }),

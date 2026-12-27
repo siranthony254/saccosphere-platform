@@ -219,7 +219,7 @@ export function AppShell() {
             accessError ? <p role="alert" className="p-5">Unable to verify access. Refresh to try again.</p> :
             !pageEnabled(access, pathname) ? <p role="alert" className="p-5">This feature is not part of your plan.</p> :
             !allowed(pathname) ? <p role="alert" className="p-5">Your role does not include this page.</p> :
-            <><RelatedLinks items={related} onNavigate={navigate} /><Outlet /></>}
+            <><RelatedLinks items={related} onNavigate={navigate} /><div key={pathname} className="page-enter"><Outlet /></div></>}
         </main>
       </AdminBackground>
     </div>

@@ -45,7 +45,7 @@ function App() {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
-    <AdminThemeProvider defaultThemeId="indigo">
+    <AdminThemeProvider defaultThemeId="indigo" glass>
       <ErrorBoundary>
         <App />
         <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
