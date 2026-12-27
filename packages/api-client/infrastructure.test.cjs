@@ -1735,7 +1735,7 @@ test('F22 money is shown in the active SACCO currency; SaccoSphere charges stay 
 })
 
 test('screens follow the API areas the server lists, an older server hides them, offline keeps them', async () => {
-  const { availableApis } = require('../schemas/src/index.ts')
+  const { availableApis } = require('@saccosphere/schemas')
   handle = () => [503, { success: false, message: 'Down' }]
   await client.loadAvailableApis()
   assert.equal(availableApis.fees, true)
