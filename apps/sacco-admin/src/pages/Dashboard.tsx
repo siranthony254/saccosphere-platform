@@ -7,7 +7,8 @@ import { useSaccoAdminDashboard, useDisbursementsDashboard, useContributionsDash
 import { useLiquidityStatus, useNPLDashboard } from '../hooks/useLiquidityNpl'
 import { useSacco } from '../hooks/useSacco'
 import { useKycQueue } from '../hooks/useKyc'
-import { InfoTip } from '@saccosphere/ui'
+import { InfoTip, ProgressBar, RingGauge } from '@saccosphere/ui'
+import { useAuthStore } from '../store/useAuthStore'
 import { Link } from 'react-router-dom'
 import { AddOnPreviews, Decisions, SectorToday } from '../components/DashboardExtras'
 import { currencyCode } from '@saccosphere/config'
@@ -36,6 +37,13 @@ function useCountUp(target: number, ms = 900) {
   return shown
 }
 
+// Greets by the time of day on the person's own device.
+function greeting(hour: number) {
+  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+}
+
+const rateTone = (pct: number) => (pct >= 80 ? 'good' : pct >= 50 ? 'warn' : 'bad')
+
 function MetricCard({ label, value, count, format, delta, deltaColor = 'text-mint-600' }: { label: string; value: string; count?: number; format?: (n: number) => string; delta?: string; deltaColor?: string }) {
   const rolled = useCountUp(count ?? 0)
   const display = count != null && format ? format(rolled) : value
@@ -62,6 +70,7 @@ export function Dashboard() {
   const { data: npl } = useNPLDashboard()
   const { data: sacco } = useSacco()
   const { data: kycQueue } = useKycQueue()
+  const { user } = useAuthStore()
   const pendingKyc = kycQueue?.length ?? '—'
 
   if (isLoading) return (
@@ -96,6 +105,7 @@ export function Dashboard() {
       {/* Top bar */}
       <div className="flex justify-between items-center mb-5">
         <div>
+          {user?.first_name && <div className="text-xs font-medium text-mint-700 mb-0.5">{greeting(new Date().getHours())}, {user.first_name}</div>}
           <div className="text-lg font-semibold text-ink flex items-center gap-1.5">
             {sacco?.name || 'Dashboard'}
             <InfoTip text="Your home base — a quick read on how this SACCO is doing today: members, savings, loans and what needs your attention." label="About the Dashboard" />
@@ -137,7 +147,10 @@ export function Dashboard() {
               </span>
             )}
           </div>
-          <div className="space-y-2">
+          <div className="flex items-center gap-4">
+          {liquidity && <RingGauge percent={Number(liquidity.utilisation_pct)} label="Reserve utilisation"
+            tone={liquidity.at_risk ? 'warn' : 'good'} />}
+          <div className="space-y-2 flex-1 min-w-0">
             <div className="flex justify-between py-1 border-b border-surface-3">
               <span className="text-xs text-ink-muted">Available Reserves</span>
               <span className="text-xs font-semibold text-ink">{liquidity ? fmt(liquidity.available_reserves) : '—'}</span>
@@ -152,6 +165,7 @@ export function Dashboard() {
                 {liquidity ? `${liquidity.utilisation_pct}%` : '—'}
               </span>
             </div>
+          </div>
           </div>
         </div>}
 
@@ -210,7 +224,10 @@ export function Dashboard() {
         {savings && card('FINANCIALS') && card('SAVINGS') && <div className="glass-card bg-white border border-[#e5ede9] rounded-[10px] p-4">
           <div className="font-semibold text-sm text-ink mb-3">Contributions</div>
           {contributions ? (
-            <div className="space-y-2">
+            <div className="flex items-start gap-4">
+            <RingGauge percent={contributions.contribution_rate_pct} label="Contribution rate"
+              tone={rateTone(contributions.contribution_rate_pct)} display={`${contributions.contribution_rate_pct.toFixed(0)}%`} />
+            <div className="space-y-2 flex-1 min-w-0">
               <div className="flex justify-between py-1 border-b border-surface-3">
                 <span className="text-xs text-ink-muted">Received today</span>
                 <span className="text-xs font-semibold text-ink">{contributions.received_today.count} · {fmt(contributions.received_today.total_amount)}</span>
@@ -229,6 +246,10 @@ export function Dashboard() {
                   {contributions.contribution_rate_pct.toFixed(1)}%
                 </span>
               </div>
+              {Number(contributions.expected_this_month.total_amount) > 0 && <ProgressBar
+                percent={100 * Number(contributions.received_so_far_this_month.total_amount) / Number(contributions.expected_this_month.total_amount)}
+                label="Received so far against expected this month" tone={rateTone(contributions.contribution_rate_pct)} />}
+            </div>
             </div>
           ) : (
             <div className="text-xs text-ink-muted">{contributionError ? 'Contributions unavailable' : 'Loading contributions…'}</div>

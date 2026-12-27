@@ -7,6 +7,7 @@ export { InfoTip, type InfoTipProps } from './InfoTip'
 export { AdminThemeProvider, useAdminTheme } from './theme/AdminThemeProvider'
 export { AdminBackground } from './theme/AdminBackground'
 export { ThemePicker } from './theme/ThemePicker'
+export { RingGauge, ProgressBar, type RingTone } from './RingGauge'
 export {
   ADMIN_THEME_PRESETS,
   DEFAULT_ADMIN_THEME,
