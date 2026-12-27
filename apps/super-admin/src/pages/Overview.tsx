@@ -7,7 +7,9 @@ import {
   useRevenueSummary,
 } from '../hooks/usePlatformData'
 
+import { useEffect, useState } from 'react'
 import { Icon } from '@saccosphere/ui'
+import { useAuthStore } from '../store/useAuthStore'
 import { PageHeader } from '../components/ui/PageHeader'
 import { MetricCard } from '../components/ui/MetricCard'
 import { Card } from '../components/ui/Card'
@@ -25,6 +27,42 @@ function formatKes(value: number): string {
   return `KES ${value.toLocaleString()}`
 }
 
+// Greets by the time of day on the person's own device.
+const greeting = (hour: number) => (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening')
+
+// Paid invoices per billing month as bars that grow in (at once under
+// reduced motion). The latest month is the strongest colour.
+function RevenueBars({ rows }: { rows: { month: string; total_paid: number }[] }) {
+  const [grown, setGrown] = useState(false)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setGrown(true))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  const shown = rows.slice(-12)
+  const max = Math.max(...shown.map(r => r.total_paid), 1)
+  return (
+    <>
+      <div className="h-24 flex items-end gap-1" role="img"
+        aria-label={'Paid invoices by month: ' + shown.map(r => `${r.month} ${formatKes(r.total_paid)}`).join(', ')}>
+        {shown.map((row, i) => (
+          <div key={row.month} title={`${row.month}: ${formatKes(row.total_paid)}`}
+            className="flex-1 min-w-[8px] rounded-t-md transition-[height,filter] duration-700 ease-out hover:brightness-110 motion-reduce:transition-none"
+            style={{
+              height: grown ? `${Math.max((row.total_paid / max) * 100, row.total_paid > 0 ? 3 : 0)}%` : '0%',
+              transitionDelay: `${i * 40}ms`,
+              background: i === shown.length - 1
+                ? 'linear-gradient(to top, rgb(var(--accent-600)), rgb(var(--accent-400)))'
+                : 'linear-gradient(to top, rgb(var(--accent-300) / 0.7), rgb(var(--accent-200) / 0.7))',
+            }} />
+        ))}
+      </div>
+      <div className="flex gap-1 text-[9px] text-ink-faint mt-2" aria-hidden="true">
+        {shown.map(row => <span key={row.month} className="flex-1 min-w-[8px] text-center">{String(row.month).slice(5, 7)}</span>)}
+      </div>
+    </>
+  )
+}
+
 const alertBadgeVariant = (severity: string): 'error' | 'warning' | 'info' => {
   const s = severity.toLowerCase()
   if (s === 'critical' || s === 'high') return 'error'
@@ -34,6 +72,7 @@ const alertBadgeVariant = (severity: string): 'error' | 'warning' | 'info' => {
 
 export function Overview() {
   const navigate = useNavigate()
+  const { user } = useAuthStore()
   const { data: overview, isLoading: overviewLoading, error: overviewError } = usePlatformOverview()
 
   const { feed, connected } = usePlatformLiveFeed()
@@ -59,6 +98,7 @@ export function Overview() {
         </div>
       ) : (
         <>
+          {user?.first_name && <div className="text-xs font-medium text-violet-700 mb-0.5">{greeting(new Date().getHours())}, {user.first_name}</div>}
           <PageHeader
             title="System overview"
             subtitle={`SaccoSphere platform · All SACCOs · ${new Date().toLocaleDateString('en-KE', { day: 'numeric', month: 'long', year: 'numeric' })}`}
@@ -79,6 +119,8 @@ export function Overview() {
             <MetricCard
               label="Platform transaction volume"
               value={formatKes(overview.transaction_volume_mtd_kes)}
+              count={overview.transaction_volume_mtd_kes}
+              format={n => formatKes(Math.round(n))}
               delta={overview.transaction_volume_change_pct
                 ? `${overview.transaction_volume_change_pct >= 0 ? '+' : ''}${overview.transaction_volume_change_pct.toFixed(1)}% vs last month`
                 : 'No change data'}
@@ -87,16 +129,22 @@ export function Overview() {
             <MetricCard
               label="Active SACCOs"
               value={overview.active_saccos.toLocaleString()}
+              count={overview.active_saccos}
+              format={n => Math.round(n).toLocaleString()}
               delta="Registered & active"
             />
             <MetricCard
               label="Total members"
               value={overview.total_members.toLocaleString()}
+              count={overview.total_members}
+              format={n => Math.round(n).toLocaleString()}
               delta="Approved memberships"
             />
             <MetricCard
               label="Charges recorded (MTD)"
               value={formatKes(overview.platform_revenue_mtd_kes)}
+              count={overview.platform_revenue_mtd_kes}
+              format={n => formatKes(Math.round(n))}
               delta="By line creation date"
             />
           </div>
@@ -112,26 +160,7 @@ export function Overview() {
                 ) : (revenue ?? []).length === 0 ? (
                   <div className="text-xs text-ink-muted">No revenue data returned from the backend.</div>
                 ) : (
-                  <>
-                    <div className="h-24 flex items-end gap-1">
-                      {(() => {
-                        const max = Math.max(...(revenue ?? []).map((r: any) => r.total_paid), 1)
-                        return (revenue ?? []).map((row: any, i: number) => (
-                          <div
-                            key={row.month}
-                            className="flex-1 bg-indigo-400 rounded-t min-w-[8px]"
-                            style={{ height: `${(row.total_paid / max) * 100}%`, opacity: 0.4 + (i % 3) * 0.2 }}
-                            title={`${row.month}: ${formatKes(row.total_paid)}`}
-                          />
-                        ))
-                      })()}
-                    </div>
-                    <div className="flex justify-between text-[9px] text-ink-faint mt-2">
-                      {(revenue ?? []).slice(-12).map((row: any) => (
-                        <span key={row.month}>{String(row.month).slice(5,7)}</span>
-                      ))}
-                    </div>
-                  </>
+                  <RevenueBars rows={revenue ?? []} />
                 )}
               </Card>
 

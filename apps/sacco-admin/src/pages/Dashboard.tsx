@@ -7,36 +7,11 @@ import { useSaccoAdminDashboard, useDisbursementsDashboard, useContributionsDash
 import { useLiquidityStatus, useNPLDashboard } from '../hooks/useLiquidityNpl'
 import { useSacco } from '../hooks/useSacco'
 import { useKycQueue } from '../hooks/useKyc'
-import { InfoTip, ProgressBar, RingGauge } from '@saccosphere/ui'
+import { InfoTip, ProgressBar, RingGauge, useCountUp } from '@saccosphere/ui'
 import { useAuthStore } from '../store/useAuthStore'
 import { Link } from 'react-router-dom'
 import { AddOnPreviews, Decisions, SectorToday } from '../components/DashboardExtras'
 import { currencyCode } from '@saccosphere/config'
-import { useEffect, useState } from 'react'
-
-// Rolls a figure up from zero when it first shows. Skipped when the person
-// has asked their device for less motion, and the real value is always what
-// screen readers get.
-function useCountUp(target: number, ms = 900) {
-  const [shown, setShown] = useState(target)
-  useEffect(() => {
-    if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setShown(target)
-      return
-    }
-    let frame = 0
-    const start = performance.now()
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / ms)
-      setShown(target * (1 - Math.pow(1 - t, 3)))
-      if (t < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [target, ms])
-  return shown
-}
-
 // Greets by the time of day on the person's own device.
 function greeting(hour: number) {
   return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'

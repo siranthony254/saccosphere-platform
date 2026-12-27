@@ -83,7 +83,7 @@ export const GLASS_CSS = `/* ---------------------------------------------------
 
 /* Cards on every page: a white box with a border and rounded corners.
    Form fields, buttons and pop-up dialogs keep their solid look. */
-[data-admin-theme='glass'] main :is(div, section, article, form).bg-white[class*='rounded']:is(.border, [class*='border-']):not(.shadow-xl):not(.fixed *):not(.glass-card):not(:has(table)) {
+[data-admin-theme='glass'] main :is(div, section, article, form):is(.bg-white, .bg-surface)[class*='rounded']:is(.border, [class*='border-']):not(.shadow-xl):not(.fixed *):not(.glass-card):not(:has(table)) {
   background: rgba(255, 255, 255, 0.62);
   border-color: rgba(255, 255, 255, 0.75);
   backdrop-filter: blur(16px) saturate(150%);
@@ -93,7 +93,7 @@ export const GLASS_CSS = `/* ---------------------------------------------------
 
 /* Anything holding a table sits on a near-solid panel so rows stay easy
    to read over the moving backdrop. */
-[data-admin-theme='glass'] main .bg-white:has(table),
+[data-admin-theme='glass'] main :is(.bg-white, .bg-surface):has(table),
 [data-admin-theme='glass'] main table.bg-white {
   background: rgba(255, 255, 255, 0.92);
 }
