@@ -142,11 +142,11 @@ export const GLASS_CSS = `/* ---------------------------------------------------
   to { opacity: 1; transform: none; }
 }
 
-/* Pulsing "Live" dot. */
-[data-admin-theme='glass'] .live-dot {
+/* Pulsing "Live" dot, in every theme. */
+.live-dot {
   position: relative;
 }
-[data-admin-theme='glass'] .live-dot::after {
+.live-dot::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -172,7 +172,7 @@ export const GLASS_CSS = `/* ---------------------------------------------------
   [data-admin-theme='glass'] .admin-shell::after,
   [data-admin-theme='glass'] .dash-glass > *,
   [data-admin-theme='glass'] .page-enter,
-  [data-admin-theme='glass'] .live-dot::after {
+  .live-dot::after {
     animation: none;
   }
   [data-admin-theme='glass'] .dash-glass .glass-card,
