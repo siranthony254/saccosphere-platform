@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { usePermission, useFeature } from '../../hooks/useCapabilities'
 import { settingsForm } from '../../hooks/settingsForm'
 import { useState, useEffect } from 'react'
@@ -1456,7 +1457,11 @@ export function Settings() {
 
         <div className="grid grid-cols-3 gap-6 mb-6">
           {field('Max loan multiplier (× savings)', 'loan_multiplier')}
-          {field(`Min loan amount (${currencyCode()})`, 'min_loan_amount')}
+          <div>
+            <label className="text-xs text-ink-muted mb-1.5 block">Min loan amount ({currencyCode()})</label>
+            <input readOnly aria-readonly="true" className="w-full p-2.5 border border-[#e5ede9] rounded-lg text-sm bg-surface-2 text-ink-muted" value={formData.min_loan_amount} />
+            <p className="text-[10px] text-ink-faint mt-1">Now set in the <Link className="underline" to="/settings/rules">Rule book</Link>, under loan limits.</p>
+          </div>
           {field(`Max loan amount (${currencyCode()})`, 'max_loan_amount')}
         </div>
 

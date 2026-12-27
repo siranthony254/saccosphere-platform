@@ -1,4 +1,6 @@
 import { AdminAsk } from '../components/AdminAsk'
+import { UsageMeter } from '../components/UsageMeter'
+import { availableApis } from '@saccosphere/schemas'
 import { useState } from 'react'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { gateway, nairobiToday } from '@saccosphere/api-client'
@@ -9,6 +11,7 @@ export function AISettings() {
   const [limit,setLimit]=useState('')
   const cache=useQueryClient()
   const manage=usePermission('AI_SETTINGS_MANAGE')
+  const canSeeBilling=usePermission('PLATFORM_INVOICE_VIEW')
   const settings=useQuery({queryKey:['ai-settings'],queryFn:gateway.settings,retry:false})
   const usage=useQuery({queryKey:['ai-usage',month],queryFn:()=>gateway.usage(month),enabled:!!month})
   const save=useMutation({mutationFn:gateway.limit,onSuccess:()=>cache.invalidateQueries({queryKey:['ai-settings']})})
@@ -34,6 +37,7 @@ export function AISettings() {
       {usage.data.by_task.map(t=><p key={t.task}>{t.task} · {t.calls} calls · KES {t.cost}</p>)}
       <strong>Total KES {usage.data.total}</strong>
     </div>}
+    {availableApis.usageMeter && canSeeBilling && <UsageMeter month={month} />}
     <AdminAsk />
   </section>
 }

@@ -209,6 +209,15 @@ export function ReturnsManagement() {
     onError: (err: any) => setComplaintMsg(err?.message || 'Failed to log complaint.'),
   })
 
+  const acknowledgeComplaintMutation = useMutation({
+    mutationFn: (id: string) => api.complaints.acknowledge(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['complaints-list'] })
+      setComplaintMsg('The member has been told their complaint was received.')
+    },
+    onError: (err: any) => setComplaintMsg(err?.status === 409 ? 'This complaint was already acknowledged.' : err?.message || 'Failed to acknowledge this complaint.'),
+  })
+
   const escalateComplaintMutation = useMutation({
     mutationFn: (id: string) => api.complaints.escalate(id),
     onSuccess: () => {
@@ -781,6 +790,11 @@ export function ReturnsManagement() {
                         <td className="py-2.5 px-3 uppercase text-ink-soft text-[10px]">{c.category}</td>
                         <td className="py-2.5 px-3 text-ink-muted">
                           {c.sla_due_at ? new Date(c.sla_due_at).toLocaleDateString() : '—'}
+                          {c.acknowledge_due_at && !c.acknowledged_at && (
+                            <div className={new Date(c.acknowledge_due_at) < new Date() ? 'text-red-700 font-semibold' : ''}>
+                              Acknowledge by {new Date(c.acknowledge_due_at).toLocaleDateString()}
+                            </div>
+                          )}
                         </td>
                         <td className="py-2.5 px-3 font-bold">
                           {c.is_escalated ? (
@@ -789,7 +803,16 @@ export function ReturnsManagement() {
                             <Badge variant="violet">{c.status || '—'}</Badge>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 text-right">
+                        <td className="py-2.5 px-3 text-right space-x-1">
+                          {!c.acknowledged_at && ['OPEN','IN_PROGRESS'].includes(c.status) && (
+                            <button
+                              onClick={() => acknowledgeComplaintMutation.mutate(c.id)}
+                              disabled={acknowledgeComplaintMutation.isPending}
+                              className="px-2 py-1 bg-mint-50 text-mint-700 border border-mint-200 rounded text-[10px] font-bold cursor-pointer"
+                            >
+                              Acknowledge
+                            </button>
+                          )}
                           {!c.is_escalated && ['OPEN','IN_PROGRESS'].includes(c.status) && (
                             <button
                               onClick={() => escalateComplaintMutation.mutate(c.id)}
