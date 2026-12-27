@@ -6,7 +6,7 @@ import { RouterProvider } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import { router } from './router'
 import { useAuthBootstrap } from './hooks/useAuth'
-import { AdminThemeProvider } from '@saccosphere/ui'
+import { AdminThemeProvider, ADMIN_TOAST_OPTIONS } from '@saccosphere/ui'
 import { ErrorBoundary } from './components/error/ErrorBoundary'
 import './index.css'
 
@@ -50,7 +50,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <AdminThemeProvider defaultThemeId="mint" glass>
         <ErrorBoundary>
           <App />
-          <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
+          <Toaster position="top-right" toastOptions={ADMIN_TOAST_OPTIONS} />
         </ErrorBoundary>
       </AdminThemeProvider>
     </QueryClientProvider>

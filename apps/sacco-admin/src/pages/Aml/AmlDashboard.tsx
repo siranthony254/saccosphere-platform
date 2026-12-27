@@ -226,7 +226,7 @@ export function AmlDashboard() {
   return (
     <div className="p-5 space-y-5">
       {decision && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+        <div className="dialog-overlay fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
           <form role="dialog" aria-modal="true" aria-label="Decision reason" className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl" onSubmit={async event => {
             event.preventDefault()
             if (!reason.trim() || dismissAlertMutation.isPending || clearSanctionsMutation.isPending) return

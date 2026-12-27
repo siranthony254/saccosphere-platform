@@ -398,7 +398,7 @@ export function Dividends() {
 
       {/* AGM Approval Modal */}
       {agmModalDecId && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="dialog-overlay fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 border border-[#e5ede9] shadow-xl">
             <div className="text-base font-semibold text-ink mb-1">Record AGM Approval</div>
             <div className="text-xs text-ink-muted mb-4">
@@ -439,7 +439,7 @@ export function Dividends() {
 
       {/* Declare Modal */}
       {showDeclareModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="dialog-overlay fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 border border-[#e5ede9] shadow-xl">
             <div className="text-base font-semibold text-ink mb-1">Declare New Dividend</div>
             <div className="text-xs text-ink-muted mb-4">Set the dividend rate and calculation period for a savings type.</div>

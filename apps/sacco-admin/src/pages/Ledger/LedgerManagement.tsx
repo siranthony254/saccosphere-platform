@@ -297,7 +297,7 @@ export function LedgerManagement() {
 
       {/* GL ACCOUNT STATEMENT DRILL-DOWN MODAL */}
       {selectedGlAccount && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="dialog-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-3xl w-full p-6 shadow-2xl space-y-4 border border-[#e5ede9] max-h-[90vh] flex flex-col">
             <div className="flex justify-between items-center border-b border-[#e5ede9] pb-3 shrink-0">
               <div>

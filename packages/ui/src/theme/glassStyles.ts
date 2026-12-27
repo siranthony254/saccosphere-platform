@@ -160,6 +160,13 @@ export const GLASS_CSS = `/* ---------------------------------------------------
   75%, 100% { transform: scale(3); opacity: 0; }
 }
 
+/* Pop-up messages turn to frosted glass too. */
+[data-admin-theme='glass'] .admin-toast {
+  background: rgb(255 255 255 / 0.74) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-admin-theme='glass'] .admin-shell::before,
   [data-admin-theme='glass'] .admin-shell::after,

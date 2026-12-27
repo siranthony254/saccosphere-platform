@@ -498,7 +498,7 @@ export function MemberDetail() {
 
       {/* MODAL 1: SAVINGS STATUS */}
       {canChange && statusModalSaving && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="dialog-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl space-y-4 border border-[#e5ede9]">
             <div className="flex justify-between items-center border-b border-[#e5ede9] pb-3">
               <div className="font-bold text-base text-ink">Change Savings Account Status</div>
@@ -547,7 +547,7 @@ export function MemberDetail() {
 
       {/* MODAL 2: DIVIDEND ELIGIBILITY */}
       {canDividend && dividendModalSaving && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="dialog-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl space-y-4 border border-[#e5ede9]">
             <div className="flex justify-between items-center border-b border-[#e5ede9] pb-3">
               <div className="font-bold text-base text-ink">Dividend Eligibility Toggle</div>
@@ -584,7 +584,7 @@ export function MemberDetail() {
 
       {/* MODAL 3: REVERSAL */}
       {canReverse && reversalModalSaving && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="dialog-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl space-y-4 border border-[#e5ede9]">
             <div className="flex justify-between items-center border-b border-[#e5ede9] pb-3">
               <div className="font-bold text-base text-ink">Reverse Savings Entry</div>
@@ -666,7 +666,7 @@ export function MemberDetail() {
 
       {/* MODAL 4: LOAN RESTRUCTURE (P17) */}
       {canRestructure && restructureModalLoan && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="dialog-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4 border border-[#e5ede9] max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b border-[#e5ede9] pb-3">
               <div className="font-bold text-base text-ink">Restructure — {restructureModalLoan.label}</div>

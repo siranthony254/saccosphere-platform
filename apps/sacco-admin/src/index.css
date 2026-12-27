@@ -92,3 +92,24 @@ body {
     animation: none;
   }
 }
+
+/* Dialogs: the dimmed backdrop fades in and the box rises gently into place.
+   Both stay still for people who ask their device for less motion. */
+.dialog-overlay {
+  animation: dialog-fade 180ms ease-out both;
+}
+.dialog-overlay > * {
+  animation: dialog-pop 240ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+@keyframes dialog-fade {
+  from { opacity: 0; }
+}
+@keyframes dialog-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog-overlay,
+  .dialog-overlay > * {
+    animation: none;
+  }
+}

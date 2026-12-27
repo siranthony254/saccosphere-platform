@@ -125,7 +125,7 @@ export function BulkSMS() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="dialog-overlay fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 border border-[#e5ede9] shadow-xl">
             <div className="text-base font-semibold text-ink mb-1">Create Bulk SMS Campaign</div>
             <div className="text-xs text-ink-muted mb-4">Creates a draft; review the recipient count, then send.</div>

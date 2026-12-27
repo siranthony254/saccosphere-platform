@@ -171,7 +171,7 @@ function RefundsTab() {
       </div>
 
       {payoutModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="dialog-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl space-y-4 border border-[#e5ede9]">
             <div className="font-bold text-base text-ink">Record bank payout</div>
             <p className="text-xs">Refund {payoutModal.id} · {formatCurrency(payoutModal.amount)}</p>
