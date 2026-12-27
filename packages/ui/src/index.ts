@@ -4,7 +4,7 @@
 
 export { Icon, type IconName, type IconProps } from './Icon'
 export { InfoTip, type InfoTipProps } from './InfoTip'
-export { AdminThemeProvider, useAdminTheme } from './theme/AdminThemeProvider'
+export { AdminThemeProvider, useAdminTheme, type AdminAppearance } from './theme/AdminThemeProvider'
 export { AdminBackground } from './theme/AdminBackground'
 export { ADMIN_TOAST_OPTIONS } from './theme/toastOptions'
 export { ThemePicker } from './theme/ThemePicker'
@@ -39,3 +39,4 @@ export {
   GroupedNav, NavTopBar, CommandPalette, usePaletteShortcut, RelatedLinks, AreaOverview, FirstVisitGuide,
   type NavTone,
 } from './nav/components'
+export { LegalText, LegalReviewWarning, hasOpenPoints } from './LegalText'

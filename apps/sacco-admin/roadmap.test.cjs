@@ -4,9 +4,13 @@ const React=require('react')
 const {renderToStaticMarkup}=require('react-dom/server')
 const ts=require('typescript')
 const fs=require('node:fs')
-require.extensions['.tsx']=(mod,file)=>mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{
-  compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}
+// The shared packages ship TypeScript source with extensionless imports, so load
+// .ts and .tsx through the TypeScript compiler as CommonJS.
+const compileTs=(mod,file)=>mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{
+  compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,esModuleInterop:true}
 }).outputText,file)
+require.extensions['.tsx']=compileTs
+require.extensions['.ts']=compileTs
 
 test('F12 an unsourced answer is never shown or linked',()=>{
   const {Answer}=require('./src/components/AdminAsk.tsx')
@@ -34,7 +38,9 @@ function screen(file, stubs) {
   const result={}
   const source=fs.readFileSync(__dirname+'/src/'+file+'.tsx','utf8')
   const js=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText
-  const localRequire=key=>stubs[key]??(key==='@saccosphere/schemas'?{availableApis:{}}:require(key))
+  const dir=require('node:path').dirname(__dirname+'/src/'+file)
+  const load=key=>require(key.startsWith('.')?require('node:path').resolve(dir,key):key)
+  const localRequire=key=>stubs[key]??(key==='@saccosphere/schemas'?{availableApis:{}}:load(key))
   new Function('exports','require',js)(result,localRequire)
   return result
 }
@@ -47,7 +53,12 @@ test('F02 dashboard works without aggregate access and hides restricted figures'
     '../hooks/access':{canOpen:()=>true,canSeeCard:(p,k)=>p.includes('DASHBOARD_'+k+'_VIEW')},
     '../hooks/useSaccoAdminDashboard':{useSaccoAdminDashboard:()=>({data:{total_members:42,total_savings_kes:8888}}),useDisbursementsDashboard:stub,useContributionsDashboard:stub},
     '../hooks/useLiquidityNpl':{useLiquidityStatus:stub,useNPLDashboard:stub},'../hooks/useSacco':{useSacco:stub},
-    '../hooks/useKyc':{useKycQueue:stub},'@saccosphere/ui':{InfoTip:()=>null},
+    '../hooks/useKyc':{useKycQueue:stub},
+    '@saccosphere/ui':{InfoTip:()=>null,ProgressBar:()=>null,RingGauge:()=>null,Skeleton:()=>null,useCountUp:n=>n},
+    '../store/useAuthStore':{useAuthStore:()=>({user:{first_name:'Amina'}})},
+    'react-router-dom':{Link:({children})=>children},
+    '../components/DashboardExtras':{AddOnPreviews:()=>null,Decisions:()=>null,SectorToday:()=>null},
+    '@saccosphere/config':{currencyCode:()=>'KES'},
   })
   const render=()=>renderToStaticMarkup(React.createElement(Dashboard))
   assert.match(render(),/limited dashboard access/)

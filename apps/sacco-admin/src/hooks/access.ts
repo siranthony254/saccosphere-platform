@@ -42,6 +42,7 @@ const pages: Record<string, string[]> = {
   '/reports/archive':['REPORT_ARCHIVE_VIEW'], '/agriculture/dairy':['AGRICULTURE_DAIRY_VIEW'], '/agriculture/coffee':['AGRICULTURE_COFFEE_VIEW'],
   '/cash-counter':['TELLER_TRANSACT','TELLER_VIEW'], '/salaries':['SALARY_RUN_VIEW'],
   '/bank-statements':['BANK_STATEMENT_VIEW'], '/settings/add-ons':['INTELLIGENCE_VIEW'],
+  '/legal':['SUPPORT_TICKET_VIEW'],
 }
 const sectors = ['agriculture','transport','education','healthcare','government','technology','finance','retail','treasury','welfare']
 
@@ -59,6 +60,8 @@ export function canOpen(path:string, permissions?:string[]) {
   if (key === '/cash-counter' && !availableApis.teller) return false
   if (key === '/salaries' && !availableApis.salary) return false
   if (key === '/bank-statements' && !availableApis.bankStatements) return false
+  if ((key === '/legal' || key.startsWith('/legal/')) && !availableApis.legalDocs) return false
+  if (key.startsWith('/legal/')) return !!permissions?.includes('SUPPORT_TICKET_VIEW')
   if (key === '/settings/add-ons' && !availableApis.intelligence) return false
   if (key.startsWith('/intelligence')) return !!availableApis.intelligence && !!permissions?.includes('INTELLIGENCE_VIEW')
   if (!permissions?.length) return false

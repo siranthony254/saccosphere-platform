@@ -29,6 +29,7 @@ import { RuleBook } from './pages/Settings/RuleBook'
 import { Fees } from './pages/Settings/Fees'
 import { AddOnsPage } from './pages/Settings/AddOns'
 import { BankStatements } from './pages/Ledger/BankStatements'
+import { Legal } from './pages/Legal/Legal'
 import { Intelligence } from './pages/Intelligence/Intelligence'
 import { MemberRequests } from './pages/Support/MemberRequests'
 import { ContactSaccoSphere } from './pages/Support/ContactSaccoSphere'
@@ -57,6 +58,7 @@ import { AmlDashboard } from './pages/Aml/AmlDashboard'
 import { Treasury } from './pages/Treasury/Treasury'
 import { Welfare } from './pages/Welfare/Welfare'
 import { CreditBureau } from './pages/CreditBureau/CreditBureau'
+import { LoadingBlock } from '@saccosphere/ui'
 
 // Lazy-loaded: each SACCO is only ever entitled to one sector pack at a
 // time (gated at runtime by RequireSectorModule below), so there's no
@@ -78,7 +80,7 @@ const RetailPack = lazy(() => import('./pages/SectorPacks/RetailPack').then((m) 
 
 function LazyRoute({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading…</div>}>
+    <Suspense fallback={<LoadingBlock lines={4} className="p-8" />}>
       {children}
     </Suspense>
   )
@@ -131,6 +133,7 @@ export const router = createBrowserRouter([
       { path: 'settings/fees', element: <Fees /> },
       ...(availableApis.intelligence ? [{ path: 'settings/add-ons', element: <AddOnsPage /> }] : []),
       ...(availableApis.bankStatements ? [{ path: 'bank-statements', element: <BankStatements /> }] : []),
+      ...(availableApis.legalDocs ? [{ path: 'legal', element: <Legal /> }, { path: 'legal/:kind', element: <Legal /> }] : []),
       { path: 'member-requests', element: <MemberRequests /> },
       { path: 'contact-saccosphere', element: <ContactSaccoSphere /> },
       { path: 'kyc', element: <KycReview /> },

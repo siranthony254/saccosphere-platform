@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useCapabilities } from '../../hooks/useCapabilities'
+import { LoadingBlock } from '@saccosphere/ui'
 
 // A sacco-admin can still reach a sector-pack route directly by URL even
 // though the nav hides it (P24) — this closes that gap so a tenant whose
@@ -9,7 +10,7 @@ export function RequireSectorModule({ module, children }: { module: string; chil
   const { isModuleEnabled, isLoading } = useCapabilities()
 
   if (isLoading) {
-    return <div className="p-5 text-sm text-ink-muted">Loading...</div>
+    return <LoadingBlock className="p-5" />
   }
 
   if (!isModuleEnabled(module)) {

@@ -4,7 +4,7 @@ import { settingsForm } from '../../hooks/settingsForm'
 import { useState, useEffect } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { SupportContactForm, ThemePicker, InfoTip, Switch } from '@saccosphere/ui'
+import { SupportContactForm, ThemePicker, InfoTip, Switch, LoadingBlock } from '@saccosphere/ui'
 import { StepUpModal } from '../../components/auth/StepUpModal'
 import { toast } from 'react-hot-toast'
 import { useSaccoSettings } from '../../hooks/useSaccoSettings'
@@ -1405,7 +1405,7 @@ export function Settings() {
           <div className="font-semibold text-sm text-ink mb-4">SACCO profile</div>
 
           {isLoading ? (
-            <div className="text-sm text-ink-muted py-4">Loading...</div>
+            <LoadingBlock className="py-4" />
           ) : error ? (
             <div className="text-sm text-red-600 py-4">Failed to load SACCO settings.</div>
           ) : data?.sacco ? (

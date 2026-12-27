@@ -61,7 +61,7 @@ export default function MemberDividendsScreen() {
 
         {/* Metrics */}
         <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
-          <View style={{ backgroundColor: 'rgba(109, 40, 217, 0.2)', borderWidth: 1, borderColor: 'rgba(109, 40, 217, 0.4)', borderRadius: 16, padding: 16, marginBottom: 14 }}>
+          <View style={{ backgroundColor: c.accentSoft, borderWidth: 1, borderColor: c.accent, borderRadius: 16, padding: 16, marginBottom: 14 }}>
             <Text style={{ color: c.textMuted, fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 4 }}>
               Total Dividends Received
             </Text>

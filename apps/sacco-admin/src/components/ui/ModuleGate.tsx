@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useCapabilities } from '../../hooks/useCapabilities'
+import { LoadingBlock } from '@saccosphere/ui'
 
 // Inline counterpart to auth/RequireSectorModule — for one tab/section
 // within a sector-pack page whose module is a *different*, independently
@@ -11,7 +12,7 @@ export function ModuleGate({ module, moduleName, children }: { module: string; m
   const { isModuleEnabled, isLoading } = useCapabilities()
 
   if (isLoading) {
-    return <div className="text-sm text-ink-muted p-4">Loading...</div>
+    return <LoadingBlock className="p-4" />
   }
 
   if (!isModuleEnabled(module)) {

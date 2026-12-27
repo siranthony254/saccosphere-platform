@@ -100,7 +100,7 @@ export default function LoanRepaymentRoute() {
                 <TouchableOpacity
                   activeOpacity={0.8}
                   onPress={() => setSelectedScheduleLoan(loan)}
-                  style={{ flex: 1, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: c.accent, alignItems: 'center', backgroundColor: 'rgba(109, 40, 217, 0.05)' }}
+                  style={{ flex: 1, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: c.accent, alignItems: 'center', backgroundColor: c.accentSoft }}
                 >
                   <Text style={{ color: c.accent, fontSize: 13, fontWeight: '700' }}>View Schedule</Text>
                 </TouchableOpacity>

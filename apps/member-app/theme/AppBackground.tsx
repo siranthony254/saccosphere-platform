@@ -11,6 +11,8 @@ type Props = {
 const VIOLET_GLOW = 'rgba(109, 40, 217, 0.15)'
 const MINT_GLOW = 'rgba(16, 185, 129, 0.12)'
 const GRID_COLOR = 'rgba(255, 255, 255, 0.03)'
+const GOLD_GLOW = 'rgba(212, 184, 120, 0.10)'
+const EVERGREEN_GLOW = 'rgba(31, 122, 92, 0.22)'
 
 /**
  * The one background layer for the whole app, mounted once at the root
@@ -29,6 +31,7 @@ export function AppBackground({ children, style }: Props) {
   const theme = useTheme()
   const { backdrop, colors, scrimColors } = theme
   const isMidnight = theme.id === 'midnight'
+  const isReserve = theme.id === 'reserve'
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }, style]}>
@@ -74,6 +77,13 @@ export function AppBackground({ children, style }: Props) {
         </>
       )}
 
+      {isReserve && (
+        <>
+          <View style={[styles.glow, styles.evergreenGlow, { pointerEvents: 'none' }]} />
+          <View style={[styles.glow, styles.goldGlow, { pointerEvents: 'none' }]} />
+        </>
+      )}
+
       <View style={styles.content}>{children}</View>
     </View>
   )
@@ -100,6 +110,20 @@ const styles = StyleSheet.create({
     backgroundColor: MINT_GLOW,
     top: -80,
     right: -80,
+  },
+  evergreenGlow: {
+    width: 380,
+    height: 380,
+    backgroundColor: EVERGREEN_GLOW,
+    top: -140,
+    left: -120,
+  },
+  goldGlow: {
+    width: 260,
+    height: 260,
+    backgroundColor: GOLD_GLOW,
+    top: 40,
+    right: -110,
   },
   gridContainer: {
     position: 'absolute',

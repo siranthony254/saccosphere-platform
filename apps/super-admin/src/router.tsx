@@ -6,6 +6,7 @@ import { CountryRules } from './pages/Rules/CountryRules'
 import { PilotOutreach } from './pages/Leads/PilotOutreach'
 import { Countries } from './pages/Countries/Countries'
 import { CommercialTerms } from './pages/Commercial/CommercialTerms'
+import { LegalDocuments } from './pages/Legal/LegalDocuments'
 import { Contracts } from './pages/Commercial/Contracts'
 import { ReportKinds } from './pages/Reports/ReportKinds'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
@@ -76,6 +77,7 @@ export const router = createBrowserRouter([
       { path: 'pilot', element: <PilotOutreach /> },
       { path: 'countries', element: <Countries /> },
       { path: 'commercial-terms', element: <CommercialTerms /> },
+      { path: 'legal-documents', element: availableApis.legalDocs ? <LegalDocuments /> : <Navigate to="/overview" replace /> },
       { path: 'prices', element: availableApis.prices ? <Prices /> : <Navigate to="/overview" replace /> },
       { path: 'contracts', element: <Contracts /> },
       { path: 'report-kinds', element: availableApis.reportArchive ? <ReportKinds /> : <Navigate to="/overview" replace /> },

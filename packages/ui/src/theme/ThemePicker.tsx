@@ -1,4 +1,10 @@
-import { useAdminTheme } from './AdminThemeProvider'
+import { useAdminTheme, type AdminAppearance } from './AdminThemeProvider'
+
+const MODES: Array<{ id: AdminAppearance; label: string }> = [
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+  { id: 'system', label: 'Match device' },
+]
 
 /**
  * Drop into any Settings page to let the signed-in admin pick their
@@ -6,9 +12,22 @@ import { useAdminTheme } from './AdminThemeProvider'
  * immediately, so every screen — this one included — reflects it right away.
  */
 export function ThemePicker() {
-  const { themeId, setThemeId, presets } = useAdminTheme()
+  const { themeId, setThemeId, presets, appearance, setAppearance } = useAdminTheme()
 
   return (
+    <div className="grid gap-4">
+    <div>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">Appearance</p>
+      <div role="radiogroup" aria-label="Appearance" className="inline-flex gap-1 rounded-xl border border-[#e5ede9] bg-surface-2 p-1">
+        {MODES.map((m) => (
+          <button key={m.id} type="button" role="radio" aria-checked={appearance === m.id} onClick={() => setAppearance(m.id)}
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              appearance === m.id ? 'bg-white text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>
+            {m.label}
+          </button>
+        ))}
+      </div>
+    </div>
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
       {presets.map((p) => {
         const active = p.id === themeId
@@ -38,6 +57,7 @@ export function ThemePicker() {
           </button>
         )
       })}
+    </div>
     </div>
   )
 }

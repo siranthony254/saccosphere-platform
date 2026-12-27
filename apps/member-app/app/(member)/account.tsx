@@ -107,6 +107,7 @@ export default function AccountScreen() {
     { icon: 'account', label: 'Personal information', helper: 'Your details and identity documents', action: () => router.push('/(member)/personal-info') },
     { icon: 'lock', label: 'Security', helper: 'Password, biometric login, USSD PIN and trusted devices', action: () => router.push('/(member)/security') },
     { icon: 'security', label: 'Consent & privacy', helper: 'Manage consents, export or delete your data', action: () => router.push('/(member)/privacy') },
+    ...(availableApis.legalDocs ? [{ icon: 'scale', label: 'Terms and privacy', helper: 'The terms of use and how your data is looked after', action: () => router.push('/(member)/legal') } as MenuItem] : []),
     { icon: 'file', label: 'Download all statements', helper: 'This year, for every SACCO you belong to', action: handleDownloadStatements },
   ]
 

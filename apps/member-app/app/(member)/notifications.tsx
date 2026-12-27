@@ -211,6 +211,8 @@ function resolveNotificationTarget(n: Notification): string | null {
       }
       const supportRequest = /^\/support\/requests\/([0-9a-f-]{36})\/?$/i.exec(path)
       if (supportRequest) return `/(member)/support-request?id=${supportRequest[1]}`
+      const legal = /^\/legal(?:\/([A-Z_]+))?\/?$/.exec(path)
+      if (legal) return legal[1] ? `/(member)/legal?kind=${legal[1]}` : '/(member)/legal'
       if (path.includes('guarantor')) return '/(member)/guarantor-inbox'
       if (path.includes('loan-repayment')) return '/(member)/loan-repayment'
       if (path.includes('loan') && loanId) return `/(member)/loan-detail?id=${encodeURIComponent(loanId)}`

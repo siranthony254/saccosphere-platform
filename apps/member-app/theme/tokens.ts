@@ -10,7 +10,7 @@
 
 import type { ImageSourcePropType } from 'react-native'
 
-export type ThemeId = 'system' | 'midnight' | 'aurora' | 'ember' | 'daybreak' | 'paper'
+export type ThemeId = 'system' | 'reserve' | 'ivory' | 'midnight' | 'aurora' | 'ember' | 'daybreak' | 'paper'
 export type Appearance = 'light' | 'dark'
 
 export interface ThemeColors {
@@ -102,6 +102,75 @@ const LIGHT_COLORS: ThemeColors = {
 }
 
 // ─── themes ──────────────────────────────────────────────────────────────────
+
+/** The default dark look: deep evergreen with a champagne-gold accent, in the
+ *  manner of a private bank. Quiet surfaces so balances carry the screen. */
+export const reserveTheme: Theme = {
+  id: 'reserve',
+  label: 'Reserve',
+  appearance: 'dark',
+  isDark: true,
+  colors: {
+    bg: '#04100D',
+    card: 'rgba(12, 33, 27, 0.86)',
+    surface: 'rgba(233, 244, 238, 0.05)',
+    surfaceAlt: 'rgba(233, 244, 238, 0.08)',
+    border: 'rgba(212, 184, 120, 0.16)',
+    text: '#F3F1EA',
+    textMuted: 'rgba(243, 241, 234, 0.68)',
+    textFaint: 'rgba(243, 241, 234, 0.42)',
+    accent: '#D4B878',
+    accentSoft: 'rgba(212, 184, 120, 0.14)',
+    onAccent: '#14110A',
+    success: '#5FD3A6',
+    danger: '#F49A8F',
+    warning: '#F2C266',
+    scrim: 'rgba(0, 0, 0, 0.55)',
+  },
+  backdrop: {
+    kind: 'gradient',
+    colors: ['#06201A', '#04100D', '#0A1612'],
+    locations: [0, 0.55, 1],
+    start: { x: 0.1, y: 0 },
+    end: { x: 0.9, y: 1 },
+  },
+  scrimColors: ['rgba(4, 16, 13, 0.1)', 'rgba(4, 16, 13, 0.5)'],
+  statusBar: 'light',
+}
+
+/** The default light look: warm ivory paper, evergreen accent. */
+export const ivoryTheme: Theme = {
+  id: 'ivory',
+  label: 'Ivory',
+  appearance: 'light',
+  isDark: false,
+  colors: {
+    bg: '#F6F3EC',
+    card: '#FFFDF8',
+    surface: '#FFFDF8',
+    surfaceAlt: 'rgba(20, 40, 33, 0.045)',
+    border: 'rgba(20, 40, 33, 0.11)',
+    text: '#13211C',
+    textMuted: 'rgba(19, 33, 28, 0.64)',
+    textFaint: 'rgba(19, 33, 28, 0.40)',
+    accent: '#0E5A43',
+    accentSoft: 'rgba(14, 90, 67, 0.10)',
+    onAccent: '#FFFDF8',
+    success: '#0E7A55',
+    danger: '#B42318',
+    warning: '#9A6200',
+    scrim: 'rgba(0, 0, 0, 0.35)',
+  },
+  backdrop: {
+    kind: 'gradient',
+    colors: ['#F2EBDD', '#F6F3EC', '#EEF2EC'],
+    locations: [0, 0.5, 1],
+    start: { x: 0, y: 0 },
+    end: { x: 0.7, y: 1 },
+  },
+  scrimColors: [],
+  statusBar: 'dark',
+}
 
 export const midnightTheme: Theme = {
   id: 'midnight',
@@ -205,6 +274,8 @@ export const paperTheme: Theme = {
 }
 
 export const THEMES: Record<Exclude<ThemeId, 'system'>, Theme> = {
+  reserve: reserveTheme,
+  ivory: ivoryTheme,
   midnight: midnightTheme,
   aurora: auroraTheme,
   ember: emberTheme,
@@ -214,6 +285,8 @@ export const THEMES: Record<Exclude<ThemeId, 'system'>, Theme> = {
 
 /** Order shown in the picker. */
 export const THEME_ORDER: Array<Exclude<ThemeId, 'system'>> = [
+  'reserve',
+  'ivory',
   'midnight',
   'aurora',
   'ember',
@@ -227,7 +300,7 @@ export function resolveTheme(themeId: string | null | undefined, systemDark: boo
   if (themeId === 'light') return paperTheme
   if (themeId && themeId in THEMES) return THEMES[themeId as Exclude<ThemeId, 'system'>]
   // 'system' or unknown → follow the OS
-  return systemDark ? midnightTheme : paperTheme
+  return systemDark ? reserveTheme : ivoryTheme
 }
 
 // Back-compat re-exports (older imports referenced these names).

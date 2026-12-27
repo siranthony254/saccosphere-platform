@@ -156,7 +156,7 @@ export default function PersonalInfoScreen() {
             )}
 
             <TouchableOpacity
-              style={{ backgroundColor: kycImage ? c.accent : 'rgba(109, 40, 217, 0.3)', borderRadius: 12, padding: 16, alignItems: 'center', marginBottom: 12 }}
+              style={{ backgroundColor: kycImage ? c.accent : c.accentSoft, borderRadius: 12, padding: 16, alignItems: 'center', marginBottom: 12 }}
               onPress={handleUploadKyc}
               disabled={uploadingKyc || !kycImage}
             >

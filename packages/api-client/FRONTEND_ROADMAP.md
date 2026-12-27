@@ -2,25 +2,28 @@
 
 ## Committed backend baseline
 
-The GitHub tip of **feat/batch-4-member-requests-and-history** at **8f25861d** includes the seven other supplied tips. It is 17 commits ahead of backend main at 222e9fd0. Confirm the deployed revision before release.
+Checked on 27 December 2026. Backend **main** is at **7aac212e** and already includes the build plan (PR #48), so F-10 bank payouts, branches, roles and the Batch 1–4 work are live there. Two branches are still waiting to be merged. The frontend for both is built and stays hidden until the backend reports the routes on /health/apis/, so merging them needs no further frontend work.
 
-| Included branch | Tip | Checks on staging |
-| --- | --- | --- |
-| fix/batch-1-security-and-access | 0bd336ca | Staff MFA enrollment and verification, member-only loan product IDs and guarantor requirements |
-| fix/batch-2-money-correctness | 22f37bf8 | Duplicate manual charge retries, invoice ownership and the suspension flag after payment |
-| fix/batch-3-refunds-and-penalties | 0c78063a | Expired refund approval, step-up and conflict on repeat submission. Verify penalty reversal in the backend ledger |
-| fix/batch-3-billing-proof | fcc8e514 | Signed billing activation, changed fee conflict and paid CRB refresh with reason |
-| feat/batch-4-app-endpoints | 53e14b63 | Admin SACCO selection, exact slugs, unset joining terms and inclusive Nairobi transaction dates |
-| fix/loan-application-error | 92f247ef | Verify that a notification failure after saving a loan still returns a successful application |
-| fix/sign-up-codes | 8d6ddb5a | Request two codes on the same channel within 30 seconds and confirm the first works. Verify delivery failures with a test provider |
-| feat/batch-4-member-requests-and-history | 8f25861d | Guarantor consents, expired links, dividend destinations, meeting check-in, remittance history, score requests, journals, support and pilot links |
+| Waiting branch | Tip | Commits ahead of main | What the frontend shows once merged |
+| --- | --- | --- | --- |
+| feat/intelligence | 93cdf00c | 6 | Intelligence packs, the Prices page, admin AI and AI plans, reading old and scanned reports, bank statements, and the editable terms and policies (F-43) |
+| feat/platform-build-plan | 8168fcfc | 2 | Lender rules and audit branch stamping |
+
+### Merging the two branches
+
+- Merging both into main leaves more than one leaf migration in approvals and in aigateway: both branches add approvals 0060 files, and feat/intelligence also adds approvals 0061 and legaldocs migrations that depend on its own 0060. Run makemigrations --merge for approvals and aigateway after the second merge, then the full suite on PostgreSQL. A test merge made before the legal-documents commit needed approvals 0060/0061 merge migrations and aigateway 0004_merge_0002_aisettings_warned_month_0003_seed_ai_tiers, and the full backend suite passed on it. The legal-documents tests and the approvals, support, health, admin roles and commercial suites passed on feat/intelligence afterwards.
+- Text conflicts in that test merge were README.md, aigateway/urls.py, approvals/models.py and tests/test_cross_tenant_isolation.py. Each side only added lines, so keep both.
+
+### Contract check
+
+Real responses were recorded from the backend test suite on that test merge (839 tests, all passing) and from the legal-documents tests on feat/intelligence. They were then run through the frontend's own client functions and validators. 146 distinct responses fit and none failed. This covers every route the two waiting branches add. It cannot cover a running deployment, sign-in in a browser or provider traffic, so the release checks below still apply.
 
 ### Release checks
 
 - Use two SACCOs, one conventional administrator, a delegated role and a member. Verify that changing the active SACCO clears private data. Batch 4 uses the verified SACCO_ADMIN role for screens that gained explicit permissions in F02. Screen checks are separate from the permission list returned by Django.
 - Run a journal through submission, verification, approval by a second administrator and posting. Reconcile the posting against the ledger. Test rejection and an accounting period that closes while approval is pending.
 - Confirm one invoice after a lost response and a same-form retry. Reloading the page clears the retry key. Check invoice history before starting a new submission.
-- The F01–F03 references below describe local work beyond the supplied tips. Enable featureSwitches, roleTemplates and branches in packages/schemas/src/expansion.ts when the corresponding routes are deployed. Verify the permission catalogue has been synced.
+- Screens no longer need switching on by hand. Each app reads /health/apis/ when it starts (loadAvailableApis in packages/schemas/src/expansion.ts) and shows a screen only when the backend reports its route. A screen that stays hidden after a merge means the route is not deployed yet. Verify the permission catalogue has been synced.
 
 ### Test coverage
 
@@ -40,8 +43,9 @@ Git ancestry and simulated requests cannot verify a running deployment. The API 
 | 7 | Move requests, transfer list, escalation labels and import guidance | Approval-policy URL and create/update fields remain unpublished. Confirm permissions for transfers, empty open-request response and member and branch display objects. |
 | 8 | Agents, proposals, drafts, activity, pauses and notification handoff | Confirm catalogue actions and max_autonomy, activity run IDs, platform overview fields, and sent_automatically. Test scope, pause, expiry and human approvals. |
 | 9 | Morning brief, pending count and comparison | Confirm branch identity, percentage encoding and internal links. Check numbers against snapshots for each scope. |
-| 10 | Read-only listing using prior approved-loan field names | Confirm the payout list schema. Bank recording stays disconnected until the request, evidence, step-up, authorisation, idempotency and settlement outcomes are defined. |
+| 10 | Bank payout queue with second-person approval | Live on backend main (lending/payouts and payouts/{loan_id}/bank/, LOAN_DISBURSEMENT_TRIGGER approval). Test request, evidence, approval and duplicate submission on staging. |
 | 11 | Existing billing retained | Roadmap gate. Finance and legal must settle tax treatment, annual pricing and refunds, package inclusions, renewal and exit terms, and signatory authority. Publish complete offer, agreement, estimate and invoice schemas. |
+| 11a | Editable terms and policies (F-43) on feat/intelligence | Super admins draft a version and a second super admin approves it. SACCO admins acknowledge or raise a concern, which opens a support ticket. Members read the member terms and privacy notice in the app. The eight drafts are marked as waiting for a lawyer's review; finance and legal still decide the final wording, then edit it on the super admin. |
 | 12 | Source-checked answer preview and catalogue-driven agents | No administrative AI calls. Confirm question body, source and answer fields, permitted roles, pilot messages and agent codes. |
 | 13 | Intelligence catalogue and entitlement-aware presentation preview | No live module calls. Confirm module, results, run and export contracts, plus validation requirements for predictive and network services. |
 | 14 | Terminology and savings visibility on key screens, planned availability on website | Confirm lender-specific reports and loan eligibility contracts. Verify all remaining SACCO-specific copy, onboarding and financial flows before launching other types. |

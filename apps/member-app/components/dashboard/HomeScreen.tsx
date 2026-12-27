@@ -279,7 +279,7 @@ function NoSaccoDashboard({ publicStats }: { publicStats: { total_saccos?: numbe
         <View
           style={{
             width: 64, height: 64, borderRadius: 20,
-            backgroundColor: 'rgba(109, 40, 217, 0.15)',
+            backgroundColor: c.accentSoft,
             alignItems: 'center', justifyContent: 'center',
             marginBottom: 12,
           }}
@@ -695,14 +695,14 @@ function QuickActionButton({
     mint: 'rgba(16, 185, 129, 0.08)',
     blue: 'rgba(37, 99, 235, 0.06)',
     amber: 'rgba(245, 158, 11, 0.08)',
-    violet: 'rgba(109, 40, 217, 0.08)',
+    violet: c.accentSoft,
   }
 
   const iconColor = {
     mint: '#10B981',
     blue: '#2563EB',
     amber: '#D97706',
-    violet: '#6D28D9',
+    violet: c.accent,
   }
 
   return (
@@ -904,7 +904,7 @@ function BalanceHeroCard({
       onPress={onPress}
       disabled={!onPress}
       activeOpacity={onPress ? 0.85 : 1}
-      style={{ marginBottom: 14, borderRadius: 16, overflow: 'hidden' }}
+      style={{ marginBottom: 14, borderRadius: 20, overflow: 'hidden', borderWidth: hasBackdrop ? 0 : 1, borderColor: c.border }}
     >
       <CardBackdrop
         slot="balances"
@@ -914,9 +914,10 @@ function BalanceHeroCard({
           paddingVertical: 20,
         }}
       >
-        {/* Decorative circles */}
+        {/* Decorative circles and a thin accent mark */}
         {!hasBackdrop && (
           <>
+            <View style={{ position: 'absolute', top: 0, left: 20, width: 32, height: 2, borderRadius: 1, backgroundColor: c.accent }} />
             <View
               style={{
                 position: 'absolute', top: -30, right: -30,
@@ -952,7 +953,8 @@ function BalanceHeroCard({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 }}>
           <Text
             style={{
-              fontSize: 30, fontWeight: '700', color: valueColor, lineHeight: 34,
+              fontSize: 32, fontFamily: 'Fraunces_700Bold', color: valueColor, lineHeight: 38,
+              letterSpacing: -0.4, fontVariant: ['tabular-nums'],
             }}
           >
             {value}
@@ -974,7 +976,7 @@ function StatLight({ label, value, color, mutedColor }: { label: string; value: 
   return (
     <View>
       <Text style={{ fontSize: 12, color: mutedColor ?? c.textMuted, marginBottom: 2 }}>{label}</Text>
-      <Text style={{ fontSize: 14, fontWeight: '600', color: color ?? c.text }}>{value}</Text>
+      <Text style={{ fontSize: 14, fontWeight: '600', color: color ?? c.text, fontVariant: ['tabular-nums'] }}>{value}</Text>
     </View>
   )
 }

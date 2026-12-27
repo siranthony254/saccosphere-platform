@@ -107,7 +107,7 @@ export default function GuarantorInbox() {
                   {pending.map((p) => (
                     <View key={p.id} style={{ backgroundColor: c.surface, borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: c.border }}>
                       <View style={{ flexDirection: 'row', gap: 12, marginBottom: 12 }}>
-                        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(109, 40, 217, 0.15)', alignItems: 'center', justifyContent: 'center' }}>
+                        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
                           <Icon name="guarantor" size={20} color={c.accent} />
                         </View>
                         <View style={{ flex: 1 }}>

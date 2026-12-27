@@ -1,14 +1,39 @@
-import { createContext, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { DARK_CSS, DARK_STYLE_ID } from './darkStyles'
 import { GLASS_CSS, GLASS_STYLE_ID } from './glassStyles'
 import { ADMIN_THEME_PRESETS, DEFAULT_ADMIN_THEME, type AdminThemeId, type AdminThemePreset } from './presets'
 
 const STORAGE_KEY = 'saccosphere_admin_theme'
+const MODE_KEY = 'saccosphere_admin_mode'
+
+/** Light or dark, or follow the device's own setting. */
+export type AdminAppearance = 'light' | 'dark' | 'system'
+const APPEARANCES: AdminAppearance[] = ['light', 'dark', 'system']
+
+function readStoredAppearance(): AdminAppearance {
+  if (typeof window === 'undefined') return 'light'
+  try {
+    const stored = window.localStorage.getItem(MODE_KEY) as AdminAppearance | null
+    if (stored && APPEARANCES.includes(stored)) return stored
+  } catch {
+    /* private mode / storage disabled */
+  }
+  return 'light'
+}
+
+function deviceIsDark(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
+}
 
 interface AdminThemeContextValue {
   themeId: AdminThemeId
   preset: AdminThemePreset
   setThemeId: (id: AdminThemeId) => void
   presets: AdminThemePreset[]
+  appearance: AdminAppearance
+  setAppearance: (mode: AdminAppearance) => void
+  /** What is showing now, after following the device if asked to. */
+  dark: boolean
 }
 
 const AdminThemeContext = createContext<AdminThemeContextValue | null>(null)
@@ -72,6 +97,37 @@ export function AdminThemeProvider({
     }
   }
 
+  const [appearance, setAppearanceState] = useState<AdminAppearance>(readStoredAppearance)
+  const [systemDark, setSystemDark] = useState(deviceIsDark)
+  const setAppearance = (mode: AdminAppearance) => {
+    setAppearanceState(mode)
+    try {
+      window.localStorage.setItem(MODE_KEY, mode)
+    } catch {
+      /* ignore */
+    }
+  }
+  useEffect(() => {
+    if (appearance !== 'system' || !window.matchMedia) return
+    const query = window.matchMedia('(prefers-color-scheme: dark)')
+    const update = () => setSystemDark(query.matches)
+    update()
+    query.addEventListener?.('change', update)
+    return () => query.removeEventListener?.('change', update)
+  }, [appearance])
+  const dark = appearance === 'dark' || (appearance === 'system' && systemDark)
+
+  // Dark styles are added once and only act while data-admin-mode="dark".
+  useLayoutEffect(() => {
+    if (!document.getElementById(DARK_STYLE_ID)) {
+      const style = document.createElement('style')
+      style.id = DARK_STYLE_ID
+      style.textContent = DARK_CSS
+      document.head.appendChild(style)
+    }
+    document.documentElement.dataset.adminMode = dark ? 'dark' : 'light'
+  }, [dark])
+
   const preset = useMemo(
     () => presets.find((p) => p.id === themeId) ?? presets[0],
     [themeId, presets]
@@ -100,8 +156,8 @@ export function AdminThemeProvider({
   }, [glass])
 
   const value = useMemo(
-    () => ({ themeId, preset, setThemeId, presets }),
-    [themeId, preset, presets]
+    () => ({ themeId, preset, setThemeId, presets, appearance, setAppearance, dark }),
+    [themeId, preset, presets, appearance, dark]
   )
 
   return <AdminThemeContext.Provider value={value}>{children}</AdminThemeContext.Provider>

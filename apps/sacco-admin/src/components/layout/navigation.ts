@@ -31,7 +31,7 @@ export const SACCO_ADMIN_AREAS: NavGroup[] = [
     paths: ['/sms', '/contact-saccosphere'] },
   { id: 'settings', label: 'Settings', icon: 'settings',
     description: 'How the SACCO is set up: rules, fees, staff roles, branches and billing.',
-    paths: ['/settings', '/settings/rules', '/settings/approvals', '/settings/fees', '/roles', '/branches', '/ai-settings', '/billing'] },
+    paths: ['/settings', '/settings/rules', '/settings/approvals', '/settings/fees', '/roles', '/branches', '/ai-settings', '/billing', '/legal'] },
 ]
 
 /** Pages people usually need next from a page, shown as shortcuts on it. */
@@ -43,6 +43,7 @@ export const SACCO_ADMIN_RELATED: Record<string, string[]> = {
   '/applications': ['/kyc', '/credit-bureau', '/members', '/external-guarantors'],
   '/kyc': ['/applications', '/members'],
   '/member-requests': ['/members', '/contact-saccosphere'],
+  '/legal': ['/billing', '/contact-saccosphere'],
   '/exits': ['/members', '/dividends', '/ledger'],
   '/dormancy': ['/members', '/sms'],
   '/loans': ['/credit-bureau', '/external-guarantors', '/disbursements', '/collections', '/insider-lending'],
@@ -71,6 +72,7 @@ export const SACCO_ADMIN_RELATED: Record<string, string[]> = {
 /** Words people search with that are not in a page's name. */
 export const SACCO_ADMIN_KEYWORDS: Record<string, string> = {
   '/cash-counter': 'teller till vault cash deposit withdrawal receipt FOSA',
+  '/legal': 'terms conditions privacy policy data processing agreement DPA acceptable use SLA contract legal',
   '/salaries': 'payroll FOSA employer salary sweep advance overdraft',
   '/ask': 'AI assistant question chat figures answer',
   '/intelligence': 'analytics portfolio risk score treasury cash forecast members dormant board targets vintage PAR NPL',

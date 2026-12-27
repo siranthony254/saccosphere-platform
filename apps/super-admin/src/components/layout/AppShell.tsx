@@ -35,6 +35,7 @@ const NAV_ITEMS: { path: string; label: string; icon: IconName; badge: string | 
   { path: '/audit-logs',   label: 'Audit Logs',         icon: 'clipboard-list',   badge: null, description: 'A permanent record of who did what, and when, across the platform.' },
   { path: '/billing',      label: 'Billing & Invoices', icon: 'receipt',          badge: null, description: "Review pricing quotes, onboarding invoices, monthly charges and group headcounts." },
   { path: '/prices', label: 'Prices & services', icon: 'receipt', badge: null, description: 'Every price SaccoSphere charges: plans, Connect services, Intelligence, AI plans and AI costs, transaction fees and prices agreed with one SACCO.' },
+  { path: '/legal-documents', label: 'Terms and policies', icon: 'file-text', badge: null, description: 'The platform terms, billing terms, privacy notice and other documents SACCOs and members agree to. Edit a version, a second super admin approves it, and everyone affected is told.' },
   { path: '/commercial-terms', label: 'Commercial terms', icon: 'receipt', badge: null, description: 'Our terms with SACCOs: VAT, contract length, renewal and notice, yearly price, packages and who may accept an offer.' },
   { path: '/report-kinds', label: 'Past report kinds', icon: 'file-text', badge: null, description: 'The kinds of past report SACCOs keep in their archive, and how many each keeps. SaccoSphere never opens the files.' },
   { path: '/intelligence', label: 'Intelligence modules', icon: 'activity', badge: null, description: 'Paid Intelligence add-ons: their prices, and switching a module on or off for a SACCO.' },
@@ -54,7 +55,7 @@ export function AppShell() {
   const waitingTickets = useSaccoTickets('OPEN').data?.length ?? 0
   const navItems = useMemo(() => {
     const counts: Record<string, number> = { '/demo-requests': newDemoRequests, '/member-requests': waitingRequests, '/sacco-support': waitingTickets }
-    return NAV_ITEMS.filter(item => (item.path !== '/features' || availableApis.featureSwitches) && (item.path !== '/rules' || availableApis.rulebook) && (item.path !== '/report-kinds' || availableApis.reportArchive) && (item.path !== '/intelligence' || availableApis.intelligence) && (item.path !== '/prices' || availableApis.prices)).map(item => {
+    return NAV_ITEMS.filter(item => (item.path !== '/features' || availableApis.featureSwitches) && (item.path !== '/rules' || availableApis.rulebook) && (item.path !== '/report-kinds' || availableApis.reportArchive) && (item.path !== '/intelligence' || availableApis.intelligence) && (item.path !== '/prices' || availableApis.prices) && (item.path !== '/legal-documents' || availableApis.legalDocs)).map(item => {
       const count = counts[item.path] ?? 0
       const shown = { ...item, keywords: SUPER_ADMIN_KEYWORDS[item.path] }
       return count > 0 ? { ...shown, badge: count > 99 ? '99+' : String(count) } : shown

@@ -1,5 +1,6 @@
 import { ScopeBar } from '../ScopeBar'
 import { AdminNotices } from '../AdminNotices'
+import { LegalBanner } from '../LegalBanner'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { canOpen, pageEnabled } from '../../hooks/access'
@@ -114,6 +115,7 @@ export function AppShell() {
     { path: '/credit-bureau', label: 'Credit Bureau', icon: 'id-card', badge: null, description: "A member's internal credit score, a shareable repayment history, and reports sent to credit reference bureaus." },
     ...(access?.admin_permissions?.includes('INTELLIGENCE_VIEW') ? [{ path: '/intelligence', label: 'Intelligence', icon: 'bar-chart' as IconName, badge: null, description: 'Add-on views of your loans, risk, cash, members and board measures, worked out every night.' }] : []),
     { path: '/analytics/liquidity-npl', label: 'Liquidity & NPL', icon: 'trending-down', badge: null, description: 'Early-warning view of cash on hand and loans at risk of default.' },
+    { path: '/legal', label: 'Terms and policies', icon: 'file-text', badge: null, description: "SaccoSphere's terms, billing terms, data processing agreement and policies: read them, acknowledge changes or raise a concern." },
     { path: '/billing', label: 'SaaS Billing', icon: 'receipt', badge: null, description: "Check SACCO pricing, onboarding invoices and monthly charges." },
     { path: '/kyc', label: 'KYC Review', icon: 'scan-face', badge: pendingKycCount > 0 ? String(pendingKycCount) : null, description: "Review members' submitted ID documents and approve or reject their identity verification." },
     { path: '/roles', label: 'Roles', icon: 'user-check', badge: null, description: 'Manage which staff members have admin access, and what each one is allowed to do.' },
@@ -211,6 +213,7 @@ export function AppShell() {
         <CommandPalette open={searching} onClose={() => setSearching(false)} sections={sections} memory={memory} onNavigate={navigate} />
         <main className="min-h-0 flex-1 overflow-y-auto">
           <AdminNotices />
+          <LegalBanner />
           <ScopeBar />
           {pathname === '/dashboard' && !checkingAccess && <FirstVisitGuide sections={sections} memory={memory}
             onNavigate={navigate} areaPath={id => '/area/' + id} portal={terms.organisation + ' admin portal'} />}

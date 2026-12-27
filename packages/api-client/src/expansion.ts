@@ -1225,6 +1225,58 @@ export const bankStatements={
   },
 }
 
+// F-43: platform documents (terms, billing terms, privacy and the rest). Edited
+// on the super admin; a second super admin approves each version.
+export const LEGAL_KINDS=['PLATFORM_TERMS','BILLING_TERMS','DATA_PROCESSING','ACCEPTABLE_USE','SERVICE_LEVELS',
+  'AI_ADDONS','MEMBER_TERMS','PRIVACY_NOTICE'] as const
+const legalKind=z.string().min(1)
+const legalVersion=z.object({id:uid,number:z.number().nullable(),summary:z.string(),effective_from:z.string(),
+  legal_review_pending:z.boolean(),status:z.enum(['PENDING_APPROVAL','PUBLISHED','REJECTED','WITHDRAWN','EXPIRED','FAILED']),
+  status_label:z.string(),published_at:z.string().nullable(),body:z.string().optional()})
+export type LegalVersion=z.infer<typeof legalVersion>
+const legalPending=legalVersion.extend({reason:z.string(),requested_by:z.string().nullable(),requested_by_id:uid.nullable(),
+  approval_request_id:uid.nullable(),created_at:z.string()})
+export type LegalPendingVersion=z.infer<typeof legalPending>
+const legalBase={kind:legalKind,title:z.string(),audience:z.enum(['SACCO','MEMBER'])}
+const legalSuperRow=z.object({...legalBase,in_force:legalVersion.nullable(),coming:legalVersion.nullable(),pending:legalPending.nullable()})
+export type LegalSuperRow=z.infer<typeof legalSuperRow>
+const legalSaccoVersion=legalVersion.extend({acknowledged:z.boolean()})
+const legalSaccoRow=z.object({...legalBase,in_force:legalSaccoVersion.nullable(),coming:legalSaccoVersion.nullable()})
+export type LegalSaccoRow=z.infer<typeof legalSaccoRow>
+const legalPublicRow=z.object({...legalBase,in_force:legalVersion.nullable(),coming:legalVersion.nullable()})
+export type LegalPublicRow=z.infer<typeof legalPublicRow>
+const legalConcern=z.object({id:uid,version_number:z.number().nullable(),sacco:z.object({id:uid,name:z.string()}),
+  raised_by:z.string().nullable(),ticket_id:uid.nullable(),ticket_reference:z.string().nullable(),
+  ticket_status:z.string().nullable(),created_at:z.string()})
+export type LegalConcern=z.infer<typeof legalConcern>
+const kindPath=(kind:string)=>encodeURIComponent(required(kind))
+export const legalDocs={
+  // Super admin.
+  superList:async()=>z.object({results:z.array(legalSuperRow)}).parse(await apiCall('GET','/legal/super/documents/')).results,
+  superDetail:async(kind:string)=>legalSuperRow.extend({
+    versions:z.array(legalPending.extend({acknowledged:z.number(),concerns:z.number()})),concerns:z.array(legalConcern)})
+    .parse(await apiCall('GET','/legal/super/documents/'+kindPath(kind)+'/')),
+  /** Waits for a second super admin (answers 202 APPROVAL_REQUIRED). */
+  propose:async(kind:string,body:{body:string;summary:string;effective_from:string;legal_review_pending:boolean;reason?:string})=>
+    legalPending.extend({detail:z.string(),error_code:z.string()}).parse(await apiCall('POST',
+      '/legal/super/documents/'+kindPath(kind)+'/versions/',{...body,summary:required(body.summary),
+        body:z.string().trim().min(20,'Write the whole text of the document.').parse(body.body)})),
+  withdraw:async(versionId:string)=>legalPending.parse(await apiCall('POST','/legal/super/versions/'+id(versionId)+'/withdraw/')),
+  // SACCO admin (X-Sacco-ID).
+  list:async()=>z.object({results:z.array(legalSaccoRow)}).parse(await apiCall('GET','/legal/documents/')).results,
+  detail:async(kind:string)=>legalSaccoRow.extend({history:z.array(legalVersion)})
+    .parse(await apiCall('GET','/legal/documents/'+kindPath(kind)+'/')),
+  acknowledge:async(versionId:string)=>z.object({version_id:uid,acknowledged:z.literal(true),acknowledged_at:z.string()})
+    .parse(await apiCall('POST','/legal/versions/'+id(versionId)+'/acknowledge/')),
+  /** Opens a SaccoSphere support ticket about the version. */
+  raiseConcern:async(versionId:string,message:string)=>z.object({id:uid,ticket_id:uid,ticket_reference:z.string()})
+    .parse(await apiCall('POST','/legal/versions/'+id(versionId)+'/concern/',
+      {message:z.string().trim().min(10,'Say what concerns you, in a sentence or two.').max(4000).parse(message)})),
+  // Members and the public (no sign-in needed).
+  publicList:async()=>z.object({results:z.array(legalPublicRow)}).parse(await apiCall('GET','/legal/public/')).results,
+  publicDetail:async(kind:string)=>legalPublicRow.parse(await apiCall('GET','/legal/public/'+kindPath(kind)+'/')),
+}
+
 // Which optional API areas this server has (backend health/apis.py). A server
 // from before that list existed answers 404: none of those areas is there, so
 // their screens stay hidden. Any other failure (offline, a timeout) keeps the

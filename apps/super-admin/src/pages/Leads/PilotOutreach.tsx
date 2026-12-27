@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pilot, PILOT_STAGES, type PilotDetail, type PilotEdit, type PilotRow } from '@saccosphere/api-client'
-import { Switch } from '@saccosphere/ui'
+import { Switch, LoadingBlock } from '@saccosphere/ui'
 
 // Pilot SACCOs: what each SACCO is sent (the email and its private page, both
 // editable and previewed here), whether they opened it, and what they answered.
@@ -138,7 +138,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
   const sent = useMutation({ mutationFn: () => pilot.markSent(id), onSuccess: done })
   const link = useMutation({ mutationFn: () => pilot.newLink(id), onSuccess: done })
   const p = detail.data
-  if (!p) return <section className="rounded-xl border bg-white p-4">{detail.error ? <p role="alert">{detail.error.message}</p> : 'Loading…'}</section>
+  if (!p) return <section className="rounded-xl border bg-white p-4">{detail.error ? <p role="alert">{detail.error.message}</p> : <LoadingBlock />}</section>
   const value = <K extends keyof PilotEdit>(k: K) => (edit[k] ?? p[k]) as string
   const set = (k: keyof PilotEdit) => (e: { target: { value: string } }) => setEdit({ ...edit, [k]: e.target.value })
   const subject = edit.draft_subject ?? p.draft.subject
@@ -236,7 +236,7 @@ function Responses({ rows, onOpen }: { rows: PilotRow[]; onOpen: (id: string) =>
         <button type="button" className="text-left font-semibold underline" onClick={() => onOpen(r.id)}>{r.name}</button>
         <span className="flex items-center gap-2 text-sm"><Stage stage={r.stage} /> {response(r)}</span>
       </div>
-      {details[i]?.data ? <Answers p={details[i].data!} /> : <p className="text-sm text-gray-600">Loading…</p>}
+      {details[i]?.data ? <Answers p={details[i].data!} /> : <LoadingBlock lines={2} />}
     </section>)}
     {answered.length > 40 && <p className="text-sm text-gray-600">Showing the 40 newest. Filter by stage to find the rest.</p>}
   </div>
@@ -291,7 +291,7 @@ export function PilotOutreach() {
               <td className="p-2 text-emerald-800 underline">View</td>
             </tr>)}</tbody>
           </table>
-          {list.isLoading && <p className="p-3 text-sm">Loading…</p>}
+          {list.isLoading && <LoadingBlock className="p-3" />}
           {list.isSuccess && !list.data.length && <p className="p-3 text-sm">{filters.stage || filters.county || filters.search
             ? 'No SACCOs match.' : 'The list is empty. Add a SACCO above, or load the SASRA list on the server (load_sasra_prospects).'}</p>}
         </div>

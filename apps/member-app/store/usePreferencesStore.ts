@@ -103,7 +103,7 @@ export const usePreferencesStore = create<PreferencesState>()(
       balanceHidden: false,
       personalDetailsHidden: false,
       autoLockEnabled: true,
-      themeId: 'midnight',
+      themeId: 'system',
       cardBackdrops: DEFAULT_CARD_BACKDROPS,
       seenCoachmarks: DEFAULT_SEEN_COACHMARKS,
       _hydrated: false,

@@ -1,5 +1,8 @@
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import Constants from 'expo-constants'
+import { router } from 'expo-router'
+import { availableApis } from '@saccosphere/schemas'
+import { Icon } from '../../components/ui/Icon'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ASSISTANT_CLEARANCE } from '../../components/AssistantButton'
 import { CardBackgroundSettings } from '../../components/ui/CardBackgroundSettings'
@@ -76,6 +79,11 @@ export default function SettingsScreen() {
         </Section>
 
         <Section title="About">
+          {availableApis.legalDocs ? <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(member)/legal')}
+            style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: c.border }}>
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Terms and privacy</Text>
+            <Icon name="arrow-right" size={16} color={c.textFaint} />
+          </TouchableOpacity> : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 14 }}>
             <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>App version</Text>
             <Text style={{ color: c.textMuted, fontSize: 13 }}>{Constants.expoConfig?.version ?? '1.0.0'}</Text>

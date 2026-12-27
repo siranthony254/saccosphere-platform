@@ -121,6 +121,7 @@ export default function MemberTabLayout() {
         <Tabs.Screen name="transaction-detail" options={{ href: null }} />
         <Tabs.Screen name="withdraw" options={{ href: null }} />
         <Tabs.Screen name="privacy" options={{ href: null }} />
+        <Tabs.Screen name="legal" options={{ href: null }} />
         <Tabs.Screen name="support" options={{ href: null }} />
         <Tabs.Screen name="report-problem" options={{ href: null }} />
         <Tabs.Screen name="support-requests" options={{ href: null }} />
